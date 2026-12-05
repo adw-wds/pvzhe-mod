@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
@@ -11,6 +11,10 @@
     <RootNamespace>PvzheRemote</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>app.ico</ApplicationIcon>
+    <!-- 版本号 = 当天日期 yy.M.d -->
+    <Version>26.11.12</Version>
+    <FileVersion>26.11.12.0</FileVersion>
+    <AssemblyVersion>26.11.12.0</AssemblyVersion>
   </PropertyGroup>
 
   <ItemGroup>

@@ -22,6 +22,7 @@ class Program
     //   2026-10-10：0.29 → 0.30（解压目录 CHANGE_ME_ANDROID_APK_DIR）
     //   2026-10-25：0.30 → 0.31（解压目录 CHANGE_ME_ANDROID_APK_DIR）
     //   2026-11-07：0.31 → 0.32（解压目录 CHANGE_ME_ANDROID_APK_DIR；arm64 原版 19,610,624 B / 06300110DEF7F1A9）
+    //   2026-11-21：0.32 → 0.33（解压目录 CHANGE_ME_ANDROID_APK_DIR）
     //
     // ★ 允许用环境变量 PVZHE_GAME_DIR 覆盖：构建会话里的 dotnet 进程对工作区外目录
     //   可能没有写权限（Access denied），build_apk.ps1 会先暂存到 androidmod\work\arm64_stage
@@ -184,6 +185,14 @@ class Program
             // （get_WantsPhysicsProcess = timer>0，攻击计时期间每帧触发），AccelerateTimer 每帧直接加速 timer，
             // 不依赖 attackInterval/组件查找（ApplyAttackSpeed 每 5 帧设 attackInterval 实际未生效且会双重加速）。
             InjectAttackSpeedPatch(main, mod);
+
+            // 3.7b) 植物射速：FireComponent.PhysicsProcessValidated 开头注入 AccelerateFireTimer
+            // （0.32 IL 实测：PhysicsProcess -> PhysicsProcessValidated(delta) 里递减 timer）
+            InjectFireSpeedPatch(main, mod);
+
+            // 3.7c) 炮类无冷却：CannonComponent.TickRestTimer 开头注入 CannonNoCooldownTick
+            // （只清剩余时间，保留 _restTimerRunning → 走官方 Timeout("Rest") 退出，不会卡死炮）
+            InjectCannonNoCooldownPatch(main, mod);
 
             // 3.8) 伤害补丁：TowerDefenseCharacterInstance（最终扣血点）注入伤害缩放/无敌屏蔽
             InjectInstanceDamageScaling(main, mod);
@@ -1580,6 +1589,45 @@ class Program
         il.InsertBefore(first, il.Create(OpCodes.Ldarg_1));
         il.InsertBefore(first, il.Create(OpCodes.Call, main.ImportReference(accel)));
         Console.WriteLine("已注入 BatchUpdateValidated 攻速加速(独立timer)");
+    }
+
+    /// <summary>植物射速：FireComponent.PhysicsProcessValidated 开头注入 AccelerateFireTimer。</summary>
+    static void InjectFireSpeedPatch(ModuleDefinition main, ModuleDefinition mod)
+    {
+        var t = main.GetType("FireComponent");
+        if (t == null) { Console.WriteLine("警告: 找不到 FireComponent"); return; }
+        var gc = mod.GetType("PvzheMod.GameCheats");
+        if (gc == null) { Console.WriteLine("警告: 找不到 PvzheMod.GameCheats"); return; }
+        var accel = gc.Methods.FirstOrDefault(x => x.Name == "AccelerateFireTimer");
+        if (accel == null) { Console.WriteLine("警告: 找不到 AccelerateFireTimer"); return; }
+        var method = t.Methods.FirstOrDefault(x => x.Name == "PhysicsProcessValidated" && !x.IsStatic && x.HasBody && x.Parameters.Count >= 1);
+        if (method == null) { Console.WriteLine("警告: 找不到 FireComponent.PhysicsProcessValidated"); return; }
+        if (HasInjectedCall(method, "AccelerateFireTimer")) { Console.WriteLine("FireComponent 射速加速已注入，跳过"); return; }
+        var first = method.Body.Instructions[0];
+        var il = method.Body.GetILProcessor();
+        il.InsertBefore(first, il.Create(OpCodes.Ldarg_0));
+        il.InsertBefore(first, il.Create(OpCodes.Ldarg_1));
+        il.InsertBefore(first, il.Create(OpCodes.Call, main.ImportReference(accel)));
+        Console.WriteLine("已注入 FireComponent.PhysicsProcessValidated 射速加速(独立timer)");
+    }
+
+    /// <summary>炮类无冷却：CannonComponent.TickRestTimer 开头注入 CannonNoCooldownTick。</summary>
+    static void InjectCannonNoCooldownPatch(ModuleDefinition main, ModuleDefinition mod)
+    {
+        var t = main.GetType("CannonComponent");
+        if (t == null) { Console.WriteLine("警告: 找不到 CannonComponent"); return; }
+        var gc = mod.GetType("PvzheMod.GameCheats");
+        if (gc == null) { Console.WriteLine("警告: 找不到 PvzheMod.GameCheats"); return; }
+        var tick = gc.Methods.FirstOrDefault(x => x.Name == "CannonNoCooldownTick");
+        if (tick == null) { Console.WriteLine("警告: 找不到 CannonNoCooldownTick"); return; }
+        var method = t.Methods.FirstOrDefault(x => x.Name == "TickRestTimer" && !x.IsStatic && x.HasBody && x.Parameters.Count >= 1);
+        if (method == null) { Console.WriteLine("警告: 找不到 CannonComponent.TickRestTimer"); return; }
+        if (HasInjectedCall(method, "CannonNoCooldownTick")) { Console.WriteLine("炮类无冷却已注入，跳过"); return; }
+        var first = method.Body.Instructions[0];
+        var il = method.Body.GetILProcessor();
+        il.InsertBefore(first, il.Create(OpCodes.Ldarg_0));
+        il.InsertBefore(first, il.Create(OpCodes.Call, main.ImportReference(tick)));
+        Console.WriteLine("已注入 CannonComponent.TickRestTimer 炮类无冷却");
     }
 
     /// <summary>伤害：注入到 TowerDefenseCharacterInstance（所有伤害最终扣血点）。

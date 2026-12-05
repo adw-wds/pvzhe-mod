@@ -22,6 +22,11 @@ class Program
     //              探针注入实测 bad=0，警告与 0.30 完全一致 ⇒ 注入点没变）
     //   2026-11-07：0.31 → 0.32（0.32 原版 DLL **19,610,624 B** / sha256 BCB0C7857CA64565；
     //              探针注入实测 bad=0，警告与 0.31 完全一致 ⇒ 注入点没变）
+    //   2026-11-21：0.32 → 0.33（0.33 原版 DLL **20,100,608 B** / sha256 11C100F6E51CFA80；
+    //              GodotSharp MD5 仍 19A6A99060B93CDE32A16DB27D7F475A）
+    //   2026-12-05：0.33 → 0.34（0.34 原版 DLL **20,513,280 B**；apicheck 比对：
+    //              MOD 所有反射成员 0 缺失；注入点全部命中、ScanBadIL bad=0，
+    //              警告与 0.33 完全一致 ⇒ 注入点没变，仅切默认目录）
     //
     //   ★ 允许用环境变量 PVZHE_GAME_DIR 覆盖 —— 换版本、或者想先在**副本**上试注入时，
     //     不用改这个文件（0.28/0.28.1/0.29 三次迁移都靠"改这一行"，很容易漏改第二处）。
@@ -217,6 +222,17 @@ class Program
             // 不依赖 attackInterval/组件查找（ApplyAttackSpeed 每 5 帧设 attackInterval 实际未生效且会双重加速）。
             InjectAttackSpeedPatch(main);
 
+            // 3.7b) 植物射速：注入 AccelerateFireTimer 到 FireComponent.PhysicsProcessValidated 开头。
+            // 0.32 实测：FireComponent.PhysicsProcess -> PhysicsProcessValidated(delta)，timer 在这里递减，
+            // timer<=0 才在 IdleProcessing 开火。旧方案「持久改 fireInterval」在 0.32 上无效（且找不到组件），
+            // 改成每帧按倍率直接加减 timer —— 与僵尸攻速同一套思路。
+            InjectFireSpeedPatch(main);
+
+            // 3.7c) 炮类无冷却：注入 CannonNoCooldownTick 到 CannonComponent.TickRestTimer 开头。
+            // 只清剩余时间、保留 _restTimerRunning，让游戏自己走 Timeout("Rest") 退出冷却，
+            // 绝不会把炮永久卡在 Rest（旧实现直接改状态位，就是"开了无冷却炮不能用"的根因）。
+            InjectCannonNoCooldownPatch(main);
+
             // 3.8) 伤害补丁：TowerDefenseCharacterInstance（最终扣血点）注入伤害缩放/无敌屏蔽（只注入返回 double 的伤害方法）
             InjectInstanceDamageScaling(main);
 
@@ -283,8 +299,10 @@ class Program
             // 不碰 LoadCharacterTaskContinuously（v1 开头 sleep 导致主界面/进游戏卡死，已改注入点）
             InjectCharacterLoadThrottle(main);
 
-            // ★ 3.19) 角色场景懒加载：启动不加载 563 个角色场景，改为 GetCharacterScene 用到时才加载
-            InjectLazyCharacterScene(main);
+            // 3.19) 角色场景钩子：仅保留 GetCharacterScene 前置回调（自定义植物真二创要用）
+            //   ★ 原「角色场景懒加载」（LoadUniquePackedSceneRoots 返回占位字典）已于 2026-12-05 删除：
+            //     它 2026-09-13 就因 PacketBank 闭包校验过不了而在运行时直接 return null，属于死代码。
+            InjectCharacterSceneHook(main);
 
             // 二分调试：Write 前扫描所有方法体（含注入修改的方法），找坏指令
             ScanBadIL(main);
@@ -903,55 +921,34 @@ class Program
         Console.WriteLine("已注入 ResourceManager.LoadBuiltInRoot -> 强制绘制节流(每8资源)");
     }
 
-    /// <summary>角色场景懒加载（电脑版，同程序集）。详见 mod 侧 GameCheats 里的长注释。
-    /// ① LoadUniquePackedSceneRoots：注入 ldarg.1; ldarg.2; call TryLazyCharacterSceneRoots;
-    ///      dup; brfalse.s POP_AND_ORIG; ret; POP_AND_ORIG: pop（非 null 则直接 return 占位字典）
-    /// ② GetCharacterScene：注入 ldarg.1; call EnsureCharacterSceneLoaded（不改控制流）</summary>
-    static void InjectLazyCharacterScene(ModuleDefinition main)
+    /// <summary>角色场景钩子（电脑版，同程序集）：GetCharacterScene(string) 开头注入
+    /// ldarg.1; call EnsureCharacterSceneLoaded（不改控制流）。
+    /// 用途：自定义植物「真二创」——在游戏查 TOWERDEFENSE_CHARCATERS 之前把玩家自建场景写进字典。
+    /// ★ 原来的懒加载①（LoadUniquePackedSceneRoots 返回占位字典、启动跳过 563 个角色场景）
+    ///   已于 2026-12-05 删除：它在 2026-09-13 就因 PacketBank 闭包校验无法通过而在运行时
+    ///   直接 return null，属于死代码。</summary>
+    static void InjectCharacterSceneHook(ModuleDefinition main)
     {
         var t = main.GetType("ResourceManager");
         if (t == null) { Console.WriteLine("警告: 找不到 ResourceManager"); return; }
         var gc = main.GetType("PvzheMod.GameCheats");
         if (gc == null) { Console.WriteLine("警告: 找不到 PvzheMod.GameCheats"); return; }
 
-        var m1 = t.Methods.FirstOrDefault(x => x.Name == "LoadUniquePackedSceneRoots" && x.HasBody);
-        var f1 = gc.Methods.FirstOrDefault(x => x.Name == "TryLazyCharacterSceneRoots" && x.IsStatic);
-        if (m1 == null || f1 == null)
-        {
-            Console.WriteLine(m1 == null ? "跳过懒加载①（无 LoadUniquePackedSceneRoots）" : "警告: 找不到 TryLazyCharacterSceneRoots");
-        }
-        else if (HasInjectedCall(m1, "TryLazyCharacterSceneRoots")) Console.WriteLine("懒加载①已注入，跳过");
-        else if (f1.Parameters.Count != 2) Console.WriteLine("警告: TryLazyCharacterSceneRoots 签名不符（应为 2 参），跳过①");
-        else
-        {
-            var il1 = m1.Body.GetILProcessor();
-            var first1 = m1.Body.Instructions[0];
-            var popAndOrig = il1.Create(OpCodes.Pop);
-            il1.InsertBefore(first1, il1.Create(OpCodes.Ldarg_1));   // paths
-            il1.InsertBefore(first1, il1.Create(OpCodes.Ldarg_2));   // category
-            il1.InsertBefore(first1, il1.Create(OpCodes.Call, f1));
-            il1.InsertBefore(first1, il1.Create(OpCodes.Dup));
-            il1.InsertBefore(first1, il1.Create(OpCodes.Brfalse_S, popAndOrig));
-            il1.InsertBefore(first1, il1.Create(OpCodes.Ret));
-            il1.InsertBefore(first1, popAndOrig);
-            Console.WriteLine("已注入 LoadUniquePackedSceneRoots -> 角色场景懒加载(占位替代)");
-        }
-
         var m2 = t.Methods.FirstOrDefault(x => x.Name == "GetCharacterScene" && x.HasBody);
         var f2 = gc.Methods.FirstOrDefault(x => x.Name == "EnsureCharacterSceneLoaded" && x.IsStatic);
         if (m2 == null || f2 == null)
         {
-            Console.WriteLine(m2 == null ? "跳过懒加载②（无 GetCharacterScene）" : "警告: 找不到 EnsureCharacterSceneLoaded");
+            Console.WriteLine(m2 == null ? "跳过角色场景钩子（无 GetCharacterScene）" : "警告: 找不到 EnsureCharacterSceneLoaded");
         }
-        else if (HasInjectedCall(m2, "EnsureCharacterSceneLoaded")) Console.WriteLine("懒加载②已注入，跳过");
-        else if (f2.Parameters.Count != 1) Console.WriteLine("警告: EnsureCharacterSceneLoaded 签名不符（应为 1 参），跳过②");
+        else if (HasInjectedCall(m2, "EnsureCharacterSceneLoaded")) Console.WriteLine("角色场景钩子已注入，跳过");
+        else if (f2.Parameters.Count != 1) Console.WriteLine("警告: EnsureCharacterSceneLoaded 签名不符（应为 1 参），跳过");
         else
         {
             var il2 = m2.Body.GetILProcessor();
             var first2 = m2.Body.Instructions[0];
             il2.InsertBefore(first2, il2.Create(OpCodes.Ldarg_1));   // characterName
             il2.InsertBefore(first2, il2.Create(OpCodes.Call, f2));
-            Console.WriteLine("已注入 GetCharacterScene -> 用到时才加载角色资源");
+            Console.WriteLine("已注入 GetCharacterScene -> 自定义场景写入(真二创)");
         }
     }
 
@@ -1915,6 +1912,46 @@ class Program
         il.InsertBefore(first, il.Create(OpCodes.Ldarg_1));
         il.InsertBefore(first, il.Create(OpCodes.Call, accel));
         Console.WriteLine("已注入 BatchUpdateValidated 攻速加速(独立timer)");
+    }
+
+    /// <summary>植物射速：注入 AccelerateFireTimer 到 FireComponent.PhysicsProcessValidated 开头。
+    /// 0.32 IL 实测：FireComponent.PhysicsProcess -> PhysicsProcessValidated(delta) 里递减 timer。</summary>
+    static void InjectFireSpeedPatch(ModuleDefinition main)
+    {
+        var t = main.GetType("FireComponent");
+        if (t == null) { Console.WriteLine("警告: 找不到 FireComponent"); return; }
+        var gc = main.GetType("PvzheMod.GameCheats");
+        if (gc == null) { Console.WriteLine("警告: 找不到 PvzheMod.GameCheats"); return; }
+        var accel = gc.Methods.FirstOrDefault(x => x.Name == "AccelerateFireTimer");
+        if (accel == null) { Console.WriteLine("警告: 找不到 AccelerateFireTimer"); return; }
+        var method = t.Methods.FirstOrDefault(x => x.Name == "PhysicsProcessValidated" && !x.IsStatic && x.HasBody && x.Parameters.Count >= 1);
+        if (method == null) { Console.WriteLine("警告: 找不到 FireComponent.PhysicsProcessValidated"); return; }
+        if (HasInjectedCall(method, "AccelerateFireTimer")) { Console.WriteLine("FireComponent 射速加速已注入，跳过"); return; }
+        var first = method.Body.Instructions[0];
+        var il = method.Body.GetILProcessor();
+        il.InsertBefore(first, il.Create(OpCodes.Ldarg_0));
+        il.InsertBefore(first, il.Create(OpCodes.Ldarg_1));
+        il.InsertBefore(first, il.Create(OpCodes.Call, accel));
+        Console.WriteLine("已注入 FireComponent.PhysicsProcessValidated 射速加速(独立timer)");
+    }
+
+    /// <summary>炮类无冷却：注入 CannonNoCooldownTick 到 CannonComponent.TickRestTimer 开头。</summary>
+    static void InjectCannonNoCooldownPatch(ModuleDefinition main)
+    {
+        var t = main.GetType("CannonComponent");
+        if (t == null) { Console.WriteLine("警告: 找不到 CannonComponent"); return; }
+        var gc = main.GetType("PvzheMod.GameCheats");
+        if (gc == null) { Console.WriteLine("警告: 找不到 PvzheMod.GameCheats"); return; }
+        var tick = gc.Methods.FirstOrDefault(x => x.Name == "CannonNoCooldownTick");
+        if (tick == null) { Console.WriteLine("警告: 找不到 CannonNoCooldownTick"); return; }
+        var method = t.Methods.FirstOrDefault(x => x.Name == "TickRestTimer" && !x.IsStatic && x.HasBody && x.Parameters.Count >= 1);
+        if (method == null) { Console.WriteLine("警告: 找不到 CannonComponent.TickRestTimer"); return; }
+        if (HasInjectedCall(method, "CannonNoCooldownTick")) { Console.WriteLine("炮类无冷却已注入，跳过"); return; }
+        var first = method.Body.Instructions[0];
+        var il = method.Body.GetILProcessor();
+        il.InsertBefore(first, il.Create(OpCodes.Ldarg_0));
+        il.InsertBefore(first, il.Create(OpCodes.Call, tick));
+        Console.WriteLine("已注入 CannonComponent.TickRestTimer 炮类无冷却");
     }
 
     /// <summary>伤害：注入到 TowerDefenseCharacterInstance（所有伤害最终扣血点）。

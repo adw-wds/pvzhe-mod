@@ -359,6 +359,56 @@ namespace PvzheMod
                         if (string.IsNullOrEmpty(card) || string.IsNullOrEmpty(skin)) return "err:bad-param";
                         return GameCheats.UnlockSkin(card, skin) ? "ok" : "err:apply-fail";
                     }
+                // ---- 禅境花园（0.33）----
+                case "GardenStatus": return GameCheats.GardenQuickStatus();
+                case "GardenState": return GameCheats.GardenStateJson();
+                case "GardenCatalog": return GameCheats.GardenCatalogJson();
+                case "GardenOpen": return GameCheats.GardenOpen();
+                case "GardenUnlockAll": return GameCheats.GardenUnlockAll();
+                case "GardenSupplies":
+                    qs.TryGetValue("n", out v);
+                    n = 1000000000;
+                    int.TryParse(v, out n);
+                    return GameCheats.GardenSupplies(n);
+                case "GardenMaxPlants": return GameCheats.GardenMaxPlants();
+                case "GardenTreeHeight":
+                    qs.TryGetValue("h", out v);
+                    n = 1000000000;
+                    int.TryParse(v, out n);
+                    return GameCheats.GardenTreeHeight(n);
+                case "GardenFill":
+                    {
+                        string pid, cnts;
+                        qs.TryGetValue("pid", out pid);
+                        qs.TryGetValue("count", out cnts);
+                        int cnt = 999;
+                        int.TryParse(cnts, out cnt);
+                        return GameCheats.GardenFill(pid ?? "", cnt);
+                    }
+                case "GardenSpawn":
+                    {
+                        string pid, cnts;
+                        qs.TryGetValue("pid", out pid);
+                        qs.TryGetValue("count", out cnts);
+                        int cnt = 1;
+                        int.TryParse(cnts, out cnt);
+                        return GameCheats.GardenFill(pid ?? "", cnt);
+                    }
+                case "GardenSetAge":
+                    {
+                        string pid;
+                        qs.TryGetValue("pid", out pid);
+                        qs.TryGetValue("age", out v);
+                        int age = 2;
+                        int.TryParse(v, out age);
+                        return GameCheats.GardenSetPlantAge(pid ?? "", age);
+                    }
+                case "GardenHappy":
+                    qs.TryGetValue("pid", out v);
+                    return GameCheats.GardenMakeHappy(v ?? "");
+                case "GardenRemove":
+                    qs.TryGetValue("pid", out v);
+                    return GameCheats.GardenRemovePlant(v ?? "");
                 default: return "err:no-cmd";
             }
         }

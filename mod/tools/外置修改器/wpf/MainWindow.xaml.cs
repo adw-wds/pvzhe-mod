@@ -67,6 +67,7 @@ namespace PvzheRemote
             new("level",  "关卡",     "\uE81E", "game"),
             new("entity", "实体属性", "\uE7C3", "game"),
             new("trick",  "篡改",     "\uE70F", "game"),
+            new("garden", "花园",     "\uE8D4", "game"),
             new("custom", "自定义",   "\uE790", "game"),
             new("board",  "布阵器",   "\uE81E", "game"),
             // 网络和 Internet
@@ -275,6 +276,8 @@ namespace PvzheRemote
         {
             InitializeComponent();
             _inst = this;
+            TabTopmostHook.Install(this);
+            Closed += (_, _) => TabTopmostHook.Uninstall();
             ScriptStore.Init();
             LoadWallpaper();       // 背景图（exe 同目录 wallpaper.*，没有就跳过）
             BuildCats();
@@ -596,6 +599,7 @@ namespace PvzheRemote
             else if (key == "user") ShowUserCenter();
             else if (key == "log") ShowLog();
             else if (key == "board") ShowBoard();
+            else if (key == "garden") ShowGarden();
             else if (key == "mods") ShowMods();
             else ShowFeatures(key);
         }
@@ -1352,6 +1356,7 @@ namespace PvzheRemote
                 {
                     Text = cur, Width = 320, FontFamily = (FontFamily)FindResource("MonoFont"), FontSize = 12,
                     Padding = new Thickness(8, 4, 8, 4), VerticalContentAlignment = VerticalAlignment.Center,
+                    Style = (Style)FindResource("GlassTextBox"),
                 };
                 var ok = MakeMiniBtn("确定");
                 ok.Margin = new Thickness(10, 0, 0, 0);
@@ -1382,80 +1387,13 @@ namespace PvzheRemote
         void ShowSpawn()
         {
             ContentPanel.Children.Clear();
-            var page = new StackPanel();
-            int rowSel = 3, colSel = 5;
-            string kind = "plant";
-            string filter = "";
-
-            var ctl = MakePanel();
-            var ctlSp = new StackPanel();
-            ctlSp.Children.Add(MakeText("刷物 · 生成到指定格子", 16, FontWeights.Bold, (Brush)FindResource("AccentBrush")));
-            ctlSp.Children.Add(MakeText("选行/列 → 点卡片「刷出」到该格；「入槽」把卡加进卡槽", 11, FontWeights.Normal, (Brush)FindResource("SubBrush"), new Thickness(0, 6, 0, 0), true));
-
-            // 行/列按钮组
-            var rowBtns = new List<(Button B, int V)>();
-            var rowLine = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 12, 0, 0) };
-            rowLine.Children.Add(MakeText("行:", 13, FontWeights.Bold, (Brush)FindResource("TextBrush"), new Thickness(0, 0, 8, 0)));
-            var rowWrap = new WrapPanel { Orientation = Orientation.Horizontal };
-            void RefRows() { var on = (Brush)FindResource("AccentBrush"); var off = (Brush)FindResource("TextBrush"); foreach (var (b, v) in rowBtns) { bool s = v == rowSel; b.Foreground = s ? on : off; b.FontWeight = s ? FontWeights.Bold : FontWeights.Normal; } }
-            for (int i = 1; i <= 6; i++) { int r = i; var b = MakeOptionBtn("第" + i + "行", i == rowSel); b.Click += (s, e) => { rowSel = r; RefRows(); }; rowBtns.Add((b, r)); rowWrap.Children.Add(b); }
-            rowLine.Children.Add(rowWrap); ctlSp.Children.Add(rowLine);
-
-            var colBtns = new List<(Button B, int V)>();
-            var colLine = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 8, 0, 0) };
-            colLine.Children.Add(MakeText("列:", 13, FontWeights.Bold, (Brush)FindResource("TextBrush"), new Thickness(0, 0, 8, 0)));
-            var colWrap = new WrapPanel { Orientation = Orientation.Horizontal };
-            void RefCols() { var on = (Brush)FindResource("AccentBrush"); var off = (Brush)FindResource("TextBrush"); foreach (var (b, v) in colBtns) { bool s = v == colSel; b.Foreground = s ? on : off; b.FontWeight = s ? FontWeights.Bold : FontWeights.Normal; } }
-            for (int i = 1; i <= 9; i++) { int c = i; var b = MakeOptionBtn("第" + i + "列", i == colSel); b.Click += (s, e) => { colSel = c; RefCols(); }; colBtns.Add((b, c)); colWrap.Children.Add(b); }
-            colLine.Children.Add(colWrap); ctlSp.Children.Add(colLine);
-
-            // 类型切换 + 搜索
-            var typeLine = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 12, 0, 0) };
-            var plantBtn = MakeOptionBtn("植物", true);
-            var zombieBtn = MakeOptionBtn("僵尸", false);
-            var search = new TextBox { Style = (Style)FindResource("GlassTextBox"), Width = 240, Margin = new Thickness(12, 0, 0, 0), FontFamily = (FontFamily)FindResource("MonoFont") };
-            typeLine.Children.Add(plantBtn); typeLine.Children.Add(zombieBtn); typeLine.Children.Add(search);
-            var refreshBtn = MakeMiniBtn("刷新列表");
-            refreshBtn.Margin = new Thickness(8, 0, 0, 0);
-            typeLine.Children.Add(refreshBtn);
-            ctlSp.Children.Add(typeLine);
-            ctl.Child = ctlSp;
-            page.Children.Add(ctl);
-
-            // 结果列表
-            var result = MakePanel();
-            var resultSp = new StackPanel();
-            resultSp.Children.Add(MakeText("卡牌列表（点「刷出」到格子 · 点「入槽」进卡槽）", 14, FontWeights.Bold, (Brush)FindResource("AccentBrush")));
-            var listHost = new ScrollViewer { MaxHeight = 420, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
-            var listWp = new WrapPanel { Orientation = Orientation.Horizontal };
-            listHost.Content = listWp;
-            resultSp.Children.Add(listHost);
-            result.Child = resultSp;
-            page.Children.Add(result);
-
-            ContentPanel.Children.Add(page);
-            AnimateIn(page);
-
-            void RefreshList()
+            var view = new SpawnView(GetAsync, SendSpawn, msg => Log(msg), FindGameWindow)
             {
-                listWp.Children.Clear();
-                _ = LoadPacketsAsync(kind, filter, listWp, () => rowSel, () => colSel);
-            }
-            var onB = new SolidColorBrush(Color.FromArgb(0x2E, 0x34, 0xC7, 0x59));
-            var offB = (Brush)FindResource("CardBrushW");
-            plantBtn.Click += (s, e) => { kind = "plant"; plantBtn.Background = onB; zombieBtn.Background = offB; RefreshList(); };
-            zombieBtn.Click += (s, e) => { kind = "zombie"; zombieBtn.Background = onB; plantBtn.Background = offB; RefreshList(); };
-            DispatcherTimer? debounce = null;
-            search.TextChanged += (s, e) =>
-            {
-                filter = search.Text.Trim().ToLower();
-                debounce?.Stop();
-                debounce = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(260) };
-                debounce.Tick += (s2, e2) => { debounce!.Stop(); RefreshList(); };
-                debounce.Start();
+                MinHeight = 640,
+                Height = 760,
             };
-            refreshBtn.Click += (s, e) => { _packetCache.Clear(); RefreshList(); };
-            RefreshList();
+            ContentPanel.Children.Add(view);
+            AnimateIn(view);
         }
 
         static readonly Dictionary<string, (DateTime T, List<(string Id, string Name)> Items)> _packetCache = new();
@@ -1584,6 +1522,9 @@ namespace PvzheRemote
                 Height = 620,
                 WindowStartupLocation = WindowStartupLocation.CenterOwner,
                 Owner = IsLoaded ? this : null,
+                Background = (Brush)FindResource("WindowBgBrush"),
+                Foreground = (Brush)FindResource("TextBrush"),
+                FontFamily = (FontFamily)FindResource("UiFont"),
             };
             var root = new DockPanel();
             var head = MakeText(title + " —— 选中后所有植物/僵尸的子弹一起变", 13, FontWeights.Bold, (Brush)FindResource("AccentBrush"));
@@ -1660,6 +1601,9 @@ namespace PvzheRemote
                 Height = 640,
                 WindowStartupLocation = WindowStartupLocation.CenterOwner,
                 Owner = IsLoaded ? this : null,
+                Background = (Brush)FindResource("WindowBgBrush"),
+                Foreground = (Brush)FindResource("TextBrush"),
+                FontFamily = (FontFamily)FindResource("UiFont"),
             };
             var root = new DockPanel();
             var head = MakeText(plant ? "点一个植物 → 给它设子弹（只影响这一种植物）" : "点一个僵尸 → 给它设子弹（只影响这一种僵尸）",
@@ -1776,7 +1720,7 @@ namespace PvzheRemote
             return b;
         }
 
-        async Task SendSpawn(string id, int row, int col)
+        internal async Task SendSpawn(string id, int row, int col)
         {
             var r = await GetAsync("/spawn?id=" + Uri.EscapeDataString(id) + "&row=" + row + "&col=" + col);
             if (r == "ok") { Log("已刷出 " + id + "（第" + row + "行 第" + col + "列）"); SetStatus(true, "已连接"); }
@@ -1844,10 +1788,10 @@ namespace PvzheRemote
             var about = MakePanel();
             var aboutSp = new StackPanel();
             aboutSp.Children.Add(MakeText("关于", 14, FontWeights.Bold, (Brush)FindResource("AccentBrush")));
-            aboutSp.Children.Add(MakeText("DLL 注入型辅助 Mod · 植物大战僵尸杂交版 0.32", 11, FontWeights.Normal, (Brush)FindResource("SubBrush"), new Thickness(0, 6, 0, 0)));
+            aboutSp.Children.Add(MakeText("DLL 注入型辅助 Mod · 植物大战僵尸杂交版 0.33", 11, FontWeights.Normal, (Brush)FindResource("SubBrush"), new Thickness(0, 6, 0, 0)));
             // ★ 版本号约定：用**当天日期**，格式 yy.M.d（如 26.9.14）。
             //   每次发布都改成当天日期，方便用户对版本（之前写死 "1.4" 看不出来是哪天的）。
-            aboutSp.Children.Add(InfoRow("Mod 版本", "外置修改器 26.11.7"));
+            aboutSp.Children.Add(InfoRow("Mod 版本", "外置修改器 26.11.21"));
             aboutSp.Children.Add(InfoRow("作者", "小晓Air"));
             var btnRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 12, 0, 0) };
             var biliBtn = MakeMiniBtn("B 站主页");
@@ -2246,7 +2190,7 @@ namespace PvzheRemote
             userNew.Margin = new Thickness(8, 0, 0, 0);
             userNew.Click += (s, e) =>
             {
-                var input = new TextBox { Text = "user" + DateTime.Now.ToString("HHmmss"), Width = 220, FontSize = 12 };
+                var input = new TextBox { Text = "user" + DateTime.Now.ToString("HHmmss"), Width = 220, FontSize = 12, Style = (Style)FindResource("GlassTextBox") };
                 var w = new Window { WindowStyle = WindowStyle.None, AllowsTransparency = true, Background = Brushes.Transparent, Width = 300, Height = 130, WindowStartupLocation = WindowStartupLocation.CenterScreen, Topmost = true };
                 var bd = new Border { Background = (Brush)FindResource("GlassBrush"), BorderBrush = (Brush)FindResource("BorderBrush"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(14), Padding = new Thickness(16) };
                 var sp = new StackPanel();
@@ -3415,7 +3359,7 @@ namespace PvzheRemote
         [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
         struct RECT { public int Left, Top, Right, Bottom; }
 
-        static Rect FindGameWindow()
+        internal static Rect FindGameWindow()
         {
             Rect result = Rect.Empty;
             EnumWindows((h, l) =>
@@ -3846,12 +3790,12 @@ namespace PvzheRemote
                 ResizeMode = ResizeMode.NoResize,
                 WindowStyle = WindowStyle.ToolWindow,
             };
-            win.SetResourceReference(Window.BackgroundProperty, "PanelBrush");
+            win.SetResourceReference(Window.BackgroundProperty, "WindowBgBrush");
             win.SetResourceReference(Window.ForegroundProperty, "TextBrush");
 
             var root = new StackPanel { Margin = new Thickness(20) };
             root.Children.Add(MakeText(hint, 12, FontWeights.Normal, (Brush)FindResource("SubBrush"), new Thickness(0, 0, 0, 8)));
-            var tb = new TextBox { Text = def, FontSize = 16, Padding = new Thickness(8, 6, 8, 6) };
+            var tb = new TextBox { Text = def, FontSize = 16, Padding = new Thickness(8, 6, 8, 6), Style = (Style)FindResource("GlassTextBox") };
             root.Children.Add(tb);
 
             var row = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 16, 0, 0) };
@@ -3924,6 +3868,20 @@ namespace PvzheRemote
         }
 
         void OnDetect(object sender, RoutedEventArgs e) => _ = PingAsync();
+
+        /// <summary>标题栏 GitHub 图标：打开仓库。</summary>
+        void OnOpenGitHub(object sender, RoutedEventArgs e)
+        {
+            try { Process.Start(new ProcessStartInfo("https://github.com/adw-wds/pvzhe-mod") { UseShellExecute = true }); }
+            catch { }
+        }
+
+        /// <summary>标题栏「更新」：检查 GitHub 并下载最新一键注入器（不另做更新器软件）。</summary>
+        void OnOpenUpdate(object sender, RoutedEventArgs e)
+        {
+            try { new UpdateWindow { Owner = this }.ShowDialog(); }
+            catch (Exception ex) { MessageBox.Show(this, ex.Message, "检查更新"); }
+        }
         void OnClose(object sender, RoutedEventArgs e) => ExitApp();   // 点 ✕ = 真正退出程序（不再隐藏到后台）
         void OnUserCenter(object sender, RoutedEventArgs e) { HighlightCat("user"); SelectCat("user"); }
 

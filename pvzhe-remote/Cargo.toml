@@ -1,0 +1,32 @@
+[package]
+name = "pvzhe-remote"
+version = "0.1.0"
+edition = "2021"
+description = "Lightweight external modifier UI for Plants vs Zombies Hybrid (Rust + egui)"
+license = "Apache-2.0"
+repository = "https://github.com/your-name/pvzhe-remote"
+readme = "README.md"
+keywords = ["egui", "mod", "ui", "desktop"]
+categories = ["gui"]
+
+[dependencies]
+eframe = { version = "0.37", default-features = false, features = [
+    "glow",
+    "default_fonts",
+    "clipboard",
+    "links",
+    "system_fonts",
+] }
+egui = "0.37"
+serde_json = "1"
+
+[profile.release]
+opt-level = "z"
+lto = "thin"
+codegen-units = 1
+strip = true
+panic = "abort"
+
+[[bin]]
+name = "pvzhe-remote"
+path = "src/main.rs"

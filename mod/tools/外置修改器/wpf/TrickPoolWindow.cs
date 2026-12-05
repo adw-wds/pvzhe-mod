@@ -39,6 +39,9 @@ public class TrickPoolWindow : Window
         Title = "篡改 · 目标卡池";
         Width = 880; Height = 640; MinWidth = 720; MinHeight = 520;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        Background = new SolidColorBrush(Color.FromRgb(0xFF, 0xFF, 0xFF));
+        Foreground = new SolidColorBrush(Color.FromRgb(0x1A, 0x1A, 0x1A));
+        FontFamily = new FontFamily("Microsoft YaHei UI");
 
         var root = new Grid();
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // 0 说明
@@ -123,7 +126,7 @@ public class TrickPoolWindow : Window
     TabItem MakeTab(string title, ref TextBox search, ref ListBox list, List<Card> all, bool isPlant)
     {
         var dock = new DockPanel { Margin = new Thickness(4) };
-        search = new TextBox { Margin = new Thickness(0, 0, 0, 6), Padding = new Thickness(6, 3, 6, 3), FontSize = 12 };
+        search = new TextBox { Margin = new Thickness(0, 0, 0, 6), Padding = new Thickness(6, 3, 6, 3), FontSize = 12, Style = FindResource("GlassTextBox") as Style };
         search.TextChanged += (_, _) => ApplyFilter();
         DockPanel.SetDock(search, Dock.Top);
         dock.Children.Add(search);

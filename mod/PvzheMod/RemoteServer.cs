@@ -367,12 +367,21 @@ namespace PvzheMod
 
         static string _curCmd = "";
 
+        /// <summary>给 MOD 内部（TAS 回放）执行一条 path，走与外部 HTTP 完全相同的分派。</summary>
+        internal static string ExecPath(string path)
+        {
+            if (string.IsNullOrEmpty(path)) return "err:empty";
+            return Handle("GET " + path + " HTTP/1.1");
+        }
+
         static string Handle(string line)
         {
             try
             {
                 string[] parts = line.Split(' ');
                 string path = (parts.Length >= 2) ? parts[1] : "/";
+                // TAS 录制钩子：只记“改状态”的指令（回放期间自身不重复录）
+                if (path.StartsWith("/cmd") || path.StartsWith("/set") || path.StartsWith("/spawn")) Tas.NoteCommand(path);
                 if (path.StartsWith("/ping")) return "ok";
                 if (path.StartsWith("/status")) return BuildStatusBody();
                 if (path.StartsWith("/get")) return BuildGetBody();
@@ -393,6 +402,7 @@ namespace PvzheMod
                     if (name == "OpenConsole") { GameCheats.ToggleConsoleIfIdle(); return "ok"; }
                     if (name == "OpenProjectPanel") { CustomProjectPanel.Toggle(); return "ok"; }
                     if (name == "SaveSettings") { ModSettings.Save(); return "ok"; }
+            if (name == "StartIconExport") { GameCheats.StartIconExport(); return "ok"; }
                     if (name == "ApplyEnginePerf") { GameCheats.ApplyEnginePerfNow(); return "ok"; }
                     // 性能优化：总开关（渲染+调度+音频+内存 一体），返回逐项改动明细
                     if (name == "PerfBoost")
@@ -444,6 +454,66 @@ namespace PvzheMod
                         return GameCheats.BoardExport(bf);
                     }
                     if (name == "BoardLibraryDir") return GameCheats.BoardLibraryDir();
+                    // ---- 老虎机（盲盒）出货策略 ----
+                    if (name.StartsWith("Slot"))
+                    {
+                        if (name == "SlotStatus") return Slot.StatusText();
+                        if (name == "SlotPool")
+                        {
+                            string pv; qs.TryGetValue("v", out pv);
+                            Slot.SetPool(pv ?? "");
+                            return "ok:" + Slot.PoolCount;
+                        }
+                        if (name == "SlotSun")
+                        {
+                            string amin, amax; qs.TryGetValue("min", out amin); qs.TryGetValue("max", out amax);
+                            int lo = ModSettings.SlotSunMin, hi = ModSettings.SlotSunMax;
+                            if (!string.IsNullOrEmpty(amin)) int.TryParse(amin, out lo);
+                            if (!string.IsNullOrEmpty(amax)) int.TryParse(amax, out hi);
+                            if (lo < 1) lo = 1;
+                            if (hi < lo) hi = lo;
+                            ModSettings.SlotSunMin = lo; ModSettings.SlotSunMax = hi;
+                            try { ModSettings.Save(); } catch { }
+                            return "ok";
+                        }
+                        if (name == "SlotCount")
+                        {
+                            string cv; qs.TryGetValue("v", out cv);
+                            int n = 1; int.TryParse(cv, out n);
+                            if (n < 1) n = 1;
+                            if (n > 99) n = 99;
+                            ModSettings.SlotCount = n;
+                            try { ModSettings.Save(); } catch { }
+                            return "ok";
+                        }
+                        return "err:no-cmd";
+                    }
+                    // ---- TAS（仅电脑端）----
+                    if (name.StartsWith("Tas"))
+                    {
+                        if (!Tas.Supported) return "err:pc-only";
+                        if (name == "TasStatus") return Tas.StatusText();
+                        if (name == "TasToggle") return Tas.TogglePause() ? "paused" : "running";
+                        if (name == "TasPause") { Tas.SetPaused(true); return "paused"; }
+                        if (name == "TasResume") { Tas.SetPaused(false); return "running"; }
+                        if (name == "TasStep")
+                        {
+                            string ns; qs.TryGetValue("n", out ns);
+                            int nn = 1; if (!string.IsNullOrEmpty(ns)) int.TryParse(ns, out nn);
+                            Tas.Step(nn); return "ok";
+                        }
+                        if (name == "TasSpeed")
+                        {
+                            string vs; qs.TryGetValue("v", out vs); float fv;
+                            if (!string.IsNullOrEmpty(vs) && float.TryParse(vs, System.Globalization.NumberStyles.Float, CultureInfo.InvariantCulture, out fv)) { Tas.SetSpeed(fv); return "ok"; }
+                            return "err:arg";
+                        }
+                        if (name == "TasSave") { string sl; qs.TryGetValue("slot", out sl); int nn = 1; int.TryParse(sl, out nn); return Tas.SaveSlot(nn); }
+                        if (name == "TasLoad") { string sl; qs.TryGetValue("slot", out sl); int nn = 1; int.TryParse(sl, out nn); return Tas.LoadSlot(nn); }
+                        if (name == "TasRecord") { if (Tas.Recording) { Tas.StopRecord(); return "stopped"; } Tas.StartRecord(); return "recording"; }
+                        if (name == "TasReplay") { if (Tas.Replaying) { Tas.StopReplay(); return "stopped"; } Tas.StartReplay(); return "replaying"; }
+                        return "err:no-cmd";
+                    }
                     // ---- 挖掘更多游戏函数为端点（见开发文档） ----
                     if (name == "SkipWave") { GameCheats.SkipWave(); return "ok"; }
                     if (name == "SkipFinalWave") { GameCheats.SkipFinalWave(); return "ok"; }
@@ -728,6 +798,59 @@ namespace PvzheMod
                         string pn; qs.TryGetValue("name", out pn);
                         return string.IsNullOrEmpty(pn) ? "err:no-name" : CustomCardManager.Remove(pn);
                     }
+                    // ---- 0.33 禅境花园（ZenGarden）----
+                    // 数据源：ZenGardenScreen.Session.State（进花园时）或用户存档 "ZenGarden" JSON（不在花园时）
+                    if (name == "GardenState") return GameCheats.GardenStateJson();
+                    if (name == "GardenCatalog") return GameCheats.GardenCatalogJson();
+                    if (name == "GardenStatus") return GameCheats.GardenQuickStatus();
+                    if (name == "GardenOpen") return GameCheats.GardenOpen();
+                    if (name == "GardenUnlockAll") return GameCheats.GardenUnlockAll();
+                    if (name == "GardenSupplies")
+                    {
+                        string ns; qs.TryGetValue("n", out ns);
+                        int n = 1000000000;
+                        if (!string.IsNullOrEmpty(ns)) int.TryParse(ns, out n);
+                        return GameCheats.GardenSupplies(n);
+                    }
+                    if (name == "GardenMaxPlants") return GameCheats.GardenMaxPlants();
+                    if (name == "GardenTreeHeight")
+                    {
+                        string hs; qs.TryGetValue("n", out hs);
+                        int h = 1000000000;
+                        if (!string.IsNullOrEmpty(hs) && int.TryParse(hs, out int hv)) h = hv;
+                        return GameCheats.GardenTreeHeight(h);
+                    }
+                    if (name == "GardenFill")
+                    {
+                        string pid, cs; qs.TryGetValue("id", out pid); qs.TryGetValue("count", out cs);
+                        int count = 0;
+                        if (!string.IsNullOrEmpty(cs)) int.TryParse(cs, out count);
+                        return GameCheats.GardenFill(pid ?? "", count);
+                    }
+                    if (name == "GardenSpawn")
+                    {
+                        string pid, cs; qs.TryGetValue("id", out pid); qs.TryGetValue("count", out cs);
+                        int count = 1;
+                        if (!string.IsNullOrEmpty(cs)) int.TryParse(cs, out count);
+                        return GameCheats.GardenFill(pid ?? "", count);
+                    }
+                    if (name == "GardenSetAge")
+                    {
+                        string pid, ags; qs.TryGetValue("id", out pid); qs.TryGetValue("age", out ags);
+                        int age = 3;
+                        if (!string.IsNullOrEmpty(ags)) int.TryParse(ags, out age);
+                        return GameCheats.GardenSetPlantAge(pid ?? "", age);
+                    }
+                    if (name == "GardenHappy")
+                    {
+                        string pid; qs.TryGetValue("id", out pid);
+                        return GameCheats.GardenMakeHappy(pid ?? "");
+                    }
+                    if (name == "GardenRemove")
+                    {
+                        string pid; qs.TryGetValue("id", out pid);
+                        return GameCheats.GardenRemovePlant(pid ?? "");
+                    }
                     return "err:no-cmd";
                 }
                 if (path.StartsWith("/spawn"))
@@ -753,6 +876,34 @@ namespace PvzheMod
                         return "ok";
                     return "err:add-fail";
                 }
+                if (path.StartsWith("/iconinfo")) return GameCheats.GetIconInfoJson();
+                if (path.StartsWith("/setskin"))
+                {
+                    var qsS = ParseQuery(path);
+                    string sid, skey;
+                    qsS.TryGetValue("id", out sid);
+                    qsS.TryGetValue("skin", out skey);
+                    if (string.IsNullOrEmpty(sid) || string.IsNullOrEmpty(skey)) return "err:arg";
+                    // __default__ = 取消自定义皮肤，回到卡牌本身外观（Custom 写空）
+                    if (skey == "__default__") skey = "";
+                    return GameCheats.UnlockSkin(sid, skey) ? "ok" : "err:skin";
+                }
+                if (path.StartsWith("/skinlist"))
+                {
+                    var qs0 = ParseQuery(path);
+                    string card0;
+                    qs0.TryGetValue("card", out card0);
+                    if (string.IsNullOrEmpty(card0)) return "[]";
+                    var skins0 = GameCheats.GetPacketSkins(card0);
+                    StringBuilder sb0 = new StringBuilder("[");
+                    for (int i = 0; i < skins0.Length; i++)
+                    {
+                        if (i > 0) sb0.Append(',');
+                        sb0.Append('"').Append(skins0[i].Replace("\\", "\\\\").Replace("\"", "\\\"")).Append('"');
+                    }
+                    sb0.Append(']');
+                    return sb0.ToString();
+                }
                 if (path.StartsWith("/packets"))
                 {
                     var qs = ParseQuery(path);
@@ -768,6 +919,10 @@ namespace PvzheMod
                           .Append(ids[i].Replace("\\", "\\\\").Replace("\"", "\\\""))
                           .Append("\",\"name\":\"")
                           .Append(GameCheats.GetPacketDisplayNameZh(ids[i]).Replace("\\", "\\\\").Replace("\"", "\\\""))
+                          .Append("\",\"type\":\"")
+                          .Append(GameCheats.GetPacketType(ids[i]).Replace("\\", "\\\\").Replace("\"", "\\\""))
+                          .Append("\",\"desc\":\"")
+                          .Append(GameCheats.GetPacketDescriptionZh(ids[i]).Replace("\\", "\\\\").Replace("\"", "\\\""))
                           .Append("\"}");
                     }
                     sb.Append(']');

@@ -1,4 +1,4 @@
-﻿<Application x:Class="PvzheRemote.App"
+<Application x:Class="PvzheRemote.App"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="clr-namespace:PvzheRemote"
@@ -42,6 +42,8 @@
         <SolidColorBrush x:Key="TileFaceHiBrush" Color="#F3F3F3"/>
         <SolidColorBrush x:Key="WellFaceBrush" Color="#F3F3F3"/>
         <SolidColorBrush x:Key="WindowBgBrush" Color="#FFFFFF"/>
+        <!-- 兼容旧代码里的 PanelBrush（代码创建弹窗用它设窗口底色） -->
+        <SolidColorBrush x:Key="PanelBrush" Color="#FFFFFF"/>
         <SolidColorBrush x:Key="WellPressedBrush" Color="#F3F3F3"/>
         <SolidColorBrush x:Key="WellPressedHiBrush" Color="#FFFFFF"/>
         <!-- 按压最深（实色） -->

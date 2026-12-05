@@ -1611,6 +1611,39 @@ namespace PvzheMod
                 };
                 vbSkin.AddChild(allSkinBtn);
 
+                // ===== 标签：花园（0.33 禅境花园） =====
+                var vbGarden = MakePage("花园");
+                vbGarden.AddChild(Section("禅境花园（0.33）"));
+                var gTip = new Label();
+                gTip.Text = "进花园后改动即时生效；没进花园时写入存档，下次进花园生效。刷植物前请先进入一次花园或关卡（植物目录需要游戏加载）。";
+                gTip.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+                vbGarden.AddChild(gTip);
+
+                void GardenBtn(string text, System.Func<string> act)
+                {
+                    var b = new Button();
+                    b.Text = text;
+                    b.Pressed += () =>
+                    {
+                        string r = "err";
+                        try { r = act(); } catch (System.Exception ex) { r = "异常: " + ex.Message; }
+                        Bootstrap.Log("ModUI 花园: " + text + " -> " + r);
+                        ShowToastText("花园：" + text + (r.StartsWith("ok") ? " 已完成" : (r.StartsWith("err") ? " 失败" : "")));
+                    };
+                    vbGarden.AddChild(b);
+                }
+
+                GardenBtn("解锁全部花园（含蜗牛）", () => GameCheats.GardenUnlockAll());
+                GardenBtn("肥料/杀虫剂/巧克力/树食 10 亿", () => GameCheats.GardenSupplies(1000000000));
+                GardenBtn("植物全部满级（成年+开心）", () => GameCheats.GardenMaxPlants());
+                GardenBtn("智慧树 10 亿米", () => GameCheats.GardenTreeHeight(1000000000));
+                GardenBtn("一键填满当前花园", () => GameCheats.GardenFill("", 999));
+
+                var gardenIdEdit = new LineEdit();
+                gardenIdEdit.PlaceholderText = "花园植物 id（例如 PlantMarigold）";
+                vbGarden.AddChild(gardenIdEdit);
+                GardenBtn("自定义刷出这个植物", () => GameCheats.GardenFill((gardenIdEdit.Text ?? "").Trim(), 1));
+
                 Bootstrap.Log("ModUI: 设置面板已打开（分类标签页）");
             }
             catch (System.Exception ex) { Bootstrap.Log("ModUI 面板异常: " + ex.Message); }

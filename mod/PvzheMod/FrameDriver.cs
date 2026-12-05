@@ -104,6 +104,9 @@ namespace PvzheMod
                 // 游戏速度：始终同步 TimeScale（含改回 1.0，0/负值兜底 1.0）
                 ApplyGameSpeed();
 
+                // TAS（仅电脑端）：暂停/单帧/变速 —— 必须放在 ApplyGameSpeed 之后覆盖 TimeScale
+                Tas.Tick(root);
+
                 // 战斗场景：到此为止——零律动（不收集、不挂 shader、不改任何控件颜色）。
                 // （旧版每 1~6 帧对全场数百~上千控件 AddThemeColorOverride，触发 Godot theme
                 //   重算 + 文本重布局，CPU 满载 → "所有动画卡住 / 贴图跟不上 / 子弹打不出"的根因）

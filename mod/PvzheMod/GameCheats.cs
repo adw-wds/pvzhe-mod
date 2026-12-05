@@ -1087,6 +1087,50 @@ namespace PvzheMod
             return id;
         }
 
+        /// <summary>卡牌颜色分级（PACKET_TYPE：WHITE/GOLD/DIAMOND/COLOUR/STAR/ORIGINAL/ZOMBIE/COVER/GRAY）。</summary>
+        public static string GetPacketType(string id)
+        {
+            try
+            {
+                var cfg = GetConfig(id);
+                if (cfg == null) return "";
+                var f = cfg.GetType().GetField("type", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
+                var v = f != null ? f.GetValue(cfg) : null;
+                return v == null ? "" : v.ToString();
+            }
+            catch { return ""; }
+        }
+
+        /// <summary>图鉴简介：describe / handbookDescribe，做一次游戏本地化翻译。</summary>
+        public static string GetPacketDescriptionZh(string id)
+        {
+            try
+            {
+                var cfg = GetConfig(id);
+                if (cfg == null) return "";
+                string raw = null;
+                foreach (var n in new[] { "describe", "handbookDescribe" })
+                {
+                    var f = cfg.GetType().GetField(n, BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
+                    if (f != null && f.FieldType == typeof(string))
+                    {
+                        raw = f.GetValue(cfg) as string;
+                        if (!string.IsNullOrEmpty(raw)) break;
+                    }
+                }
+                if (string.IsNullOrEmpty(raw)) return "";
+                string zh = raw;
+                try
+                {
+                    if (raw.StartsWith("TOWERDEFENSE_") || raw.Contains("_"))
+                        zh = Godot.TranslationServer.Translate(new Godot.StringName(raw));
+                }
+                catch { }
+                return string.IsNullOrEmpty(zh) || zh == raw ? raw : zh;
+            }
+            catch { return ""; }
+        }
+
         public static void InvokeCommand(string methodName)
         {
             try
@@ -1607,30 +1651,11 @@ namespace PvzheMod
             catch { }
         }
 
-        // ================= 角色场景懒加载（patcher 注入 2 处）=================
-        // ★★ 目标：启动时【不】加载 563 个角色场景（原本占启动加载的 62%、约 11~17 秒），
-        //   改为「GetCharacterScene(name) 真正被用到时才加载那一个」。
-        //
-        // 注入点：
-        //   ① ResourceManager.LoadUniquePackedSceneRoots(paths, category) 开头
-        //      → 传 (paths, category)，category=="CharacterScene" 时返回占位字典
-        //   ② ResourceManager.GetCharacterScene(string) 开头
-        //      → 传 characterName，MOD 确保该角色真身已加载并写回字典，原逻辑随后就能查到
-        //
-        // 为什么可行：GetCharacterScene 的实现只是「查 TOWERDEFENSE_CHARCATERS 字典，查不到抛
-        //   KeyNotFoundException」，本身不做加载。所以只要在它查字典【之前】把真身塞进字典即可。
-        //
-        // 为什么必须用占位符而不是返回空字典：加载完还有两道校验会拦——
-        //   BindResourceNames 要求 roots.ScenePathByCharacter 的每个 path 都能在返回字典里找到
-        //   且 IsInstanceValid；ValidateCompletePublication 还要求 count 相等。
-        //   所以返回「path → new PackedScene()」的等长字典满足校验，真身在 ② 处替换。
-        // ⚠️ 风险点：若某处在【不经过 GetCharacterScene】的情况下直接用字典里的值，
-        //   会拿到空 PackedScene。实测这套流程走通后再观察是否有此情况。
-        static bool _lazyCharOn;
-        static readonly System.Collections.Generic.HashSet<string> _lazyPending =
-            new System.Collections.Generic.HashSet<string>(System.StringComparer.OrdinalIgnoreCase);
-        static readonly System.Collections.Generic.Dictionary<string, string> _lazyNameToPath =
-            new System.Collections.Generic.Dictionary<string, string>(System.StringComparer.OrdinalIgnoreCase);
+        // ================= 角色场景钩子（patcher 注入 GetCharacterScene）=================
+        // GetCharacterScene 只查 TOWERDEFENSE_CHARCATERS 字典，查不到就抛 KeyNotFoundException，
+        // 本身不做任何加载 ⇒ 在它查表【之前】把玩家自建场景写进字典，种下的就是玩家自己的场景（真二创）。
+        // ★ 旧「角色场景懒加载」（LoadUniquePackedSceneRoots 返回占位字典）已于 2026-12-05 删除：
+        //   它从 2026-09-13 起就在运行时直接 return null（PacketBank 闭包校验过不了），是死代码。
 
         /// <summary>反射拿到 ResourceManager 单例。</summary>
         static object GetRmInstance()
@@ -1680,67 +1705,13 @@ namespace PvzheMod
             catch { return null; }
         }
 
-        /// <summary>注入点①：LoadUniquePackedSceneRoots 开头调用。
-        /// 返回非 null = 用它替代真实加载（懒加载生效）；返回 null = 走原本流程。</summary>
+        /// <summary>兼容桩：旧补丁（≤2026-12-03）会在 ResourceManager.LoadUniquePackedSceneRoots
+        /// 开头调它。懒加载已删除，恒返回 null ⇒ 走游戏原本的全量加载。
+        /// 新补丁不再往这里注入；保留只是为了已经打过旧补丁的 DLL 不抛 MissingMethodException。</summary>
         public static System.Collections.Generic.Dictionary<string, Resource> TryLazyCharacterSceneRoots(
             System.Collections.Generic.IReadOnlyList<string> paths, string category)
         {
-            try
-            {
-                // ★★★ 2026-09-13 实测：开了会「加载失败」已回滚 ★★★
-                //   失败点：ValidateCompletePublication 末尾的 PacketBank 闭包校验会用【角色名】去查
-                //   characterScenes / sprites（`characterScenes.ContainsKey(value3)`，value3 来自
-                //   roots.CharacterNameByPacket），而我们返回的是按 path 键的占位字典，
-                //   BindPackedSceneNames 虽然能用 path 绑定成功，但后续这道闭包校验通不过 →
-                //   `Expanded PacketBank candidate is not fully resident` → 加载失败。
-                //   要想做成，得同时把角色名维度的字典一并填好（而不是只填 path 维度），
-                //   并重新校对 sprites/characterScenes 两个维度的 key 语义，风险偏高，暂不推进。
-                return null;
-
-                if (category != "CharacterScene") return null;
-                if (paths == null || paths.Count == 0) return null;
-
-                if (!_lazyCharOn)
-                {
-                    _lazyCharOn = true;
-                    var rm = GetRmInstance();
-                    var map = RmMember(rm, "_characterScenePaths") as System.Collections.IDictionary;
-                    if (map != null)
-                    {
-                        foreach (System.Collections.DictionaryEntry e in map)
-                        {
-                            string n = e.Key as string, p = e.Value as string;
-                            if (!string.IsNullOrEmpty(n) && !string.IsNullOrEmpty(p))
-                            {
-                                _lazyNameToPath[n] = p;
-                                lock (_lazyPending) _lazyPending.Add(n);
-                            }
-                        }
-                    }
-                    if (_lazyNameToPath.Count == 0)
-                    {
-                        _lazyCharOn = false;      // 反射失败 → 放弃懒加载，走原流程，保证功能
-                        Bootstrap.Log("[角色懒加载] 反射取不到 _characterScenePaths，已放弃（走原本全量加载）");
-                        return null;
-                    }
-                    Bootstrap.Log("[角色懒加载] 已启用，跳过启动加载的角色数=" + _lazyNameToPath.Count);
-                }
-
-                var d = new System.Collections.Generic.Dictionary<string, Resource>(System.StringComparer.OrdinalIgnoreCase);
-                for (int i = 0; i < paths.Count; i++)
-                {
-                    string p = paths[i];
-                    if (string.IsNullOrEmpty(p)) continue;
-                    d[p] = new PackedScene();
-                }
-                return d;
-            }
-            catch (System.Exception ex)
-            {
-                _lazyCharOn = false;
-                Bootstrap.Log("[角色懒加载] 构造占位失败，回退全量加载: " + ex.Message);
-                return null;
-            }
+            return null;
         }
 
         /// <summary>注册自定义植物的 packet 配置 + packet→角色名 映射（真二创闭环的第一环）。
@@ -1824,7 +1795,7 @@ namespace PvzheMod
             catch (System.Exception ex) { Bootstrap.Log("真二创自检异常: " + ex.Message); }
         }
 
-        /// <summary>注入点②：GetCharacterScene(name) 开头调用——确保该角色真身已加载并写回字典。</summary>
+        /// <summary>注入点：GetCharacterScene(name) 开头调用——把玩家自建场景写进游戏字典。</summary>
         public static void EnsureCharacterSceneLoaded(string characterName)
         {
             try
@@ -1833,7 +1804,6 @@ namespace PvzheMod
                 // GetCharacterScene 只会「查 TOWERDEFENSE_CHARCATERS 字典，查不到抛 KeyNotFoundException」，
                 // 本身不做加载。所以只要在它查字典【之前】把玩家的 PackedScene 塞进这个字典，
                 // 游戏种下的就是玩家自己的 Godot 场景——改数据、不改流程。
-                // 放在懒加载开关判断之前：懒加载已于 2026-09-13 回滚关闭，不能让它挡住真二创。
                 if (!string.IsNullOrEmpty(characterName) && CustomPlantManager.CustomSceneCount > 0)
                 {
                     var rmc = GetRmInstance();
@@ -1855,37 +1825,9 @@ namespace PvzheMod
                     }
                 }
 
-                if (!_lazyCharOn || string.IsNullOrEmpty(characterName)) return;
-                if (!_lazyPending.Contains(characterName)) return;
-                string path;
-                if (!_lazyNameToPath.TryGetValue(characterName, out path) || string.IsNullOrEmpty(path)) return;
-
-                var res = GD.Load(path) as PackedScene;
-                if (res == null) { Bootstrap.Log("[角色懒加载] 加载失败: " + characterName + " @ " + path); return; }
-
-                var rm = GetRmInstance();
-                var dict = RmMember(rm, "TOWERDEFENSE_CHARCATERS") as System.Collections.IDictionary;
-                if (dict == null) return;
-                dict[characterName] = res;
-                _lazyPending.Remove(characterName);
             }
-            catch (System.Exception ex) { Bootstrap.Log("[角色懒加载] 异常（该角色回退为空场景）: " + ex.Message); }
+            catch (System.Exception ex) { Bootstrap.Log("自定义植物 场景写入异常: " + ex.Message); }
         }
-
-        // ================= 加载加速：后台预加载（OnFrame 调用，patcher 不需要注入）=================
-        // ★ 原理：游戏本体的 ResourceManager 是「串行 for + 主线程同步 GD.Load」，1241 个 root
-        //   （563 角色场景 + 673 packet + 5 sprite，合计才 ~2MB）每个要 ~14.5ms —— 全是 Godot
-        //   资源管线的固定开销（路径解析/缓存查找/格式检测/对象构造/依赖加载），累加 17+ 秒。
-        //
-        //   本方法利用「MOD 的 OnFrame 比游戏资源加载早约 24 秒就开始跑」这个时间窗口：
-        //   一帧帧地把这些 root 用 ResourceLoader.LoadThreadedRequest 丢给工作线程并行预处理，
-        //   等游戏本体开始同步 GD.Load 时资源早已进 ResourceCache → 命中缓存几乎零耗时。
-        //
-        // ★ 与 2026-09-13 那次失败尝试的关键区别（那次是权限弹窗冤枉了它，但实现也确实有错）：
-        //   旧实现是「发起请求后立刻同步 while 轮询等到就绪」→ 阻塞主循环，
-        //   而 Godot 的 threaded-load 恰恰需要主循环推进 → 死等到超时，反而更慢。
-        //   新实现彻底不等待：发起后立即返回，靠 OnFrame 每帧 pump（与 SceneManager._PhysicsProcess
-        //   用 LoadThreadedGetStatus 轮询是同一套官方模式）。
         static bool _pwKick, _pwDone;
         static System.Collections.Generic.List<string> _pwPaths;
         static int _pwReqCursor, _pwLoaded, _pwFailed;
@@ -3975,21 +3917,54 @@ namespace PvzheMod
         static System.Collections.Generic.List<IconJob> _iconJobs;
         static int _iconIdx;
         static bool _iconExporting;
+        static int _iconOk;
+        static int _iconSaved;
+
+        static void _iconFail(string why, string id)
+        {
+            if (_iconOk == 0 && _iconIdx <= 6) Bootstrap.Log("图标导出: 跳过 " + id + " -> " + why);
+        }
 
         public static bool IsIconExporting() { return _iconExporting; }
         public static int GetIconExportProgress() { return _iconQueue == null ? 0 : _iconIdx; }
         public static int GetIconExportTotal() { return _iconQueue == null ? 0 : _iconQueue.Count; }
+        public static string GetIconDir() { return GetLevelMakerDir() + "\\icons"; }
 
-        static void StartIconExport()
+        /// <summary>卡图导出状态（WPF 刷物页直接读这个目录里的 &lt;id&gt;.png）。</summary>
+        public static string GetIconInfoJson()
+        {
+            string dir = GetIconDir();
+            int count = 0;
+            try
+            {
+                if (System.IO.Directory.Exists(dir))
+                {
+                    // ★ 合并进主程序集后，带通配符的 GetFiles(2 参) 会 MissingMethod（.NET9），只能用 1 参重载自己过滤
+                    var files = System.IO.Directory.GetFiles(dir);
+                    for (int i = 0; i < files.Length; i++)
+                        if (files[i].EndsWith(".png", StringComparison.OrdinalIgnoreCase)) count++;
+                }
+            }
+            catch { }
+            string esc = dir.Replace("\\", "\\\\").Replace("\"", "\\\"");
+            return "{\"dir\":\"" + esc + "\",\"exporting\":" + (_iconExporting ? "true" : "false") +
+                   ",\"progress\":" + GetIconExportProgress() + ",\"total\":" + GetIconExportTotal() +
+                   ",\"count\":" + count + "}";
+        }
+
+        public static void StartIconExport()
         {
             try
             {
+                if (_iconExporting) return;
                 string iconsDir = GetLevelMakerDir() + "\\icons";
-                Godot.DirAccess.MakeDirAbsolute(iconsDir);
+                try { System.IO.Directory.CreateDirectory(iconsDir); } catch (System.Exception ex) { Bootstrap.Log("图标导出: 建目录失败 " + iconsDir + " : " + ex.Message); }
                 _iconQueue = new System.Collections.Generic.List<string>();
                 foreach (var id in GetPacketIds(true)) if (!string.IsNullOrEmpty(id)) _iconQueue.Add(id);
                 foreach (var id in GetPacketIds(false)) if (!string.IsNullOrEmpty(id)) _iconQueue.Add(id);
                 _iconIdx = 0;
+                _iconOk = 0;
+                _iconSaved = 0;
                 _iconJobs = new System.Collections.Generic.List<IconJob>();
                 _iconExporting = true;
                 Bootstrap.Log("图标导出: 开始 " + _iconQueue.Count + " 张");
@@ -4036,7 +4011,7 @@ namespace PvzheMod
                 if (_iconIdx >= _iconQueue.Count && _iconJobs.Count == 0)
                 {
                     _iconExporting = false;
-                    Bootstrap.Log("图标导出: 完成");
+                    Bootstrap.Log("图标导出: 完成 queue=" + _iconQueue.Count + " jobs=" + _iconOk + " saved=" + _iconSaved);
                 }
             }
             catch { }
@@ -4045,13 +4020,26 @@ namespace PvzheMod
         static void CreateIconJob(string id, SceneTree tree)
         {
             var cfg = GetConfig(id);
-            if (cfg == null) return;
+            if (cfg == null) { _iconFail("cfg==null", id); return; }
             var t = FindType("TowerDefenseManager");
-            if (t == null) return;
-            var m = FindMethodExact(t, "GetPacketSprite", new Type[] { cfg.GetType() });
-            if (m == null) return;
-            var sprite = m.Invoke(null, new object[] { cfg });
-            if (!(sprite is Godot.Node2D n2)) return;
+            if (t == null) { _iconFail("no TowerDefenseManager", id); return; }
+            // ★ 真实签名（mdump 取证）: static AdobeAnimateSprite GetPacketSprite(TowerDefensePacketConfig, Boolean)
+            //   之前按 (cfg.GetType()) 单参查找永远匹配不到 → 694 张全是 "no GetPacketSprite"，一张都没导出。
+            System.Reflection.MethodInfo m = FindMethodExact(t, "GetPacketSprite", new Type[] { cfg.GetType(), typeof(bool) });
+            if (m == null)
+            {
+                foreach (var cand in t.GetMethods(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static))
+                {
+                    if (cand.Name != "GetPacketSprite") continue;
+                    var ps = cand.GetParameters();
+                    if (ps.Length == 2 && ps[1].ParameterType == typeof(bool)) { m = cand; break; }
+                }
+            }
+            if (m == null) { _iconFail("no GetPacketSprite", id); return; }
+            object sprite = null;
+            try { sprite = m.Invoke(null, new object[] { cfg, false }); } catch (System.Exception ex) { _iconFail("invoke:" + ex.Message, id); return; }
+            if (!(sprite is Godot.Node2D n2)) { _iconFail("sprite=" + (sprite == null ? "null" : sprite.GetType().Name), id); return; }
+            _iconOk++;
             // 卡牌图标渲染配置：SubViewport 离屏截图必须 CPU pose 渲染（卡牌节点同款配置）
             try
             {
@@ -4064,7 +4052,8 @@ namespace PvzheMod
                 }
                 var sc = FindPropOrFieldVal(cfg, "packetAnimeScale");
                 var flip = FindPropOrFieldVal(cfg, "packetFlip");
-                if (sc is Godot.Vector2 sv) n2.Scale = sv;
+                // ★ 卡槽里的小图（~44px）截出来太小，放大 2 倍再截，导出图才够清晰
+                if (sc is Godot.Vector2 sv) n2.Scale = sv * 2f;
                 if (flip is bool fb && fb) n2.Scale = new Godot.Vector2(-n2.Scale.X, n2.Scale.Y);
                 SetPropOrField(n2, "forceCpuPoseRender", true);
                 SetPropOrField(n2, "keepRenderSubmittedWhenPaused", true);
@@ -4080,7 +4069,21 @@ namespace PvzheMod
             vp.AddChild(n2);
             tree.Root.AddChild(vp);
             string iconsDir = GetLevelMakerDir() + "\\icons";
-            _iconJobs.Add(new IconJob { vp = vp, path = iconsDir + "\\" + id + ".png", frame = 0 });
+            _iconJobs.Add(new IconJob { vp = vp, path = iconsDir + "\\" + SafeFileId(id) + ".png", frame = 0 });
+        }
+
+        /// <summary>把卡 id 转成安全文件名（避免 / : * 等字符导致写盘失败）。</summary>
+        public static string SafeFileId(string id)
+        {
+            if (string.IsNullOrEmpty(id)) return "_";
+            var sb = new System.Text.StringBuilder(id.Length);
+            for (int i = 0; i < id.Length; i++)
+            {
+                char c = id[i];
+                if (c < 32 || c == '\\' || c == '/' || c == ':' || c == '*' || c == '?' || c == '"' || c == '<' || c == '>' || c == '|') sb.Append('_');
+                else sb.Append(c);
+            }
+            return sb.ToString();
         }
 
         /// <summary>图标截图：裁剪到非透明内容并居中到 160×160 透明画布。</summary>
@@ -4089,22 +4092,31 @@ namespace PvzheMod
             try
             {
                 var used = img.GetUsedRect();
-                if (used.Size.X < 2 || used.Size.Y < 2) { img.SavePng(path); return; }
-                // 裁剪到内容边界（Godot 原地 API）
-                img.Crop(used.Size.X, used.Size.Y);
-                int cw = img.GetWidth(), ch = img.GetHeight();
-                if (cw > 150 || ch > 150)
+                Godot.Image src = img;
+                if (used.Size.X >= 2 && used.Size.Y >= 2) src = img.GetRegion(used);
+                int cw = src.GetWidth(), ch = src.GetHeight();
+                // ★ 统一缩放到 150 以内（小的也要放大），否则卡图在 UI 里只有指甲盖大
+                if (cw > 1 && ch > 1)
                 {
-                    float sc = Mathf.Min(150f / cw, 150f / ch);
-                    img.Resize((int)(cw * sc), (int)(ch * sc), Godot.Image.Interpolation.Bilinear);
-                    cw = img.GetWidth(); ch = img.GetHeight();
+                    float sc = 150f / Mathf.Max(cw, ch);
+                    if (Mathf.Abs(sc - 1f) > 0.02f)
+                    {
+                        src.Resize(Mathf.Max(1, (int)(cw * sc)), Mathf.Max(1, (int)(ch * sc)), Godot.Image.Interpolation.Bilinear);
+                        cw = src.GetWidth(); ch = src.GetHeight();
+                    }
                 }
                 var canvas = Godot.Image.CreateEmpty(160, 160, false, Godot.Image.Format.Rgba8);
                 canvas.Fill(new Godot.Color(0, 0, 0, 0));
-                canvas.BlendRect(img, new Godot.Rect2I(0, 0, cw, ch), new Godot.Vector2I((160 - cw) / 2, (160 - ch) / 2));
-                canvas.SavePng(path);
+                canvas.BlendRect(src, new Godot.Rect2I(0, 0, cw, ch), new Godot.Vector2I((160 - cw) / 2, (160 - ch) / 2));
+                var err = canvas.SavePng(path);
+                if (err != Godot.Error.Ok) Bootstrap.Log("图标导出: 保存失败 " + path + " err=" + err);
+                else _iconSaved++;
             }
-            catch { try { img.SavePng(path); } catch { } }
+            catch (System.Exception ex)
+            {
+                Bootstrap.Log("图标导出: 保存异常 " + path + " " + ex.Message);
+                try { img.SavePng(path); } catch { }
+            }
         }
 
         /// <summary>取卡显示名，若为翻译 key 则用游戏翻译系统转中文（供导出图鉴数据）。</summary>
@@ -9761,6 +9773,10 @@ namespace PvzheMod
             try
             {
                 if (mult <= 0.01f) mult = 0.01f;
+                // ★ 2026-11-12：射速改用 patcher 注入 FireComponent.PhysicsProcessValidated（AccelerateFireTimer）
+                //   每帧实时加速 timer —— 旧方案「持久改 fireInterval」在 0.32 上无效，且会和注入重复加速。
+                //   这里只保留「还原旧版本残留改动」这一个职责：没有残留就直接返回。
+                if (_plantFireOrig.Count == 0) return;
                 ulong id = n.GetInstanceId();
                 // FireComponent（真正射速 Single）
                 object comp = FindPlantFireComponent(n);
@@ -9850,6 +9866,9 @@ namespace PvzheMod
                 if (cm != null)
                 {
                     var c = FindAttackComponent(cm, _fireCompType);
+                    if (c != null) return c;
+                    // 0.32：组件可能有多个实例池，_runtimeByInstanceId 之外的列表也要扫
+                    c = FindComponentByTypeName(cm, "FireComponent");
                     if (c != null) return c;
                 }
                 var f = FindFieldVal(n, "fireComponent");
@@ -9949,6 +9968,44 @@ namespace PvzheMod
             }
             catch { }
             return null;
+        }
+
+        /// <summary>按类型名在 ComponentManager 的各个容器里找组件实例（0.32 组件池可能不在 _runtimeByInstanceId 里）。
+        /// 覆盖：_runtimeByInstanceId / componentDictionary / componentList / _componentSet / _attachments 等。</summary>
+        static object FindComponentByTypeName(object cm, string typeName)
+        {
+            try
+            {
+                string[] fields = { "_runtimeByInstanceId", "componentDictionary", "componentList", "_componentSet", "_attachments", "_ownerGameplayActivationRuntimes" };
+                foreach (var fn in fields)
+                {
+                    var v = FindFieldVal(cm, fn);
+                    if (v == null) continue;
+                    if (v is System.Collections.IDictionary d)
+                    {
+                        foreach (System.Collections.DictionaryEntry e in d)
+                            if (IsTypeNamed(e.Value, typeName)) return e.Value;
+                    }
+                    else if (v is System.Collections.IEnumerable en && !(v is string))
+                    {
+                        foreach (var o in en)
+                            if (IsTypeNamed(o, typeName)) return o;
+                    }
+                }
+            }
+            catch { }
+            return null;
+        }
+
+        static bool IsTypeNamed(object o, string typeName)
+        {
+            try
+            {
+                if (o == null) return false;
+                if (o is GodotObject g && !GodotObject.IsInstanceValid(g)) return false;
+                return o.GetType().Name == typeName;
+            }
+            catch { return false; }
         }
 
         /// <summary>血量倍率：instance.hitpointScale 倍率。无敌由 IL 补丁（伤害归零）负责，这里不再顶血。</summary>
@@ -12362,6 +12419,13 @@ namespace PvzheMod
             try
             {
                 var cc = FindFieldVal(obj, "_cannonComponent");
+                if (cc == null) cc = FindFieldVal(obj, "cannonComponent");   // PumpkinCannon 等是 public cannonComponent
+                if (cc == null)
+                {
+                    // 0.32：组件挂在 ComponentManager 里，植物节点不一定有字段
+                    var cm0 = FindFieldVal(obj, "componentManager");
+                    if (cm0 != null) cc = FindComponentByTypeName(cm0, "CannonComponent");
+                }
                 if (cc == null) return false;
                 if (cc is GodotObject g0 && !GodotObject.IsInstanceValid(g0)) return false;
                 var t = cc.GetType();
@@ -12447,6 +12511,20 @@ namespace PvzheMod
                 nameF.SetValue(pd, new StringName(want));
                 var inv = pt.GetMethod("InvalidateConfigCache", Type.EmptyTypes);
                 if (inv != null) { try { inv.Invoke(pd, null); } catch { } }
+                // ★ 校验：炮弹 id 非法时 BuildConfig() 返回 null → 炮开火打不出任何东西（表现就是"炮不能用"）
+                var bc = pt.GetMethod("BuildConfig", Type.EmptyTypes);
+                if (bc != null)
+                {
+                    object built = null;
+                    try { built = bc.Invoke(pd, null); } catch { built = null; }
+                    if (built == null)
+                    {
+                        nameF.SetValue(pd, cur);
+                        if (inv != null) { try { inv.Invoke(pd, null); } catch { } }
+                        if (_cannonProjLog++ % 20 == 0) Bootstrap.Log("炮类换弹: " + want + " 不是合法炮弹，已还原");
+                        return;
+                    }
+                }
                 if (_cannonProjLog++ % 20 == 0) Bootstrap.Log("炮类换弹: " + curS + " → " + want);
             }
             catch { }
@@ -12530,6 +12608,48 @@ namespace PvzheMod
                         Bootstrap.Log("IL攻速触发: parent=" + parent.GetType().Name + " camp=" + (camp ?? "null") + " 植物=" + ModSettings.PlantAttackSpeed + " 僵尸=" + ModSettings.ZombieAttackSpeed);
                     }
                 }
+            }
+            catch { }
+        }
+
+        /// <summary>植物射速：由 patcher 注入到 FireComponent.PhysicsProcessValidated 开头。
+        /// timer 是射击间隔倒计时（timer&lt;=0 才在 IdleProcessing 开火，Refresh 时重置为 fireInterval）。
+        /// 每帧按倍率额外增减 timer —— 与僵尸攻速 AccelerateTimer 同一套思路，纯倍率、不持久改字段。
+        /// ★ FireComponent.timer 是 Single：必须按 float 写，SetFieldVal(double) 会类型不匹配抛异常被吞。</summary>
+        public static void AccelerateFireTimer(object comp, double delta)
+        {
+            try
+            {
+                if (comp == null) return;
+                float mult = ModSettings.PlantAttackSpeed;
+                if (mult <= 0.01f || Math.Abs(mult - 1.0f) < 0.001f) return;
+                var t = comp.GetType();
+                var fi = t.GetField("timer", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
+                if (fi == null) return;
+                bool isFloat = fi.FieldType == typeof(float);
+                double cur = isFloat ? (float)fi.GetValue(comp) : (double)fi.GetValue(comp);
+                if (cur <= 0.0) return;
+                double nt = cur - delta * (mult - 1.0);
+                fi.SetValue(comp, isFloat ? (object)(float)nt : (object)nt);
+            }
+            catch { }
+        }
+
+        /// <summary>炮类无冷却：由 patcher 注入到 CannonComponent.TickRestTimer 开头。
+        /// 只清剩余时间（含暂停态的剩余），保留 _restTimerRunning —— TickRestTimer 会走官方
+        /// 「remaining&lt;=0 → running=false → Timeout("Rest") → Charge 状态 → canFire=true」路径，
+        /// 绝不会把炮卡在 Rest（旧实现直接改字段，若时机不对就永久不能用）。</summary>
+        public static void CannonNoCooldownTick(object comp)
+        {
+            try
+            {
+                if (!ModSettings.CannonNoCooldown || comp == null) return;
+                var t = comp.GetType();
+                var bf = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance;
+                var rem = t.GetField("_restTimerRemaining", bf);
+                if (rem != null && rem.FieldType == typeof(double)) rem.SetValue(comp, 0.0);
+                var prem = t.GetField("_pausedRestTimerRemaining", bf);
+                if (prem != null && prem.FieldType == typeof(double)) prem.SetValue(comp, 0.0);
             }
             catch { }
         }
@@ -12658,3 +12778,4 @@ namespace PvzheMod
         }
     }
 }
+

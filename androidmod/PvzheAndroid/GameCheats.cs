@@ -8229,6 +8229,10 @@ static MethodInfo _netGetSun, _netSetSun;
             try
             {
                 if (mult <= 0.01f) mult = 0.01f;
+                // ★ 2026-11-12：射速改用 patcher 注入 FireComponent.PhysicsProcessValidated（AccelerateFireTimer）
+                //   每帧实时加速 timer —— 旧方案「持久改 fireInterval」在 0.32 上无效，且会和注入重复加速。
+                //   这里只保留「还原旧版本残留改动」这一个职责：没有残留就直接返回。
+                if (_plantFireOrig.Count == 0) return;
                 ulong id = n.GetInstanceId();
                 // FireComponent（真正射速 Single）
                 object comp = FindPlantFireComponent(n);
@@ -8318,6 +8322,9 @@ static MethodInfo _netGetSun, _netSetSun;
                 if (cm != null)
                 {
                     var c = FindAttackComponent(cm, _fireCompType);
+                    if (c != null) return c;
+                    // 0.32：组件可能有多个实例池，_runtimeByInstanceId 之外的列表也要扫
+                    c = FindComponentByTypeName(cm, "FireComponent");
                     if (c != null) return c;
                 }
                 var f = FindFieldVal(n, "fireComponent");
@@ -8417,6 +8424,44 @@ static MethodInfo _netGetSun, _netSetSun;
             }
             catch { }
             return null;
+        }
+
+        /// <summary>按类型名在 ComponentManager 的各个容器里找组件实例（0.32 组件池可能不在 _runtimeByInstanceId 里）。
+        /// 覆盖：_runtimeByInstanceId / componentDictionary / componentList / _componentSet / _attachments 等。</summary>
+        static object FindComponentByTypeName(object cm, string typeName)
+        {
+            try
+            {
+                string[] fields = { "_runtimeByInstanceId", "componentDictionary", "componentList", "_componentSet", "_attachments", "_ownerGameplayActivationRuntimes" };
+                foreach (var fn in fields)
+                {
+                    var v = FindFieldVal(cm, fn);
+                    if (v == null) continue;
+                    if (v is System.Collections.IDictionary d)
+                    {
+                        foreach (System.Collections.DictionaryEntry e in d)
+                            if (IsTypeNamed(e.Value, typeName)) return e.Value;
+                    }
+                    else if (v is System.Collections.IEnumerable en && !(v is string))
+                    {
+                        foreach (var o in en)
+                            if (IsTypeNamed(o, typeName)) return o;
+                    }
+                }
+            }
+            catch { }
+            return null;
+        }
+
+        static bool IsTypeNamed(object o, string typeName)
+        {
+            try
+            {
+                if (o == null) return false;
+                if (o is GodotObject g && !GodotObject.IsInstanceValid(g)) return false;
+                return o.GetType().Name == typeName;
+            }
+            catch { return false; }
         }
 
         /// <summary>血量倍率：instance.hitpointScale 倍率。无敌由 IL 补丁（伤害归零）负责，这里不再顶血。</summary>
@@ -9675,44 +9720,26 @@ static MethodInfo _netGetSun, _netSetSun;
             try
             {
                 var t = obj.GetType();
-                // 炮类植物的 restTime/_restTime 在植物节点本身上（TowerDefensePlant*CobCannon）——
-                // 之前只找 _cannonComponent 字段（不存在）→ 永远匹配不上 → 炮类无冷却失效
-                var rp = t.GetProperty("restTime", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
-                if (rp != null && rp.PropertyType == typeof(double))
-                {
-                    var setter = rp.GetSetMethod(true);
-                    if (setter != null) { setter.Invoke(obj, new object[] { 0.0 }); return true; }
-                }
-                var rf = t.GetField("_restTime", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
-                if (rf != null && rf.FieldType == typeof(double)) { rf.SetValue(obj, 0.0); return true; }
-                // 兜底：旧逻辑找 _cannonComponent 组件
+                var bf = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance;
+                // ★ 2026-11-12 修复「开了无冷却炮就打不出去」：
+                //   旧实现会调 StopRestTimer() 并把 _restTimerRunning 置 false —— TickRestTimer 第一行
+                //   就是 if(!_restTimerRunning) return，Timeout("Rest") 永不触发 → 炮永久卡在 Rest 状态
+                //   （点不动、打不出）。现在只清剩余时间，让 TickRestTimer 自己走官方
+                //   remaining<=0 → running=false → Timeout("Rest") → Charge → canFire=true 的退出路径。
                 var cc = FindFieldVal(obj, "_cannonComponent");
-                if (cc == null) return false;
-                var ct = cc.GetType();
-                var cpr = ct.GetProperty("restTime", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
-                if (cpr != null && cpr.PropertyType == typeof(double))
+                if (cc == null) cc = FindFieldVal(obj, "cannonComponent");
+                if (cc == null)
                 {
-                    var cset = cpr.GetSetMethod(true);
-                    if (cset != null) cset.Invoke(cc, new object[] { 0.0 });
+                    var cm0 = FindFieldVal(obj, "componentManager");
+                    if (cm0 != null) cc = FindComponentByTypeName(cm0, "CannonComponent");
                 }
-                var crf = ct.GetField("restTime", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
-                if (crf != null && crf.FieldType == typeof(double)) crf.SetValue(cc, 0.0);
-                var rr = ct.GetField("_restTimerRemaining", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
-                if (rr != null && rr.FieldType == typeof(double)) rr.SetValue(cc, 0.0);
-                // 关键：调用游戏原生 StopRestTimer()（= _restTimerRunning=false + _restTimerRemaining=0），
-                // 正确结束冷却状态机（只改字段不清计时器会导致炮卡在 Rest 状态点不动/无法开炮）
-                var stopM = ct.GetMethod("StopRestTimer", Type.EmptyTypes);
-                if (stopM != null) { try { stopM.Invoke(cc, null); } catch { } }
-                var rr2 = ct.GetField("_restTimerRemaining", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
-                if (rr2 != null && rr2.FieldType == typeof(double)) rr2.SetValue(cc, 0.0);
-                var run = ct.GetField("_restTimerRunning", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
-                if (run != null && run.FieldType == typeof(bool)) run.SetValue(cc, false);
-                var paused = ct.GetField("_restTimerPaused", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
-                if (paused != null && paused.FieldType == typeof(bool)) paused.SetValue(cc, false);
-                var pend = ct.GetField("_pendingRestTimeout", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
-                if (pend != null && pend.FieldType == typeof(bool)) pend.SetValue(cc, false);
-                var cf = ct.GetField("_canFire", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
-                if (cf != null && cf.FieldType == typeof(bool)) cf.SetValue(cc, true);
+                if (cc == null) return false;
+                if (cc is GodotObject g0 && !GodotObject.IsInstanceValid(g0)) return false;
+                var ct = cc.GetType();
+                var rem = ct.GetField("_restTimerRemaining", bf);
+                if (rem != null && rem.FieldType == typeof(double)) rem.SetValue(cc, 0.0);
+                var prem = ct.GetField("_pausedRestTimerRemaining", bf);
+                if (prem != null && prem.FieldType == typeof(double)) prem.SetValue(cc, 0.0);
                 return true;
             }
             catch { }
@@ -10202,6 +10229,48 @@ static MethodInfo _netGetSun, _netSetSun;
                         Bootstrap.Log("IL攻速触发: parent=" + parent.GetType().Name + " camp=" + (camp ?? "null") + " 植物=" + ModSettings.PlantAttackSpeed + " 僵尸=" + ModSettings.ZombieAttackSpeed);
                     }
                 }
+            }
+            catch { }
+        }
+
+        /// <summary>植物射速：由 patcher 注入到 FireComponent.PhysicsProcessValidated 开头。
+        /// timer 是射击间隔倒计时（timer&lt;=0 才在 IdleProcessing 开火，Refresh 时重置为 fireInterval）。
+        /// 每帧按倍率额外增减 timer —— 与僵尸攻速 AccelerateTimer 同一套思路，纯倍率、不持久改字段。
+        /// ★ FireComponent.timer 是 Single：必须按 float 写，SetFieldVal(double) 会类型不匹配抛异常被吞。</summary>
+        public static void AccelerateFireTimer(object comp, double delta)
+        {
+            try
+            {
+                if (comp == null) return;
+                float mult = ModSettings.PlantAttackSpeed;
+                if (mult <= 0.01f || Math.Abs(mult - 1.0f) < 0.001f) return;
+                var t = comp.GetType();
+                var fi = t.GetField("timer", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                if (fi == null) return;
+                bool isFloat = fi.FieldType == typeof(float);
+                double cur = isFloat ? (float)fi.GetValue(comp) : (double)fi.GetValue(comp);
+                if (cur <= 0.0) return;
+                double nt = cur - delta * (mult - 1.0);
+                fi.SetValue(comp, isFloat ? (object)(float)nt : (object)nt);
+            }
+            catch { }
+        }
+
+        /// <summary>炮类无冷却：由 patcher 注入到 CannonComponent.TickRestTimer 开头。
+        /// 只清剩余时间（含暂停态的剩余），保留 _restTimerRunning —— TickRestTimer 会走官方
+        /// 「remaining&lt;=0 → running=false → Timeout("Rest") → Charge 状态 → canFire=true」路径，
+        /// 绝不会把炮卡在 Rest（旧实现直接改字段，时机不对就永久不能用）。</summary>
+        public static void CannonNoCooldownTick(object comp)
+        {
+            try
+            {
+                if (!ModSettings.CannonNoCooldown || comp == null) return;
+                var t = comp.GetType();
+                var bf = System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+                var rem = t.GetField("_restTimerRemaining", bf);
+                if (rem != null && rem.FieldType == typeof(double)) rem.SetValue(comp, 0.0);
+                var prem = t.GetField("_pausedRestTimerRemaining", bf);
+                if (prem != null && prem.FieldType == typeof(double)) prem.SetValue(comp, 0.0);
             }
             catch { }
         }

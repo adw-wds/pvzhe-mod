@@ -60,6 +60,13 @@ namespace PvzheMod
         public static bool NoCostRise = false;            // 卡价不涨价（金卡/重复购买 costRise=0）
         public static bool ZeroCost = false;              // 零消费（所有卡免费，GetCost=0）
         public static string BulletType = "";            // 自定义子弹类型（PROJECTILE_CONFIG key，空=不生效）
+        public static float TasSpeed = 1f;               // TAS 变速（仅电脑端），与 GameSpeed 相乘
+        public static int SlotMode = 0;                  // 老虎机：0=不接管 1=全阳光 2=自定义
+        public static bool SlotInstant = false;          // 老虎机：秒出（跳过转盘动画）
+        public static int SlotSunMin = 50;               // 全阳光：最小数量
+        public static int SlotSunMax = 50;               // 全阳光：最大数量（==最小 即固定值）
+        public static int SlotCount = 1;                 // 自定义：每次出几个
+        public static string SlotPool = "";              // 自定义池："id@权重,id@权重"
         // ★ 个体级子弹：只对指定实体（Godot instanceId）生效，形如 "123456:Pea;7890:*"，* = 随机种类
         // 空字符串 = 不启用（此时代码路径与原来完全一致，不会影响全局子弹逻辑）
         public static string PerEntityBullet = "";
@@ -286,6 +293,13 @@ namespace PvzheMod
                 sb.AppendLine("NoCostRise=" + NoCostRise);
                 sb.AppendLine("ZeroCost=" + ZeroCost);
                 sb.AppendLine("BulletType=" + BulletType);
+                sb.AppendLine("TasSpeed=" + TasSpeed.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture));
+                sb.AppendLine("SlotMode=" + SlotMode);
+                sb.AppendLine("SlotInstant=" + SlotInstant);
+                sb.AppendLine("SlotSunMin=" + SlotSunMin);
+                sb.AppendLine("SlotSunMax=" + SlotSunMax);
+                sb.AppendLine("SlotCount=" + SlotCount);
+                sb.AppendLine("SlotPool=" + SlotPool);
                 sb.AppendLine("PerEntityBullet=" + PerEntityBullet);
                 sb.AppendLine("PerPacketBullet=" + PerPacketBullet);
                 sb.AppendLine("CanChooseAll=" + CanChooseAll);
@@ -425,6 +439,13 @@ namespace PvzheMod
                         case "NoCostRise": if (bool.TryParse(v, out b)) NoCostRise = b; break;
                         case "ZeroCost": if (bool.TryParse(v, out b)) ZeroCost = b; break;
                         case "BulletType": BulletType = v; break;
+                        case "TasSpeed": if (float.TryParse(v, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var tf)) TasSpeed = tf; break;
+                        case "SlotMode": if (int.TryParse(v, out var slm)) SlotMode = slm; break;
+                        case "SlotInstant": if (bool.TryParse(v, out var sli)) SlotInstant = sli; break;
+                        case "SlotSunMin": if (int.TryParse(v, out var sl1)) SlotSunMin = sl1; break;
+                        case "SlotSunMax": if (int.TryParse(v, out var sl2)) SlotSunMax = sl2; break;
+                        case "SlotCount": if (int.TryParse(v, out var sl3)) SlotCount = sl3; break;
+                        case "SlotPool": { SlotPool = v; Slot.SetPool(v); break; }
                         case "PerEntityBullet": PerEntityBullet = v; break;
                         case "PerPacketBullet": PerPacketBullet = v; break;
                         case "CanChooseAll": if (bool.TryParse(v, out b)) CanChooseAll = b; break;
@@ -569,6 +590,6 @@ namespace PvzheMod
                    GlobalOverridesEnabled || ConsoleEnabled || TrickEnabled || TrickBox || TrickRain || TrickConveyor;
         }
 
-        public const string Version = "26.11.7";    // mod 版本号（当天日期 yy.M.d）
+        public const string Version = "26.12.5";    // mod 版本号（当天日期 yy.M.d）
     }
 }
