@@ -1,5 +1,0 @@
-/target
-**/*.rs.bk
-*.pdb
-*.png
-_build*.log
