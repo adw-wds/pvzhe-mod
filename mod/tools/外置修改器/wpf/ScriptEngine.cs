@@ -6,13 +6,13 @@ using Microsoft.CodeAnalysis.Scripting;
 
 namespace PvzheRemote;
 
-/// <summary>脚本编译缓存与执行（后台线程）。</summary>
+
 public static class ScriptEngine
 {
     static readonly ConcurrentDictionary<string, Script<object>> _cache = new();
     static readonly ScriptApi _api = new();
 
-    /// <summary>编译脚本（按 file+code 缓存）；返回 null 表示成功，否则错误信息。</summary>
+    
     public static string? Compile(ScriptDef d, string code)
     {
         try
@@ -25,7 +25,7 @@ public static class ScriptEngine
             var script = CSharpScript.Create<object>(code, opts, typeof(ScriptApi));
             script.Compile();
             _cache[key] = script;
-            // 清理同一文件旧版本缓存
+            
             foreach (var k in _cache.Keys)
                 if (k.StartsWith(d.File + "|", StringComparison.Ordinal) && k != key)
                     _cache.TryRemove(k, out _);
@@ -34,7 +34,7 @@ public static class ScriptEngine
         catch (Exception ex) { return ex.Message; }
     }
 
-    /// <summary>执行脚本；返回结果字符串（异常/编译错误返回 err 信息）。</summary>
+    
     public static async Task<string> RunAsync(ScriptDef d, string code)
     {
         try

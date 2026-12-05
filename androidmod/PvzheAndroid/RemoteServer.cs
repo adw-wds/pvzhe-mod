@@ -6,19 +6,19 @@ using System.Text;
 
 namespace PvzheMod
 {
-    /// <summary>
-    /// 手机版「外置修改器」服务端：Godot 原生 TCP 监听 127.0.0.1:28999。
-    /// 与电脑版 RemoteServer 协议保持一致（/ping /status /get /set /cmd），
-    /// 这样外置程序（androidmod\PvzheRemote）只写一套客户端。
-    ///
-    /// ★ 为什么用 Godot.TcpServer 而不是 System.Net.Sockets：
-    ///   游戏发布运行时是裁剪过的 Mono，TcpListener 部分重载缺失（历史踩坑）。
-    /// ★ 单连接模型 + 每请求独立连接（处理完立即断开），避免 CLOSE_WAIT 把后续请求卡死。
-    /// </summary>
+    
+    
+    
+    
+    
+    
+    
+    
+    
     public static class RemoteServer
     {
         public const int Port = 28999;
-        // ★ 2026-11-07：主菜单/加载界面的物理帧可能很稀疏，4s 太容易把正常请求判超时 → 8s。
+        
         const ulong ClientTimeoutMs = 8000;
 
         static TcpServer _server;
@@ -26,13 +26,13 @@ namespace PvzheMod
         static ulong _clientSinceMs;
         static ulong _startMs;
         static readonly StringBuilder _req = new StringBuilder();
-        static PvzheRemotePump _pump;   // 独立帧泵：不依赖场景类注入，切场景/主菜单也持续 Poll
+        static PvzheRemotePump _pump;   
 
         public static bool Started { get; private set; }
         public static string LastError = "";
 
-        /// <summary>把远程服务挂到一个 Always 的 Node 上：即使 GlobalColor 注入点所在场景被切走，
-        /// 服务端仍能每帧 Poll（修复「关卡外/主菜单开关不生效」）。</summary>
+        
+        
         public static void EnsurePump(Node root)
         {
             try
@@ -48,12 +48,12 @@ namespace PvzheMod
             catch (Exception ex) { Bootstrap.Log("外置(手机): 挂帧泵失败 " + ex.Message); }
         }
 
-        // 皮肤扫描（分帧）结果缓存
+        
         static bool _skinScanning;
         static string _skinCardsJson = "[]";
         static bool _skinHooked;
 
-        /// <summary>启动监听（幂等，主线程调用）。</summary>
+        
         public static void Start()
         {
             if (Started) return;
@@ -72,7 +72,7 @@ namespace PvzheMod
             }
         }
 
-        /// <summary>主线程每帧调用：接受连接 + 累积读请求 + 处理 + 应用 /set。</summary>
+        
         public static void Poll()
         {
             if (!Started || _server == null) { Start(); if (!Started) return; }
@@ -118,7 +118,7 @@ namespace PvzheMod
                 string s = _req.ToString();
                 int idx = s.IndexOf("\r\n\r\n", StringComparison.Ordinal);
                 if (idx < 0) idx = s.IndexOf("\n\n", StringComparison.Ordinal);
-                if (idx < 0) return;   // 等更多数据
+                if (idx < 0) return;   
                 string line = s.Substring(0, idx).Trim();
                 _req.Clear();
                 string body = Handle(line);
@@ -174,7 +174,7 @@ namespace PvzheMod
             catch (Exception ex) { return "err:" + ex.Message; }
         }
 
-        // ===================== 查询 =====================
+        
 
         static string BuildStatus()
         {
@@ -221,7 +221,7 @@ namespace PvzheMod
             return "\"" + Convert.ToString(v, CultureInfo.InvariantCulture).Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
         }
 
-        // ===================== 设置写入 =====================
+        
 
         static bool ApplySetting(string name, string val)
         {
@@ -255,7 +255,7 @@ namespace PvzheMod
             catch (Exception ex) { Bootstrap.Log("外置(手机) set 异常: " + ex.Message); return false; }
         }
 
-        // ===================== 动作 =====================
+        
 
         static string RunCommand(string name, System.Collections.Generic.Dictionary<string, string> qs)
         {
@@ -265,7 +265,7 @@ namespace PvzheMod
             {
                 case "SaveSettings": ModSettings.Save(); return "ok";
                 case "SetEcho":
-                    // 外置端 UI 状态写回（不参与游戏逻辑），仅回 ok
+                    
                     return "ok";
                 case "AddSun":
                     qs.TryGetValue("num", out v);
@@ -303,7 +303,7 @@ namespace PvzheMod
                 case "ClearSeedBank": GameCheats.ClearSeedBankAll(MainRoot()); return "ok";
                 case "OpenConsole": GameCheats.OpenConsolePanel(); return "ok";
                 case "ClearCrater": return "ok";
-                // ---- 刷物 ----
+                
                 case "SpawnAll":
                     qs.TryGetValue("type", out v);
                     return "ok:" + GameCheats.SpawnAllField(string.IsNullOrEmpty(v) ? "plant" : v);
@@ -323,7 +323,7 @@ namespace PvzheMod
                     qs.TryGetValue("id", out v);
                     if (string.IsNullOrEmpty(v)) return "err:no-id";
                     return GameCheats.AddPacketToInventory(v, false) ? "ok" : "err:add-fail";
-                // ---- 布阵器 ----
+                
                 case "BoardList": return "ok\n" + GameCheats.BoardListJson();
                 case "BoardSave":
                     qs.TryGetValue("nm", out v);
@@ -338,7 +338,7 @@ namespace PvzheMod
                     qs.TryGetValue("file", out v);
                     if (string.IsNullOrEmpty(v)) return "err:no-file";
                     return "ok:" + GameCheats.BoardDelete(v);
-                // ---- 皮肤 ----
+                
                 case "SkinScan":
                     HookSkinScan();
                     _skinCardsJson = "[]";
@@ -359,7 +359,7 @@ namespace PvzheMod
                         if (string.IsNullOrEmpty(card) || string.IsNullOrEmpty(skin)) return "err:bad-param";
                         return GameCheats.UnlockSkin(card, skin) ? "ok" : "err:apply-fail";
                     }
-                // ---- 禅境花园（0.33）----
+                
                 case "GardenStatus": return GameCheats.GardenQuickStatus();
                 case "GardenState": return GameCheats.GardenStateJson();
                 case "GardenCatalog": return GameCheats.GardenCatalogJson();
@@ -455,7 +455,7 @@ namespace PvzheMod
             catch (Exception ex) { return "err:" + ex.Message; }
         }
 
-        /// <summary>卡牌列表 JSON：[{"id":"...","name":"..."}]。AOT 裁剪环境：不用 LINQ / 数值 Append。</summary>
+        
         static string PacketsJson(bool plant)
         {
             try
@@ -508,7 +508,7 @@ namespace PvzheMod
         }
     }
 
-    /// <summary>常驻帧泵：独立于场景注入点，每帧驱动 RemoteServer（ProcessMode=Always，暂停也跑）。</summary>
+    
     public sealed class PvzheRemotePump : Node
     {
         public override void _Process(double delta)

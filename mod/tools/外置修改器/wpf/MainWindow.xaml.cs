@@ -29,7 +29,7 @@ namespace PvzheRemote
         static HttpClient CreateHttp()
         {
             var h = new HttpClient(new HttpClientHandler { UseProxy = false }) { Timeout = TimeSpan.FromMilliseconds(2000) };
-            h.DefaultRequestHeaders.ConnectionClose = true;   // 每请求独立连接，配合 MOD 端 Connection: close
+            h.DefaultRequestHeaders.ConnectionClose = true;   
             return h;
         }
 
@@ -38,8 +38,8 @@ namespace PvzheRemote
                            double Min = 0, double Max = 1, double Tick = 0.1, string Suffix = "",
                            string[]? Options = null);
 
-        // ★ Win10 设置式两层导航：6 个父类 + 18 个子页（Key 全部保持原值，
-        //   所以 SelectCat 的分派表与 Feats 查表完全不用改）
+        
+        
         static readonly (string Key, string Zh, string Icon)[] Parents =
         {
             ("sys",  "系统",            "\uE770"),
@@ -52,11 +52,11 @@ namespace PvzheRemote
 
         static readonly Cat[] Cats =
         {
-            // 系统
+            
             new("home",   "首页",     "\uE80F", "sys"),
             new("system", "系统",     "\uE713", "sys"),
             new("log",    "日志",     "\uE9D9", "sys"),
-            // 游戏
+            
             new("spawn",  "刷物",     "\uE710", "game"),
             new("money",  "经济",     "\uE8C7", "game"),
             new("battle", "战斗",     "\uE7FC", "game"),
@@ -70,18 +70,18 @@ namespace PvzheRemote
             new("garden", "花园",     "\uE8D4", "game"),
             new("custom", "自定义",   "\uE790", "game"),
             new("board",  "布阵器",   "\uE81E", "game"),
-            // 网络和 Internet
+            
             new("net",    "联机",     "\uE774", "net"),
-            // 应用
+            
             new("scripts","脚本",     "\uE943", "app"),
             new("mods",   "MOD 管理", "\uE7B8", "app"),
-            // 账户
+            
             new("user",   "用户中心", "\uE77B", "acc"),
-            // 存储
+            
             new("save",   "存档",     "\uE7B8", "stor"),
         };
 
-        // MOD 全部功能（对照 ModSettings.cs 84 字段）
+        
         static readonly Dictionary<string, Feat[]> Feats = new()
         {
             ["money"] = new Feat[] {
@@ -90,7 +90,7 @@ namespace PvzheRemote
                 new("ZeroCost", "零消费", "🆓", "switch"),
                 new("NoCostRise", "卡价不涨价", "💹", "switch"),
                 new("CrystalInfinite", "无限水晶", "💎", "switch"),
-                // 一次性动作：调用游戏端 CreateCurrency / AddSun / SpawnAward
+                
                 new("AddSunCustom", "自定义加阳光", "☀️", "action"),
                 new("SpawnSilver", "刷银币", "🪙", "action"),
                 new("SpawnGold", "刷金币", "🟡", "action"),
@@ -222,10 +222,10 @@ namespace PvzheRemote
                 new("TrickFixedOnly", "固定第1张卡", "📌", "switch"),
                 new("TrickPoolEditor", "选择目标卡池", "🎯", "action"),
             },
-            ["scripts"] = Array.Empty<Feat>(),   // 脚本分类：启用脚本动态注入
+            ["scripts"] = Array.Empty<Feat>(),   
         };
 
-        // 字段名 → 功能（MOD 端只上报字段名，中文名/图标/单位在外置端翻译，避免两端维护两份名字表）
+        
         static readonly Dictionary<string, Feat> FeatByName = BuildFeatIndex();
         static Dictionary<string, Feat> BuildFeatIndex()
         {
@@ -251,15 +251,15 @@ namespace PvzheRemote
         WF.NotifyIcon? _tray;
         readonly DispatcherTimer _autoPoll;
         readonly DispatcherTimer _uptime;
-        DispatcherTimer? _evtPoll;          // 功能开关变化轮询（300ms）：拉 MOD 端事件 → 弹 RTX 风格卡片
-        int _lastEvtSeq = -1;               // 已消费到的事件序号；-1 = 尚未同步（首次只取序号，不弹历史）
+        DispatcherTimer? _evtPoll;          
+        int _lastEvtSeq = -1;               
         bool _evtBusy;
         bool _debugMode;
         Window? _debugWin;
         TextBlock? _debugTb;
         ScrollViewer? _debugScroll;
         int _debugCount;
-        static Action<string>? _debugSink;   // GetAsync(静态) 记录详细日志到调试终端
+        static Action<string>? _debugSink;   
         SaveResource? _saveRes;
         Dictionary<object, object>? _saveUser;
         string _savePath = "";
@@ -279,13 +279,13 @@ namespace PvzheRemote
             TabTopmostHook.Install(this);
             Closed += (_, _) => TabTopmostHook.Uninstall();
             ScriptStore.Init();
-            LoadWallpaper();       // 背景图（exe 同目录 wallpaper.*，没有就跳过）
+            LoadWallpaper();       
             BuildCats();
             ShowHome();
 
             SourceInitialized += (s, e) =>
             {
-                // 新拟物主题：实色浅灰底，不再启用 DWM 毛玻璃
+                
                 HotKeyHelper.Register(this, Key.F8, () => Dispatcher.Invoke(ToggleVisibility));
             };
             BuildTray();
@@ -299,19 +299,19 @@ namespace PvzheRemote
             _autoPoll.Tick += async (s, e) => await OnAutoPoll();
             _autoPoll.Start();
 
-            // ★ 右上角弹窗卡片已按要求整体移除（ToastHost.cs → ToastHost.cs.disabled）：
-            //   事件轮询 _evtPoll / --toast-demo 演示一并停用，屏幕上不再有任何右上角提示。
-            _debugSink = DebugLog;   // 静态 HTTP 层日志 → 实例调试终端
+            
+            
+            _debugSink = DebugLog;   
         }
 
-        // ================= 分类方块 =================
-        // ================= 分类导航（Win10 设置式两层） =================
-        /// <summary>当前展开的父类；空 = 显示 6 个父类列表。</summary>
+        
+        
+        
         string _openParent = "sys";
 
         void BuildCats()
         {
-            LoadBackground();   // 幂等兜底：不依赖 XAML Loaded 事件也能加载背景图
+            LoadBackground();   
             CatPanel.Children.Clear();
             if (_openParent.Length == 0)
             {
@@ -333,8 +333,8 @@ namespace PvzheRemote
                 foreach (var c in System.Array.FindAll(Cats, x => x.Parent == _openParent))
                 {
                     var b = NavButton(c.Zh, c.Icon, "");
-                    b.DataContext = c.Key;                  // ★ key 存 DataContext
-                    b.Margin = new Thickness(14, 0, 0, 0);   // 子页缩进（对齐 Win10）
+                    b.DataContext = c.Key;                  
+                    b.Margin = new Thickness(14, 0, 0, 0);   
                     string k = c.Key;
                     b.Click += (s, e) => { HighlightCat(k); SelectCat(k); };
                     CatPanel.Children.Add(b);
@@ -343,7 +343,7 @@ namespace PvzheRemote
             HighlightCat(_activeCat);
         }
 
-        /// <summary>造一个 Win10 导航项（左图标 30px + 文字 + 右侧箭头）。</summary>
+        
         Button NavButton(string zh, string icon, string trail)
         {
             var b = new Button { Style = (Style)FindResource("NavItem") };
@@ -379,7 +379,7 @@ namespace PvzheRemote
             ShowParentOverview(key);
         }
 
-        /// <summary>父类总览：把该父类下所有子页做成卡片，点卡片直接进页。</summary>
+        
         void ShowParentOverview(string parentKey)
         {
             ContentPanel.Children.Clear();
@@ -426,13 +426,13 @@ namespace PvzheRemote
             foreach (var child in CatPanel.Children)
             {
                 if (child is Button b)
-                    b.Tag = ((b.DataContext as string) == key) ? "sel" : "";   // 模板据此显示竖条+灰底
+                    b.Tag = ((b.DataContext as string) == key) ? "sel" : "";   
             }
             var name = System.Array.Find(Cats, c => c.Key == key);
             if (name != null && PageTitle != null) PageTitle.Text = name.Zh;
         }
 
-        // 搜索框：在 18 个子页里按中文名过滤（Win10 那个「查找设置」）
+        
         void SearchInput_TextChanged(object sender, TextChangedEventArgs e)
         {
             try
@@ -462,12 +462,12 @@ namespace PvzheRemote
 
         void OnWindowLoaded(object sender, RoutedEventArgs e) { LoadBackground(); }
 
-        /// <summary>背景图：exe 同目录（或 exe\bg\ 子目录）下的 bg.png/jpg/jpeg/webp，没有就不显示。
-        /// ★ 这样换图只要替换文件，不用重新编译。</summary>
+        
+        
         static bool _bgLoaded;
 
-        /// <summary>播放背景视频（静音、循环、铺满）。★ LoadedBehavior=Manual 时播完会停，
-        /// 必须自己处理 MediaEnded 才会循环。</summary>
+        
+        
         void PlayBgVideo(string path)
         {
             try
@@ -479,8 +479,8 @@ namespace PvzheRemote
                 BgVideo.Source = new Uri(path);
                 BgVideo.Visibility = Visibility.Visible;
                 BgVideo.Play();
-                if (Wallpaper != null) Wallpaper.Source = null;   // 视频优先，清掉静态图
-                if (_bgTimer != null) { _bgTimer.Stop(); _bgTimer = null; }   // 停掉图片轮播
+                if (Wallpaper != null) Wallpaper.Source = null;   
+                if (_bgTimer != null) { _bgTimer.Stop(); _bgTimer = null; }   
                 DebugLog("背景视频(循环): " + System.IO.Path.GetFileName(path));
             }
             catch (Exception ex) { DebugLog("背景视频失败: " + ex.Message); }
@@ -496,7 +496,7 @@ namespace PvzheRemote
             DebugLog("背景视频播放失败: " + (e?.ErrorException?.Message ?? "未知"));
         }
 
-        /// <summary>停掉视频（换成静态图时要调，否则视频盖着图片看不见）。</summary>
+        
         void StopBgVideo()
         {
             try { BgVideo.Stop(); BgVideo.Source = null; BgVideo.Visibility = Visibility.Collapsed; } catch { }
@@ -505,15 +505,15 @@ namespace PvzheRemote
         int _bgAt;
         System.Windows.Threading.DispatcherTimer _bgTimer;
 
-        /// <summary>背景（按优先级）：
-        ///   ① bg\ 里有 .mp4 → 播视频（真·律动，跟 Wallpaper Engine 一样）
-        ///   ② bg\ 里有图片 → 每 8 秒淡入淡出轮播 + 缓慢放大（律动）
-        ///   ③ exe 同目录的单个 bg.png/bg.jpg
-        /// ★ webm 播不了（WPF MediaElement 走系统解码器，只认 mp4）；图片 jpg/png/webp 都行。
-        /// ★ 换素材只要增删 bg\ 里的文件，不用重新编译。</summary>
+        
+        
+        
+        
+        
+        
         void LoadBackground()
         {
-            if (_bgLoaded) return;      // 幂等：BuildCats 与 Loaded 谁先调到都行
+            if (_bgLoaded) return;      
             _bgLoaded = true;
             try
             {
@@ -524,10 +524,10 @@ namespace PvzheRemote
                     ? System.IO.Directory.GetFiles(dir) : new string[0];
                 System.Array.Sort(all);
 
-                // ① exe 同目录的 wallpaper.mp4（用「选择背景图…」选的视频）
+                
                 string wpVid = System.IO.Path.Combine(baseDir, "wallpaper.mp4");
                 if (System.IO.File.Exists(wpVid)) { PlayBgVideo(wpVid); return; }
-                // ② bg\ 里的 mp4
+                
                 foreach (var f in all)
                     if (System.IO.Path.GetExtension(f).ToLowerInvariant() == ".mp4")
                     {
@@ -571,7 +571,7 @@ namespace PvzheRemote
             catch (Exception ex) { DebugLog("背景加载失败: " + ex.Message); }
         }
 
-        /// <summary>换到第 i 张图，并给它一点缓慢放大的「呼吸感」。</summary>
+        
         void ShowBgAt(int i)
         {
             var bmp = new System.Windows.Media.Imaging.BitmapImage();
@@ -604,12 +604,12 @@ namespace PvzheRemote
             else ShowFeatures(key);
         }
 
-        // ================= MOD 管理（纯客户端：只读写游戏的 Mods 目录） =================
-        // 目录与格式依据（复用 ModAgent 里已实测的 GameInstallTool）：
-        //   user://Mods/  →  %APPDATA%\Godot\app_userdata\植物大战僵尸杂交版\Mods\
-        //   启用状态     →  同目录 enabled_mods.json（JSON 字符串数组，元素是 mod id）
-        //   解压缓存     →  同级 ModsCache\<id>\，★ 游戏不会覆盖旧缓存，重装必须清
-        // ★ 导入/启停后必须重启游戏：官方加载链在启动时一次性读 enabled_mods.json。
+        
+        
+        
+        
+        
+        
         const string ModUserDirName = "植物大战僵尸杂交版";
 
         static string ModsDirPath()
@@ -646,7 +646,7 @@ namespace PvzheRemote
                 JsonSerializer.Serialize(ordered, new JsonSerializerOptions { WriteIndented = true }));
         }
 
-        /// <summary>删掉某个 mod 的解压缓存。目录名可能是纯 id，也可能带 -HASH 后缀，两者都算。</summary>
+        
         static int ClearModCache(string modId)
         {
             var cache = ModCacheDirPath();
@@ -659,12 +659,12 @@ namespace PvzheRemote
                     !name.StartsWith(modId + "-", StringComparison.OrdinalIgnoreCase))
                     continue;
                 try { Directory.Delete(dir, true); n++; }
-                catch { /* 被游戏占用就跳过：重启后游戏会自己重新解压 */ }
+                catch {  }
             }
             return n;
         }
 
-        /// <summary>从 .pmod 里读 mod.json 的 id（不信任文件名）。不是合法 pmod 返回 null。</summary>
+        
         static string ReadPmodId(string pmodPath)
         {
             try
@@ -681,7 +681,7 @@ namespace PvzheRemote
                     return string.IsNullOrWhiteSpace(id) ? null : id.Trim();
                 }
             }
-            catch { /* 包损坏/不是 zip：当作“不合法”交给调用方提示 */ }
+            catch {  }
             return null;
         }
 
@@ -852,7 +852,7 @@ namespace PvzheRemote
             };
             if (dlg.ShowDialog() != true) return;
 
-            // 解压/拷贝放后台线程：几百 MB 的 zip 在 UI 线程上做会直接把窗口卡死
+            
             var paths = dlg.FileNames;
             var r = await Task.Run(() => DoImport(paths));
 
@@ -869,7 +869,7 @@ namespace PvzheRemote
             MessageBox.Show(sb.ToString(), "导入结果", MessageBoxButton.OK, MessageBoxImage.Information);
         }
 
-        /// <summary>真正干活的循环（后台线程）。**不能碰任何 UI 控件**。</summary>
+        
         (int installed, int skippedZip, int failed, List<string> notes) DoImport(string[] paths)
         {
             int installed = 0, skippedZip = 0, failed = 0;
@@ -894,7 +894,7 @@ namespace PvzheRemote
                                     if (!e.Name.EndsWith(".pmod", StringComparison.OrdinalIgnoreCase)) continue;
                                     var outPath = Path.Combine(tmp, e.Name);
                                     var full = Path.GetFullPath(outPath);
-                                    // 防目录穿越：zip 里的条目名不可信
+                                    
                                     if (!full.StartsWith(Path.GetFullPath(tmp), StringComparison.OrdinalIgnoreCase)) continue;
                                     e.ExtractToFile(outPath, true);
                                     found++;
@@ -917,7 +917,7 @@ namespace PvzheRemote
                         }
                         finally
                         {
-                            try { Directory.Delete(tmp, true); } catch { /* 临时目录删不掉不影响结果 */ }
+                            try { Directory.Delete(tmp, true); } catch {  }
                         }
                     }
                     else
@@ -936,7 +936,7 @@ namespace PvzheRemote
             return (installed, skippedZip, failed, notes);
         }
 
-        /// <summary>装一个 .pmod：读 id → 拷到 Mods\&lt;id&gt;.pmod → 清缓存 → 写启用。成功返回 null，失败返回原因。</summary>
+        
         string InstallOneMod(string pmodPath)
         {
             var id = ReadPmodId(pmodPath);
@@ -948,14 +948,14 @@ namespace PvzheRemote
             var target = Path.Combine(modsDir, id + ".pmod");
             File.Copy(pmodPath, target, true);
 
-            // ★ 顺序不能反：先拷新包，再清缓存。游戏只在缓存缺失时才解压。
+            
             ClearModCache(id);
 
             var ids = ReadEnabledMods(modsDir);
             if (!ids.Any(x => string.Equals(x, id, StringComparison.OrdinalIgnoreCase))) ids.Add(id);
             WriteEnabledMods(modsDir, ids);
 
-            // 本方法运行在后台线程：**不能**调 Log()（它会写 UI 控件），结果由调用方汇总后再记
+            
             return null;
         }
 
@@ -969,14 +969,14 @@ namespace PvzheRemote
             tt.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(12, 0, dur) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
         }
 
-        // ================= 背景图 =================
-        /// <summary>加载 exe 同目录的 wallpaper.*（没有就保持白底，不报错）。
-        /// 建议用横图 / 躺姿构图 —— 图层是 UniformToFill，会铺满并裁切。</summary>
+        
+        
+        
         void LoadWallpaper()
         {
             try
             {
-                // ★ 有 wallpaper.mp4 时视频优先：否则静态图会被设进 Wallpaper 图层，把视频盖住
+                
                 if (System.IO.File.Exists(System.IO.Path.Combine(AppContext.BaseDirectory, "wallpaper.mp4"))) return;
                 foreach (var ext in new[] { ".jpg", ".jpeg", ".png", ".webp", ".bmp" })
                 {
@@ -995,7 +995,7 @@ namespace PvzheRemote
             catch (Exception ex) { DebugLog("背景图加载失败: " + ex.Message); }
         }
 
-        /// <summary>让用户挑一张背景（图片或视频）→ 复制到 exe 同目录 → 立即生效。</summary>
+        
         void PickWallpaper()
         {
             var dlg = new Microsoft.Win32.OpenFileDialog
@@ -1011,7 +1011,7 @@ namespace PvzheRemote
                 string ext = System.IO.Path.GetExtension(dlg.FileName).ToLowerInvariant();
                 string baseDir = AppContext.BaseDirectory;
 
-                // ★ 视频：存成 wallpaper.mp4 → 走 PlayBgVideo（循环）
+                
                 if (ext == ".mp4")
                 {
                     StopBgVideo();
@@ -1027,9 +1027,9 @@ namespace PvzheRemote
                     return;
                 }
 
-                // 图片：先停掉视频，否则视频会盖着图片
+                
                 StopBgVideo();
-                // 先删掉别的扩展名，避免多个 wallpaper.* 抢着加载
+                
                 foreach (var e2 in new[] { ".jpg", ".jpeg", ".png", ".webp", ".bmp" })
                 {
                     string old = System.IO.Path.Combine(baseDir, "wallpaper" + e2);
@@ -1042,7 +1042,7 @@ namespace PvzheRemote
             catch (Exception ex) { MessageBox.Show("设置背景失败: " + ex.Message, "错误"); }
         }
 
-        // ================= 首页 =================
+        
         void ShowHome()
         {
             ContentPanel.Children.Clear();
@@ -1075,7 +1075,7 @@ namespace PvzheRemote
             ContentPanel.Children.Add(card);
             AnimateIn(card);
 
-            // 调试模式（首页快捷入口）
+            
             var debug = MakePanel();
             debug.Margin = new Thickness(0, 12, 0, 0);
             var dsp = new StackPanel();
@@ -1091,18 +1091,18 @@ namespace PvzheRemote
             AnimateIn(debug);
         }
 
-        // ================= 功能方块 =================
+        
         void ShowFeatures(string catKey)
         {
             ContentPanel.Children.Clear();
             DebugLog("进入分类 [" + catKey + "]，当前镜像 " + _settings.Count + " 项");
             var sp = new StackPanel();
-            // ★ Win10 设置：一列「行」（不是 150×150 方块网格），整组包在一张卡片里
+            
             var wp = new StackPanel();
             if (Feats.TryGetValue(catKey, out var feats))
                 foreach (var f in feats)
                     wp.Children.Add(MakeFeatTile(f));
-            // 脚本分类：顶部管理入口 + 启用脚本方块
+            
             if (catKey == "scripts")
             {
                 var head = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 12) };
@@ -1119,7 +1119,7 @@ namespace PvzheRemote
                 head.Children.Add(docs);
                 sp.Children.Add(head);
             }
-            // 注入该分类下启用脚本（scripts 分类 + 可选其它分类）
+            
             foreach (var d in ScriptStore.List)
                 if (d.Enabled && d.Cat == catKey)
                     wp.Children.Add(MakeScriptTile(d));
@@ -1132,11 +1132,11 @@ namespace PvzheRemote
             }
             ContentPanel.Children.Add(sp);
             AnimateIn(sp);
-            // 后台刷新 MOD 状态镜像（不阻塞本次渲染，供下次进分类读取）
+            
             _ = RefreshSettingsMirrorAsync();
         }
 
-        // 进入功能分类前从 MOD 拉一次最新状态（只更新镜像，不 SetSilently 干扰用户正在操作的开关）
+        
         async Task RefreshSettingsMirrorAsync()
         {
             var body = await GetAsync("/get");
@@ -1166,8 +1166,8 @@ namespace PvzheRemote
             catch { }
         }
 
-        /// <summary>Win10 设置行：左名称（无图标 —— Win10 设置的行本来就没图标），
-        /// 右侧控件（开关/按钮）；行间 1px 细线。开关/选择类整行可点。</summary>
+        
+        
         Border MakeFeatTile(Feat f)
         {
             var row = new Border
@@ -1196,7 +1196,7 @@ namespace PvzheRemote
                 Grid.SetColumn(sw, 1);
                 grid.Children.Add(sw);
                 DebugLog("开关[" + f.Zh + "] 初始=" + init + "（镜像含该字段? " + _settings.ContainsKey(f.Name) + "）");
-                // 只由开关自身控制：不注册行点击，避免 mouseup 落在行上时误翻转
+                
             }
             else if (f.Kind == "action")
             {
@@ -1211,7 +1211,7 @@ namespace PvzheRemote
                 btn.Click += (s, e) => OpenPanel(f);
                 Grid.SetColumn(btn, 1);
                 grid.Children.Add(btn);
-                // 整行可点（Win10 的整行命中区）
+                
                 row.Cursor = System.Windows.Input.Cursors.Hand;
                 row.MouseLeftButtonUp += (s, e) => OpenPanel(f);
             }
@@ -1226,9 +1226,9 @@ namespace PvzheRemote
             VerticalAlignment = VerticalAlignment.Center,
         };
 
-        // ================= 脚本方块 =================
+        
 
-        /// <summary>Win10 设置行：脚本名 + 说明，右侧「执行」。</summary>
+        
         Border MakeScriptTile(ScriptDef d)
         {
             var row = new Border
@@ -1271,7 +1271,7 @@ namespace PvzheRemote
             catch (Exception ex) { DebugLog("脚本异常: " + ex.Message); }
         }
 
-        /// <summary>打开本地开发文档（api/index.html，默认浏览器）。</summary>
+        
         void OnOpenApiDocs(object s, RoutedEventArgs e)
         {
             try
@@ -1283,7 +1283,7 @@ namespace PvzheRemote
             catch (Exception ex) { MessageBox.Show("打开文档失败: " + ex.Message); }
         }
 
-        /// <summary>脚本列表/内容变化后刷新（供 ScriptWindow 调用；当前在脚本分类则重渲染）。</summary>
+        
         public static void ReloadScriptFeatures()
         {
             var inst = _inst;
@@ -1294,7 +1294,7 @@ namespace PvzheRemote
             });
         }
 
-        // ================= 滑块 / 文本面板 =================
+        
         void OpenPanel(Feat f)
         {
             SliderTitle.Text = f.Zh;
@@ -1347,7 +1347,7 @@ namespace PvzheRemote
                     }
                 SliderBody.Children.Add(wp);
             }
-            else // text
+            else 
             {
                 string cur = "";
                 if (_settings.TryGetValue(f.Name, out var raw)) cur = Convert.ToString(raw) ?? "";
@@ -1368,7 +1368,7 @@ namespace PvzheRemote
             SliderPanel.Visibility = Visibility.Visible;
         }
 
-        // ================= 刷物 =================
+        
         static readonly (string Id, string Zh, string Icon)[] CommonPlants =
         {
             ("PlantSunFlower", "向日葵", "🌻"), ("PlantPeaShooterSingle", "豌豆射手", "🫛"),
@@ -1500,7 +1500,7 @@ namespace PvzheRemote
             else { Log("加入卡槽失败: " + id); }
         }
 
-        /// <summary>种类级子弹：type="*" 随机；type="" 恢复跟随全局。</summary>
+        
         async Task SetPacketBulletAsync(string id, string name, string type)
         {
             var r = await GetAsync("/cmd?name=SetPacketBullet&id=" + Uri.EscapeDataString(id) + "&type=" + Uri.EscapeDataString(type));
@@ -1512,7 +1512,7 @@ namespace PvzheRemote
             else { Log("设置子弹失败（未连接）"); SetStatus(false, "未连接"); }
         }
 
-        /// <summary>全部植物/僵尸共用一个子弹：选中 = 设全局 BulletType（所有植物子弹都变）。</summary>
+        
         async void OpenGlobalBulletPicker(string title)
         {
             var w = new Window
@@ -1536,7 +1536,7 @@ namespace PvzheRemote
             w.Content = root;
             w.Show();
 
-            void Add(string disp, string key, int mode)   // mode 0=指定子弹 1=随机 2=默认
+            void Add(string disp, string key, int mode)   
             {
                 var card = new Border
                 {
@@ -1591,7 +1591,7 @@ namespace PvzheRemote
             catch { }
         }
 
-        /// <summary>关卡页：先选一种植物/僵尸，再给它设自己的子弹（自定义 / 随机 / 默认）。</summary>
+        
         async void OpenPacketBulletPicker(bool plant)
         {
             var w = new Window
@@ -1676,7 +1676,7 @@ namespace PvzheRemote
             catch { }
         }
 
-        // 子弹选择：独立卡片网格（中文名大标题 + key 小字）
+        
         Border MakeBulletCard(string display, string key, string field, string zh, bool isDefault)
         {
             var card = new Border
@@ -1727,13 +1727,13 @@ namespace PvzheRemote
             else { Log("刷物失败: " + id + "（需在战斗中 / ID 无效 / 未连接）"); }
         }
 
-        // ================= 用户中心（完整页面） =================
+        
         void ShowUserCenter()
         {
             ContentPanel.Children.Clear();
             var page = new StackPanel { Margin = new Thickness(8, 4, 8, 4) };
 
-            // 头部
+            
             var head = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 16) };
             var avatar = new Border { Width = 64, Height = 64, CornerRadius = new CornerRadius(32), Background = new SolidColorBrush(Color.FromArgb(0x22, 0x34, 0xC7, 0x59)) };
             avatar.Child = new TextBlock { Text = "M", FontSize = 28, FontWeight = FontWeights.Bold, Foreground = (Brush)FindResource("AccentBrush"), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
@@ -1743,7 +1743,7 @@ namespace PvzheRemote
             head.Children.Add(avatar); head.Children.Add(headText);
             page.Children.Add(head);
 
-            // 连接信息卡
+            
             var conn = MakePanel();
             var connSp = new StackPanel();
             connSp.Children.Add(MakeText("连接信息", 14, FontWeights.Bold, (Brush)FindResource("AccentBrush")));
@@ -1753,7 +1753,7 @@ namespace PvzheRemote
             conn.Child = connSp;
             page.Children.Add(conn);
 
-            // 存档卡
+            
             var save = MakePanel();
             var saveSp = new StackPanel();
             saveSp.Children.Add(MakeText("存档状态", 14, FontWeights.Bold, (Brush)FindResource("AccentBrush")));
@@ -1774,7 +1774,7 @@ namespace PvzheRemote
             save.Child = saveSp;
             page.Children.Add(save);
 
-            // 使用时长卡
+            
             var time = MakePanel();
             var timeSp = new StackPanel();
             timeSp.Children.Add(MakeText("使用时长", 14, FontWeights.Bold, (Brush)FindResource("AccentBrush")));
@@ -1784,18 +1784,18 @@ namespace PvzheRemote
             time.Child = timeSp;
             page.Children.Add(time);
 
-            // 关于（对应游戏内 MOD 的“关于”内容）
+            
             var about = MakePanel();
             var aboutSp = new StackPanel();
             aboutSp.Children.Add(MakeText("关于", 14, FontWeights.Bold, (Brush)FindResource("AccentBrush")));
             aboutSp.Children.Add(MakeText("DLL 注入型辅助 Mod · 植物大战僵尸杂交版 0.33", 11, FontWeights.Normal, (Brush)FindResource("SubBrush"), new Thickness(0, 6, 0, 0)));
-            // ★ 版本号约定：用**当天日期**，格式 yy.M.d（如 26.9.14）。
-            //   每次发布都改成当天日期，方便用户对版本（之前写死 "1.4" 看不出来是哪天的）。
+            
+            
             aboutSp.Children.Add(InfoRow("Mod 版本", "外置修改器 26.11.21"));
             aboutSp.Children.Add(InfoRow("作者", "小晓Air"));
             var btnRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 12, 0, 0) };
             var biliBtn = MakeMiniBtn("B 站主页");
-            // 作者主页（b23.tv/ZOtHAFF 解析后的正式地址，UID 3546789573561037）
+            
             biliBtn.Click += (s, e) => OpenUrl("https://space.bilibili.com/3546789573561037");
             btnRow.Children.Add(biliBtn);
             aboutSp.Children.Add(btnRow);
@@ -1809,13 +1809,13 @@ namespace PvzheRemote
             AnimateIn(page);
         }
 
-        /// <summary>Win10 设置卡片：白底 + 1px 细线 + 圆角 4，无阴影。
-        /// ★ 18 个页面的卡片全走这里（14 处调用），改这一处全都变。</summary>
+        
+        
         Border MakePanel()
         {
             var bd = new Border
             {
-                Background = new SolidColorBrush(Color.FromArgb(0xD9, 0xFF, 0xFF, 0xFF)),   // 85% 白：能透出一点背景又保证可读
+                Background = new SolidColorBrush(Color.FromArgb(0xD9, 0xFF, 0xFF, 0xFF)),   
                 BorderBrush = (Brush)FindResource("LineBrush"),
                 BorderThickness = new Thickness(1),
                 CornerRadius = new CornerRadius(4),
@@ -1825,9 +1825,9 @@ namespace PvzheRemote
             return bd;
         }
 
-        /// <summary>排版助手。
-        /// ★ size==20 且 Bold 是旧版「页内大标题」写法 → 统一降成 Win10 分组标题（14 SemiBold），
-        ///   因为页面名已由顶部 28px 的 PageTitle 承担，否则会重复两个大标题。</summary>
+        
+        
+        
         TextBlock MakeText(string text, double size, FontWeight weight, Brush fg, Thickness? margin = null, bool wrap = false)
         {
             if (size == 20 && weight == FontWeights.Bold) { size = 14; weight = FontWeights.SemiBold; }
@@ -1853,8 +1853,8 @@ namespace PvzheRemote
             return r;
         }
 
-        // ================= 布阵器（战场快照：保存 / 加载 / 分享） =================
-        // 8 个可勾选内容分区，顺序与 MOD 端 GameCheats.BoardSnapshot.AllParts 保持一致
+        
+        
         static readonly string[,] BoardPartDefs =
         {
             { "map",      "关卡地图" },
@@ -1871,7 +1871,7 @@ namespace PvzheRemote
         TextBlock? _boardStatus;
         StackPanel? _boardList;
 
-        /// <summary>把勾选项拼成 MOD 端要的逗号串（空串 = MOD 端视为全选）。</summary>
+        
         string BoardCheckedParts()
         {
             var sb = new StringBuilder();
@@ -1898,7 +1898,7 @@ namespace PvzheRemote
             head.Children.Add(headText);
             page.Children.Add(head);
 
-            // ---- ① 保存当前战场 ----
+            
             var saveCard = MakePanel();
             var saveSp = new StackPanel();
             saveSp.Children.Add(MakeText("保存当前战场", 14, FontWeights.Bold, (Brush)FindResource("AccentBrush")));
@@ -1936,7 +1936,7 @@ namespace PvzheRemote
             saveCard.Child = saveSp;
             page.Children.Add(saveCard);
 
-            // ---- ② 已保存的阵型 ----
+            
             var listCard = MakePanel();
             var listSp = new StackPanel();
             var listHead = new StackPanel { Orientation = Orientation.Horizontal };
@@ -1995,7 +1995,7 @@ namespace PvzheRemote
             var list = _boardList;
             if (list == null) return;
             var r = await GetAsync("/cmd?name=BoardList");
-            if (list != _boardList) return;                      // 期间切走了页面，别写回
+            if (list != _boardList) return;                      
             list.Children.Clear();
             if (string.IsNullOrEmpty(r))
             {
@@ -2065,7 +2065,7 @@ namespace PvzheRemote
         {
             var nm = (_boardNameBox?.Text ?? "").Trim();
             SetBoardStatus("保存中…");
-            // ★ 载荷用 nm=，不能用 name=（name 是 /cmd 的命令键，重名会被 ParseQuery 覆盖）
+            
             var url = "/cmd?name=BoardSave&parts=" + Uri.EscapeDataString(BoardCheckedParts());
             if (nm.Length > 0) url += "&nm=" + Uri.EscapeDataString(nm);
             var r = await GetAsync(url);
@@ -2114,7 +2114,7 @@ namespace PvzheRemote
             }
         }
 
-        // ================= 存档管理 =================
+        
         void ShowSave()
         {
             ContentPanel.Children.Clear();
@@ -2128,7 +2128,7 @@ namespace PvzheRemote
             head.Children.Add(headText);
             page.Children.Add(head);
 
-            // 路径卡
+            
             var pathCard = MakePanel();
             var pathSp = new StackPanel();
             pathSp.Children.Add(MakeText("存档位置", 14, FontWeights.Bold, (Brush)FindResource("AccentBrush")));
@@ -2144,7 +2144,7 @@ namespace PvzheRemote
             pathCard.Child = pathSp;
             page.Children.Add(pathCard);
 
-            // 一键操作卡
+            
             var opCard = MakePanel();
             var opSp = new StackPanel();
             opSp.Children.Add(MakeText("一键操作", 14, FontWeights.Bold, (Brush)FindResource("AccentBrush")));
@@ -2161,7 +2161,7 @@ namespace PvzheRemote
             opCard.Child = opSp;
             page.Children.Add(opCard);
 
-            // 多用户管理卡
+            
             var userCard = MakePanel();
             var userSp = new StackPanel();
             userSp.Children.Add(MakeText("多用户管理", 14, FontWeights.Bold, (Brush)FindResource("AccentBrush")));
@@ -2221,7 +2221,7 @@ namespace PvzheRemote
             userCard.Child = userSp;
             page.Children.Add(userCard);
 
-            // 货币/数值直接编辑卡
+            
             var curCard = MakePanel();
             var curSp = new StackPanel();
             curSp.Children.Add(MakeText("货币 / 数值直接编辑", 14, FontWeights.Bold, (Brush)FindResource("AccentBrush")));
@@ -2246,7 +2246,7 @@ namespace PvzheRemote
             curCard.Child = curSp;
             page.Children.Add(curCard);
 
-            // 自定义解锁卡
+            
             var cust = MakePanel();
             var custSp = new StackPanel();
             custSp.Children.Add(MakeText("自定义解锁", 14, FontWeights.Bold, (Brush)FindResource("AccentBrush")));
@@ -2390,7 +2390,7 @@ namespace PvzheRemote
                     _saveChecks[id] = cb;
                 }
             }
-            else // keys
+            else 
             {
                 if (_saveUser.TryGetValue("Key", out var kk) && kk is Dictionary<object, object> key)
                     items = key.Keys.OfType<string>().ToList();
@@ -2462,7 +2462,7 @@ namespace PvzheRemote
             RefreshSaveStats();
         }
 
-        // 刷新用户下拉 + 切换当前用户
+        
         void RefreshSaveUsers()
         {
             if (_saveRes == null || _saveUserCombo == null) return;
@@ -2471,7 +2471,7 @@ namespace PvzheRemote
             _saveUserCombo.SelectedItem = SaveTools.GetUser(_saveRes, out var cur) != null ? cur : (users.Count > 0 ? users[0] : null);
         }
 
-        // 刷新货币/数值下拉（Key 字典里所有 int 数值项）
+        
         void RefreshCurKeys()
         {
             if (_saveUser == null || _saveCurKey == null) return;
@@ -2512,7 +2512,7 @@ namespace PvzheRemote
             catch { }
         }
 
-        // ================= 实体属性（场上植物/僵尸，动态反射全部可改字段） =================
+        
         void ShowEntities()
         {
             ContentPanel.Children.Clear();
@@ -2635,7 +2635,7 @@ namespace PvzheRemote
             _ = LoadTypeProps(content, id, name);
         }
 
-        // 常见字段名 → 中文（专属字段显示用）
+        
         static readonly Dictionary<string, string> FieldZh = new(StringComparer.OrdinalIgnoreCase)
         {
             { "_fireInterval", "攻击间隔" }, { "fireInterval", "攻击间隔" }, { "_fireNum", "发射数量" }, { "fireNum", "发射数量" },
@@ -2646,7 +2646,7 @@ namespace PvzheRemote
             { "cost", "价格" }, { "cooldown", "冷却" }, { "range", "射程" }, { "scale", "大小" },
             { "over", "已结束" }, { "run", "运行中" }, { "isRun", "奔跑" }, { "angry", "愤怒" }, { "isJump", "跳跃" },
             { "hasAxe", "有斧子" }, { "hasPogo", "有弹簧" }, { "isAttack", "攻击中" }, { "isHack", "破解" },
-            // 底层：角色/卡牌配置字段
+            
             { "hitpoints", "血量" }, { "hitpointsNearDeath", "濒死血量" },
             { "explosionHurt", "爆炸伤害" }, { "smashHurt", "砸击伤害" }, { "dragHurt", "拖拽伤害" },
             { "spikeHurt", "尖刺伤害" }, { "biteHurt", "撕咬伤害" },
@@ -2667,20 +2667,20 @@ namespace PvzheRemote
             return TranslateField(field);
         }
 
-        // 英文词根 → 中文：camelCase 拆词后逐词翻译，未覆盖的词保留原文
+        
         static readonly Dictionary<string, string> WordZh = new(StringComparer.OrdinalIgnoreCase)
         {
-            // 数量/数值
+            
             { "num", "数量" }, { "count", "数量" }, { "amount", "数量" }, { "max", "最大" }, { "min", "最小" },
             { "current", "当前" }, { "base", "基础" }, { "value", "值" }, { "total", "总" }, { "limit", "上限" },
             { "rate", "速率" }, { "percent", "百分比" }, { "chance", "概率" }, { "probability", "概率" }, { "power", "强度" },
             { "level", "等级" }, { "size", "大小" }, { "scale", "缩放" }, { "height", "高度" }, { "width", "宽度" },
             { "length", "长度" }, { "radius", "半径" }, { "angle", "角度" }, { "direction", "方向" }, { "position", "位置" },
             { "offset", "偏移" }, { "distance", "距离" }, { "range", "射程" }, { "weight", "权重" }, { "multiple", "倍数" },
-            // 时间
+            
             { "time", "时间" }, { "duration", "时长" }, { "interval", "间隔" }, { "delay", "延迟" }, { "cooldown", "冷却" },
             { "start", "开始" }, { "starting", "初始" }, { "cool", "冷却" }, { "cd", "冷却" }, { "ready", "就绪" },
-            // 战斗/行为
+            
             { "attack", "攻击" }, { "damage", "伤害" }, { "hurt", "伤害" }, { "hp", "血量" }, { "health", "血量" },
             { "hitpoints", "血量" }, { "speed", "速度" }, { "move", "移动" }, { "fire", "发射" }, { "shoot", "射击" },
             { "bullet", "子弹" }, { "projectile", "子弹" }, { "target", "目标" }, { "hit", "命中" }, { "critical", "暴击" },
@@ -2692,19 +2692,19 @@ namespace PvzheRemote
             { "summon", "召唤" }, { "spawn", "生成" }, { "produce", "生产" }, { "grow", "成长" }, { "recharge", "充能" },
             { "reload", "装填" }, { "wave", "波次" }, { "point", "点数" }, { "price", "价格" }, { "cost", "价格" },
             { "sun", "阳光" }, { "gold", "金币" }, { "energy", "能量" }, { "money", "钱" },
-            // 状态/属性
+            
             { "is", "是否" }, { "can", "可" }, { "has", "有" }, { "enable", "启用" }, { "enabled", "启用" },
             { "active", "激活" }, { "run", "运行" }, { "running", "运行中" }, { "over", "结束" }, { "done", "完成" },
             { "sleep", "睡眠" }, { "angry", "愤怒" }, { "invincible", "无敌" }, { "alive", "存活" }, { "dead", "死亡" },
             { "near", "近" }, { "death", "死亡" }, { "flag", "标志" }, { "flags", "标志" }, { "type", "类型" },
             { "id", "编号" }, { "mode", "模式" }, { "state", "状态" }, { "phase", "阶段" }, { "tag", "标签" },
             { "index", "索引" }, { "layer", "层" }, { "group", "组" }, { "camp", "阵营" }, { "into", "入" }, { "water", "水" },
-            // 卡牌/配置
+            
             { "packet", "卡牌" }, { "character", "角色" }, { "config", "配置" }, { "override", "覆盖" }, { "night", "夜间" },
             { "imitate", "模仿" }, { "copy", "复制" }, { "collision", "碰撞" }, { "mask", "掩码" }, { "buff", "增益" },
             { "physique", "体型" }, { "element", "元素" }, { "hypnoses", "魅惑" }, { "hypnosis", "魅惑" },
             { "turn", "回合" }, { "round", "回合" }, { "stage", "阶段" }, { "chapter", "章节" }, { "main", "主" },
-            // 方位/显示/杂项
+            
             { "body", "身体" }, { "head", "头部" }, { "left", "左" }, { "right", "右" }, { "top", "上" },
             { "bottom", "下" }, { "front", "前" }, { "back", "后" }, { "center", "中心" }, { "color", "颜色" },
             { "alpha", "透明度" }, { "opacity", "透明度" }, { "visible", "可见" }, { "show", "显示" }, { "hide", "隐藏" },
@@ -2732,11 +2732,11 @@ namespace PvzheRemote
                 if (WordZh.TryGetValue(p, out var z)) { sb.Append(z); translated++; }
                 else sb.Append(p);
             }
-            if (translated == 0) return field;  // 一个词都没翻译 → 原样返回
+            if (translated == 0) return field;  
             return sb.ToString();
         }
 
-        // camelCase / 大写缩写 / 数字 拆词：AttackSpeed→Attack|Speed, HP→HP, grabOver→grab|Over
+        
         static List<string> SplitWords(string s)
         {
             var list = new List<string>();
@@ -2764,7 +2764,7 @@ namespace PvzheRemote
             return list;
         }
 
-        // 字段类型名中文化
+        
         static string TypeLabel(string t) => t switch
         {
             "float" or "double" => "小数",
@@ -2793,7 +2793,7 @@ namespace PvzheRemote
             content.Children.Clear();
             content.Children.Add(MakeText(name + "（" + id + "）", 13, FontWeights.Bold, (Brush)FindResource("TextBrush")));
 
-            // 区块1：卡牌/角色配置（改配置 → 影响该类新生成的角色）
+            
             content.Children.Add(MakeText("卡牌/角色配置（影响新生成）", 12, FontWeights.Bold, (Brush)FindResource("AccentBrush"), new Thickness(0, 6, 0, 6)));
             var cfgItems = new List<(string F, string T, string V)>();
             if (cfgR != null && cfgR.StartsWith("["))
@@ -2824,7 +2824,7 @@ namespace PvzheRemote
                 await Task.Delay(1);
             }
 
-            // 区块2：专属字段（当前场上该类实例，即时生效）
+            
             content.Children.Add(MakeText("专属字段（当前场上该类实例）", 12, FontWeights.Bold, (Brush)FindResource("AccentBrush"), new Thickness(0, 10, 0, 6)));
             var propItems = new List<(string F, string T, string V)>();
             if (propsR != null && propsR.StartsWith("["))
@@ -2852,7 +2852,7 @@ namespace PvzheRemote
             }
         }
 
-        // 配置层属性行：改 TowerDefensePacketConfig / CharacterConfig 字段（影响新生成），无恢复（直接改配置对象）
+        
         Border MakeCfgPropRow(string id, string prop, string label, string fieldType, string curVal)
         {
             var row = new Border
@@ -2927,7 +2927,7 @@ namespace PvzheRemote
             g.Children.Add(sp);
             if (fieldType == "bool")
             {
-                // 布尔型属性：用开关
+                
                 var sw = new ToggleSwitch { IsOn = curVal == "1", VerticalAlignment = VerticalAlignment.Center };
                 sw.Command = on => _ = SendGlobalSet(id, prop, on ? "1" : "0");
                 Grid.SetColumn(sw, 1);
@@ -3030,8 +3030,8 @@ namespace PvzheRemote
             return card;
         }
 
-        /// <summary>子弹选择：isPacket=true = 改「这种植物/僵尸」（按卡片 id，刷出去的都生效）；
-        /// false = 只改「这一个场上实体」（instanceId）。type "" = 跟随全局，"*" = 随机种类。</summary>
+        
+        
         async void OpenBulletPicker(string key, string title, bool isPacket)
         {
             var w = new Window
@@ -3205,7 +3205,7 @@ namespace PvzheRemote
                 }
             }
             catch { }
-            // 分批渲染：一次性创建几百个控件会把 UI 卡死，每批 20 行让界面保持响应
+            
             for (int i = 0; i < items.Count; i += 20)
             {
                 int end = Math.Min(i + 20, items.Count);
@@ -3269,7 +3269,7 @@ namespace PvzheRemote
             else { Log("实体属性设置失败: " + field); }
         }
 
-        // ================= 日志 =================
+        
         void ShowLog()
         {
             ContentPanel.Children.Clear();
@@ -3294,14 +3294,14 @@ namespace PvzheRemote
             AnimateIn(box);
         }
 
-        // 联机界面见 MainWindow.Net.cs（大厅 / 创建房间 / 加入房间 / 我的房间）
+        
 
-        // （旧版单页联机面板已删除；新实现见 MainWindow.Net.cs）
+        
 
-        // ================= HTTP / 状态 =================
-        // 全局串行化：所有 HTTP 请求一次只发一个。
-        // MOD 端是单连接、响应后即断（Connection: close），
-        // 若 /status 轮询与用户 /set 并发，请求会互相干扰导致 /set 丢失、开关被回滚弹回。
+        
+        
+        
+        
         static readonly SemaphoreSlim _httpGate = new SemaphoreSlim(1, 1);
 
         internal static async Task<string?> GetAsync(string path)
@@ -3346,7 +3346,7 @@ namespace PvzheRemote
             catch { }
         }
 
-        // ================= 游戏窗口外功能提示（独立小窗，不遮挡游戏画面） =================
+        
         [System.Runtime.InteropServices.DllImport("user32.dll")]
         static extern bool EnumWindows(EnumWindowsProc lpEnumFunc, IntPtr lParam);
         [System.Runtime.InteropServices.DllImport("user32.dll")]
@@ -3378,15 +3378,15 @@ namespace PvzheRemote
             return result;
         }
 
-        // ★ 右上角弹窗卡片已整体移除（ToastHost.cs → ToastHost.cs.disabled），提示不再弹出。
-        //   保留方法签名，避免散落各处的调用点报错；需要恢复时把 ToastHost.cs 改回 .cs 并还原调用即可。
+        
+        
         void ShowFeatureToast(string text, bool on = true, string? tag = null)
         {
         }
 
-        /// <summary>MOD 端 /events 轮询：拿到字段变化事件 → 用本地 Feats 表翻译 → 弹卡片。
-        /// 所有来源（外置面板点击 / 游戏内操作 / 启动恢复配置 / 联机强制关机）都收敛到这里 ——
-        /// 因为 MOD 端是在 ModSettings 字段层面 diff 的，不依赖任何单个 setter。</summary>
+        
+        
+        
         async Task PollFeatureEventsAsync()
         {
             if (_evtBusy) return;
@@ -3394,17 +3394,17 @@ namespace PvzheRemote
             try
             {
                 var body = await GetAsync("/events?since=" + (_lastEvtSeq < 0 ? "-1" : _lastEvtSeq.ToString()));
-                if (string.IsNullOrEmpty(body) || !body.StartsWith("{")) return;   // 游戏没开/没响应：静默，不刷日志
+                if (string.IsNullOrEmpty(body) || !body.StartsWith("{")) return;   
                 using var doc = JsonDocument.Parse(body);
                 var root = doc.RootElement;
                 if (!root.TryGetProperty("seq", out var seqEl) || !seqEl.TryGetInt32(out var seq)) return;
 
-                // 游戏重启 → MOD 端 Seq 归零，重新同步（不补弹历史）
+                
                 if (_lastEvtSeq >= 0 && seq < _lastEvtSeq) _lastEvtSeq = -1;
                 if (_lastEvtSeq < 0) { _lastEvtSeq = seq; return; }
                 if (!root.TryGetProperty("events", out var evs) || evs.ValueKind != JsonValueKind.Array) return;
 
-                // 同一批里同一功能的多次变化只留最后一次（拖滑块时否则会刷一屏）
+                
                 var batch = new List<(int Seq, string Name, bool On, string? Val)>();
                 var lastIdx = new Dictionary<string, int>(StringComparer.Ordinal);
                 foreach (var e in evs.EnumerateArray())
@@ -3424,8 +3424,8 @@ namespace PvzheRemote
 
                 foreach (var it in batch)
                 {
-                    if (it.Name == "*") continue;   // 批量汇总：卡片已移除，无需提示
-                    if (!FeatByName.TryGetValue(it.Name, out var feat)) continue;   // 不在功能表里的字段不弹
+                    if (it.Name == "*") continue;   
+                    if (!FeatByName.TryGetValue(it.Name, out var feat)) continue;   
                     string title = feat.Zh;
                     if (!string.IsNullOrEmpty(it.Val))
                     {
@@ -3436,7 +3436,7 @@ namespace PvzheRemote
                                 if (opt.StartsWith(it.Val + ":")) { title += "  " + opt.Substring(opt.IndexOf(':') + 1); break; }
                         }
                     }
-                    ShowFeatureToast(title, it.On);   // 空实现（卡片已移除）
+                    ShowFeatureToast(title, it.On);   
                 }
             }
             catch { }
@@ -3467,7 +3467,7 @@ namespace PvzheRemote
             if (_logLines.Count > 300) _logLines.RemoveAt(0);
         }
 
-        // ================= 调试模式（终端窗口） =================
+        
         void ToggleDebug(bool on)
         {
             _debugMode = on;
@@ -3556,7 +3556,7 @@ namespace PvzheRemote
             _debugScroll = null;
         }
 
-        // 详细日志：普通 Log + 追加到调试终端
+        
         void DebugLog(string msg)
         {
             Log(msg);
@@ -3591,7 +3591,7 @@ namespace PvzheRemote
 
 
 
-        // 冬天功能块顶部积雪（已删除：四季系统移除）
+        
         int CountOn(Dictionary<string, object> d)
         {
             int n = 0;
@@ -3600,13 +3600,13 @@ namespace PvzheRemote
             return n;
         }
 
-        // M5 在线统计（-1 = 未知）。数据源：游戏内 MOD 的 /netstatus ——
-        // 它每 15 秒向中继刷一次并缓存，这里只是读缓存，不会增加中继负担。
+        
+        
         int _liveCount = -1, _todayCount = -1;
 
-        /// <summary>刷新在线统计并更新状态栏。
-        /// ★ 状态栏文案必须由这里统一写：OnAutoPoll 每 2.5 秒也会 SetStatus，
-        ///   两边都写会把在线数冲掉（表现为在线数一闪就没了）。</summary>
+        
+        
+        
         async Task RefreshOnlineAsync()
         {
             var raw = await GetAsync("/netstatus");
@@ -3618,7 +3618,7 @@ namespace PvzheRemote
                 : "已连接");
         }
 
-        /// <summary>从 "|key=value|key2=..." 形式的字段串里取整数值。</summary>
+        
         static int ParseIntField(string raw, string key, int fallback)
         {
             string needle = "|" + key + "=";
@@ -3635,7 +3635,7 @@ namespace PvzheRemote
             var body = await GetAsync("/status");
             if (body == null || !body.StartsWith("{"))
             {
-                // 只连续失败 2 次才显示未连接，避免单次瞬时超时误报（明明连着却提示未连接）
+                
                 if (++_pollFailStreak >= 2) SetStatus(false, "未连接");
                 return;
             }
@@ -3647,7 +3647,7 @@ namespace PvzheRemote
                 if (!_everSynced) { _everSynced = true; await SyncAllAsync(); }
             }
             catch { }
-            // 连接成功的状态文案交给 RefreshOnlineAsync（它会带上在线数）
+            
             await RefreshOnlineAsync();
         }
 
@@ -3695,7 +3695,7 @@ namespace PvzheRemote
                 var r = await GetAsync("/ping");
                 bool ok = r == "ok";
                 if (ok && !_everSynced) { _everSynced = true; await SyncAllAsync(); }
-                if (ok) await RefreshOnlineAsync();   // 手动检测也顺带刷新在线数
+                if (ok) await RefreshOnlineAsync();   
                 else SetStatus(false, "未连接");
                 return ok;
             }
@@ -3704,7 +3704,7 @@ namespace PvzheRemote
 
         async Task SetBool(string name, string zh, bool on)
         {
-            // 调试模式是纯外置本地功能：不发给 MOD，直接切换终端窗口
+            
             if (name == "DebugMode")
             {
                 _settings[name] = on;
@@ -3715,25 +3715,25 @@ namespace PvzheRemote
             var r = await GetAsync($"/set?name={name}&val={(on ? "1" : "0")}");
             if (r == "queued")
             {
-                // 成功后同步本地镜像：避免切分类重建时开关/滑块回退到旧值（“都变成关/都变成1”）。
+                
                 _settings[name] = on;
                 if (_switches.TryGetValue(name, out var sw)) sw.SetSilently(on);
                 Log(zh + " → " + (on ? "开" : "关")); SetStatus(true, "已连接");
-                // 卡片提示统一由 /events 轮询回传触发（PollFeatureEventsAsync）——
-                // 这里不再自己弹，否则一次操作会弹两次
+                
+                
             }
             else
             {
-                // 不再回滚弹回：保持用户选择的状态，只提示未连接，避免开关“自己又开了”
+                
                 Log("未连接，" + zh + " 未生效");
                 SetStatus(false, "未连接");
             }
         }
 
-        // 从本地镜像读取开关初始状态（进入分类重建界面时用，反映 MOD 实际开关）
+        
         bool GetSettingBool(string name)
         {
-            if (name == "DebugMode") return _debugMode;   // 调试模式是外置本地状态，MOD 不返回
+            if (name == "DebugMode") return _debugMode;   
             if (_settings.TryGetValue(name, out var v))
             {
                 if (v is bool b) return b;
@@ -3775,8 +3775,8 @@ namespace PvzheRemote
             else { Log("执行失败（未连接）"); SetStatus(false, "未连接"); }
         }
 
-        // ================= 经济页动作 =================
-        /// <summary>数字输入弹窗（WPF 没有内置 InputBox，这里自己搭一个）。取消返回 false。</summary>
+        
+        
         bool PromptNumber(string title, string hint, string def, int min, int max, out int value)
         {
             value = 0;
@@ -3855,7 +3855,7 @@ namespace PvzheRemote
             }
         }
 
-        // ================= 窗口 / 托盘 =================
+        
         void ToggleVisibility()
         {
             if (IsVisible) Hide();
@@ -3869,20 +3869,20 @@ namespace PvzheRemote
 
         void OnDetect(object sender, RoutedEventArgs e) => _ = PingAsync();
 
-        /// <summary>标题栏 GitHub 图标：打开仓库。</summary>
+        
         void OnOpenGitHub(object sender, RoutedEventArgs e)
         {
             try { Process.Start(new ProcessStartInfo("https://github.com/adw-wds/pvzhe-mod") { UseShellExecute = true }); }
             catch { }
         }
 
-        /// <summary>标题栏「更新」：检查 GitHub 并下载最新一键注入器（不另做更新器软件）。</summary>
+        
         void OnOpenUpdate(object sender, RoutedEventArgs e)
         {
             try { new UpdateWindow { Owner = this }.ShowDialog(); }
             catch (Exception ex) { MessageBox.Show(this, ex.Message, "检查更新"); }
         }
-        void OnClose(object sender, RoutedEventArgs e) => ExitApp();   // 点 ✕ = 真正退出程序（不再隐藏到后台）
+        void OnClose(object sender, RoutedEventArgs e) => ExitApp();   
         void OnUserCenter(object sender, RoutedEventArgs e) { HighlightCat("user"); SelectCat("user"); }
 
         void BuildTray()

@@ -3,13 +3,13 @@ using System;
 
 namespace PvzheMod
 {
-    /// <summary>
-    /// 内置外置程序的安装引导：
-    /// 游戏 APK 的 assets 里带了 pvzhe_remote.apk，首次进入游戏后调用
-    /// OS.ShellOpen("res://pvzhe_remote.apk") —— Godot 会用自带的 FileProvider +
-    /// MimeTypeMap（.apk → application/vnd.android.package-archive）拉起【系统安装程序】。
-    /// 系统仍会弹一次「是否安装」，这是 Android 的硬限制，绕不过去。
-    /// </summary>
+    
+    
+    
+    
+    
+    
+    
     public static class RemoteInstaller
     {
         static bool _done;
@@ -22,7 +22,7 @@ namespace PvzheMod
             {
                 ulong now = Engine.GetProcessFrames();
                 if (_firstFrame == 0) _firstFrame = now;
-                // 等 3 秒再弹，别跟游戏启动/资源加载抢
+                
                 if (now - _firstFrame < 180) return;
                 _done = true;
 
@@ -42,7 +42,7 @@ namespace PvzheMod
 
                 if (e != Error.Ok)
                 {
-                    // 回退：复制到 user:// 再交给系统（Godot 会转成 content:// 并带 MIME）
+                    
                     try
                     {
                         var src = Godot.FileAccess.Open("res://pvzhe_remote.apk", Godot.FileAccess.ModeFlags.Read);

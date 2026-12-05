@@ -6,12 +6,12 @@ namespace PvzheMod
 {
     public static partial class GameCheats
     {
-        // ===== 官方 CommandManager 缺失功能补齐 =====
+        
 
-        /// <summary>按模式一键通关：遍历 LevelDictionary + 官方关卡注册表 LevelResource.json，按 key 前缀过滤当前模式关卡，
-        /// 设 Finish=1 + Difficult + Star=3 + Reward。mode: Adventure / Challenge / MiniGame / PuzzleGame / Survival / IZM2。
-        /// 注：0.25.5 的 res://Core/CommandManager/XXXInit.json 在 0.26/0.27 不存在（0.27 pck 只有 Asset/Config/Save/LevelInit.json），
-        /// 改用遍历关卡字典 + 官方注册表（覆盖未注册的新关卡）。</summary>
+        
+        
+        
+        
         public static void CompleteMode(string mode)
         {
             int done = 0;
@@ -24,7 +24,7 @@ namespace PvzheMod
                 var getVal = gsmType.GetMethod("GetLevelValue", new Type[] { typeof(string) });
                 var setVal = gsmType.GetMethod("SetLevelValue", new Type[] { typeof(string), typeof(Godot.Collections.Dictionary) });
                 if (getVal == null || setVal == null) { Bootstrap.Log("通关" + mode + ": GetLevelValue/SetLevelValue 缺失"); return; }
-                // ① 存档字典中匹配模式的关卡
+                
                 var getDict = gsmType.GetMethod("GetLevelDictionary", Type.EmptyTypes);
                 var dict = getDict != null ? getDict.Invoke(inst, null) : null;
                 if (dict is Godot.Collections.Dictionary gd)
@@ -37,7 +37,7 @@ namespace PvzheMod
                         done += SetLevelFinish(inst, getVal, setVal, key, true, true, true);
                     }
                 }
-                // ② 官方关卡注册表 LevelResource.json 中匹配模式的关卡（覆盖 0.27 未注册的新关卡）
+                
                 var officialKeys = LoadOfficialLevelKeys();
                 foreach (var key in officialKeys)
                 {
@@ -51,8 +51,8 @@ namespace PvzheMod
             catch (System.Exception ex) { Bootstrap.Log("通关" + mode + " 异常: " + ex.Message); }
         }
 
-        /// <summary>关卡 key 前缀匹配（save.res + LevelResource.json 实测 0.27）：
-        /// 冒险=LevelX_Y（排除 TryLevel），挑战=Challenge_，小游戏=MiniGames_/Shooting_/Try_，拼图=Vase_/IZM_，生存=Survival_，IZM2=IZM2_。</summary>
+        
+        
         static bool KeyMatchesMode(string key, string mode)
         {
             try
@@ -71,7 +71,7 @@ namespace PvzheMod
             return false;
         }
 
-        /// <summary>通用：读取官方关卡注册表 Asset/Config/Level/LevelResource.json 全部 SaveKey（0.27 共 551 关）。失败返回空表。</summary>
+        
         static System.Collections.Generic.List<string> LoadOfficialLevelKeys()
         {
             var keys = new System.Collections.Generic.List<string>();
@@ -89,7 +89,7 @@ namespace PvzheMod
             return keys;
         }
 
-        /// <summary>通用：对单个关卡 key 设置通关标记（Finish/Mower/Difficult），返回 1=成功 0=跳过。</summary>
+        
         static int SetLevelFinish(object gsm, System.Reflection.MethodInfo getVal, System.Reflection.MethodInfo setVal, string key, bool mower, bool difficult, bool finish)
         {
             try
@@ -109,8 +109,8 @@ namespace PvzheMod
             return 0;
         }
 
-        /// <summary>商店全部物品解锁（0.26）：0.26 商店是 JSON 驱动（ShopItemConfig 只有 type，无 0.25.5 的 stageList/saveType 结构），
-        /// 直接走 mod 已验证路径——全卡包 Unlock=true + 全部已注册 feature 解锁 + 保存。</summary>
+        
+        
         public static void GetShopAllItems()
         {
             try
@@ -132,7 +132,7 @@ namespace PvzheMod
             catch (System.Exception ex) { Bootstrap.Log("商店全部物品异常: " + ex.Message); }
         }
 
-        /// <summary>重置脑子（复刻官方 CommandManager.ResetAllBrains）：清空 Brain feature 的 brainLine，再按地图行数重建。</summary>
+        
         public static void ResetAllBrains()
         {
             try
@@ -183,8 +183,8 @@ namespace PvzheMod
             catch (System.Exception ex) { Bootstrap.Log("重置脑子异常: " + ex.Message); }
         }
 
-        /// <summary>添加/移除屏幕天气效果（复刻官方 CommandManager.AddRainButtonPressed 等）。
-        /// name=Rain/Storm，add=true 添加、false 移除。需关卡有 ScreenEffect feature。</summary>
+        
+        
         public static void ToggleScreenEffect(string name, bool add)
         {
             try
@@ -192,11 +192,11 @@ namespace PvzheMod
                 var tdm = GetTdmInstance();
                 if (tdm == null || _tdmType == null) return;
                 object control = null;
-                // 0.26：currentControl 是字段（不是 CurrentControl 属性）！
+                
                 try { var cp = _tdmType.GetProperty("CurrentControl", BindingFlags.Public | BindingFlags.Static); if (cp != null) control = cp.GetValue(null); } catch { }
                 if (control == null) control = FindFieldVal(tdm, "currentControl");
                 if (control == null) { Bootstrap.Log("屏幕效果: 无当前关卡"); return; }
-                // GetFeature 参数是 StringName（不是 string）！用 FindMethodExact 避开泛型 GetFeature<T> 歧义
+                
                 var gf = FindMethodExact(control.GetType(), "GetFeature", new Type[] { typeof(Godot.StringName) });
                 var se = gf != null ? gf.Invoke(control, new object[] { new Godot.StringName("ScreenEffect") }) : null;
                 if (se == null) { Bootstrap.Log("屏幕效果: 无 ScreenEffect feature"); return; }
@@ -208,13 +208,13 @@ namespace PvzheMod
                 if (add && !exists && addM != null) { addM.Invoke(se, new object[] { name }); Bootstrap.Log("屏幕效果: 已添加 " + name); }
                 else if (!add && exists && delM != null) { delM.Invoke(se, new object[] { name }); Bootstrap.Log("屏幕效果: 已移除 " + name); }
                 else Bootstrap.Log("屏幕效果: " + name + (add ? " 已存在" : " 不存在"));
-                // 兜底：直接删除场景里的雨/风暴效果节点（确保"直接删掉状态"——DeleteScreenEffect 可能只从字典删）
+                
                 if (!add) DeleteScreenEffectNodes(name);
             }
             catch (System.Exception ex) { Bootstrap.Log("屏幕效果异常: " + ex.Message); }
         }
 
-        /// <summary>直接删除场景里的雨/风暴效果节点（ScreenEffectRain/ScreenEffectStorm），确保停雨/停雷暴生效。</summary>
+        
         static void DeleteScreenEffectNodes(string name)
         {
             try
@@ -240,8 +240,8 @@ namespace PvzheMod
             }
         }
 
-        /// <summary>波次暂停：设 CommandManager.debugWavePaused=true（官方 TowerDefenseBattleFeatureWave.WavePhysicsProcess 读到就跳过波次处理）。
-        /// 由 OnFrame 每帧保持（防游戏重置）。</summary>
+        
+        
         public static void ApplyWavePaused()
         {
             try

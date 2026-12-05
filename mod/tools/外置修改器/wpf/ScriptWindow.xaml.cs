@@ -69,7 +69,7 @@ public partial class ScriptWindow : Window
         _cur = ScriptStore.Create("新脚本", "scripts");
         ScriptStore.Save();
         RefreshList();
-        // 选中新项
+        
         for (int i = 0; i < ScriptList.Items.Count; i++)
             if ((ScriptList.Items[i] as ScriptRow)?.Def == _cur) { ScriptList.SelectedIndex = i; break; }
         LoadDef(_cur);

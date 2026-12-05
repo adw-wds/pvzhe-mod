@@ -1,5 +1,5 @@
-// 功能表（纯数据）：页面 + 每项的名称/描述/控件类型
-// 字段名必须与 MOD 端 ModSettings 完全一致
+
+
 #pragma once
 #include <string>
 #include <vector>
@@ -8,12 +8,12 @@ enum Ctl {
     CTL_SWITCH,
     CTL_SLIDER,
     CTL_CHOICE,
-    CTL_ACTION,   // /cmd?name=<字段名>
-    CTL_CMDPATH,  // 固定 /cmd 路径
-    CTL_NUM,      // 弹窗输入数字
-    CTL_TEXT,     // 弹窗输入文本
-    CTL_LOCAL,    // 本地动作
-    CTL_SHEET,    // 二级面板
+    CTL_ACTION,   
+    CTL_CMDPATH,  
+    CTL_NUM,      
+    CTL_TEXT,     
+    CTL_LOCAL,    
+    CTL_SHEET,    
 };
 
 enum LocalAct {
@@ -57,20 +57,20 @@ struct Item {
     const char* zh = "";
     const char* desc = "";
     Ctl ctl = CTL_ACTION;
-    // slider
+    
     float fmin = 0, fmax = 1, fstep = 1;
     const char* suffix = "";
-    // choice
+    
     const Opt* opts = nullptr;
     int nopts = 0;
-    // cmd path / 文本默认值
+    
     const char* path = "";
     const char* tdef = "";
-    // number prompt
+    
     int ndef = 0, nmin = 0, nmax = 0;
     const char* nhint = "";
     int apply = NA_ADD_SUN;
-    // local / sheet
+    
     int act = 0;
 };
 
@@ -80,7 +80,7 @@ struct Page {
     std::vector<Item> items;
 };
 
-// ---------------- 构造辅助 ----------------
+
 inline Item SW(const char* n, const char* z, const char* d) {
     Item i; i.name = n; i.zh = z; i.desc = d; i.ctl = CTL_SWITCH; return i;
 }
@@ -114,7 +114,7 @@ inline Item SHT(const char* n, const char* z, const char* d, SheetKind k) {
 inline std::vector<Page> BuildPages() {
     std::vector<Page> pages;
 
-    // ---- 首页
+    
     Page home{"home", "首页", "连接状态与快捷操作", PK_ROWS, {}};
     home.items = {
         SW("PerfBoost", "性能优化", "降低游戏资源占用"),
@@ -125,7 +125,7 @@ inline std::vector<Page> BuildPages() {
     };
     pages.push_back(home);
 
-    // ---- 经济
+    
     Page money{"money", "经济", "阳光、金币与掉落", PK_ROWS, {}};
     money.items = {
         SW("InfiniteSun", "无限阳光", "阳光数量不再减少"),
@@ -142,7 +142,7 @@ inline std::vector<Page> BuildPages() {
     };
     pages.push_back(money);
 
-    // ---- 战斗
+    
     Page battle{"battle", "战斗", "攻防数值与自动开火", PK_ROWS, {}};
     battle.items = {
         SW("PlantInvincible", "植物无敌", "植物不再受到伤害"),
@@ -170,7 +170,7 @@ inline std::vector<Page> BuildPages() {
     };
     pages.push_back(battle);
 
-    // ---- 种植
+    
     Page plant{"plant", "种植", "种卡规则与放置方式", PK_ROWS, {}};
     plant.items = {
         SW("NoCooldown", "卡片无冷却", "种子卡不再冷却"),
@@ -188,7 +188,7 @@ inline std::vector<Page> BuildPages() {
     };
     pages.push_back(plant);
 
-    // ---- 僵尸
+    
     Page zombie{"zombie", "僵尸", "刷怪行为与特殊僵尸", PK_ROWS, {}};
     zombie.items = {
         SW("NoZombieSpawn", "禁止出僵尸", "关卡不再刷怪"),
@@ -206,7 +206,7 @@ inline std::vector<Page> BuildPages() {
     };
     pages.push_back(zombie);
 
-    // ---- 花园
+    
     Page garden{"garden", "花园", "禅境花园与智慧树", PK_ROWS, {}};
     garden.items = {
         CMD("GardenUnlockAll", "解锁全部花园", "蘑菇园 / 水族馆 / 手推车 / 智慧树等", "/cmd?name=GardenUnlockAll"),
@@ -219,7 +219,7 @@ inline std::vector<Page> BuildPages() {
     };
     pages.push_back(garden);
 
-    // ---- 透视
+    
     Page esp{"esp", "透视", "显示增强与图鉴解锁", PK_ROWS, {}};
     esp.items = {
         SW("ESPEnabled", "透视总开关", "关闭后所有透视失效"),
@@ -234,7 +234,7 @@ inline std::vector<Page> BuildPages() {
     };
     pages.push_back(esp);
 
-    // ---- 特效
+    
     static const Opt fxStyle[] = {{"彩虹", 0}, {"红金", 1}, {"蓝紫", 2}, {"霓虹", 3}};
     static const Opt fxTextColor[] = {{"律动", 0}, {"纯白", 1}, {"纯黑", 2}};
     Page fx{"fx", "特效", "画面表现与弹幕", PK_ROWS, {}};
@@ -254,7 +254,7 @@ inline std::vector<Page> BuildPages() {
     };
     pages.push_back(fx);
 
-    // ---- 关卡
+    
     Page level{"level", "关卡", "关卡规则与通关", PK_ROWS, {}};
     level.items = {
         SW("ForceRain", "强制种子雨", "当前关卡改为种子雨"),
@@ -280,7 +280,7 @@ inline std::vector<Page> BuildPages() {
     };
     pages.push_back(level);
 
-    // ---- 系统
+    
     Page system{"system", "系统", "性能与游戏内控制台", PK_ROWS, {}};
     system.items = {
         SW("PerfBoost", "性能优化", "降低资源占用"),
@@ -298,7 +298,7 @@ inline std::vector<Page> BuildPages() {
     };
     pages.push_back(system);
 
-    // ---- 篡改
+    
     Page trick{"trick", "篡改", "改写随机内容来源", PK_ROWS, {}};
     trick.items = {
         SW("TrickEnabled", "篡改总开关", "关闭后下列篡改全部失效"),
@@ -310,7 +310,7 @@ inline std::vector<Page> BuildPages() {
     };
     pages.push_back(trick);
 
-    // ---- 存档
+    
     Page save{"save", "存档", "备份、恢复与存档目录", PK_ROWS, {}};
     save.items = {
         LOC("SaveBackup", "备份存档", "复制当前存档到备份目录（带时间戳）", LA_BACKUP),
@@ -320,14 +320,14 @@ inline std::vector<Page> BuildPages() {
     };
     pages.push_back(save);
 
-    // ---- 刷物（专用页）
+    
     pages.push_back(Page{"spawn", "刷物", "按植物/僵尸逐个刷出", PK_SPAWN, {}});
-    // ---- 日志（专用页）
+    
     pages.push_back(Page{"log", "日志", "与游戏之间的请求记录", PK_LOG, {}});
-    // ---- 布阵器（专用页）
+    
     pages.push_back(Page{"board", "布阵器", "保存 / 加载 / 导出 当前阵型", PK_BOARD, {}});
 
-    // ---- 实体属性
+    
     Page entity{"entity", "实体属性", "按类型修改属性", PK_ROWS, {}};
     entity.items = {
         SHT("EntityProps", "实体属性表", "按类型改血量 / 速度 / 伤害", SK_ENTITY),
@@ -336,7 +336,7 @@ inline std::vector<Page> BuildPages() {
     };
     pages.push_back(entity);
 
-    // ---- 自定义
+    
     Page custom{"custom", "自定义", "自定义植物设计器", PK_ROWS, {}};
     custom.items = {
         SHT("CustomPlant", "自定义植物", "选一个生成到当前对局", SK_CUSTOM_PLANT),
@@ -345,7 +345,7 @@ inline std::vector<Page> BuildPages() {
     };
     pages.push_back(custom);
 
-    // ---- 脚本
+    
     Page scripts{"scripts", "脚本", "脚本引擎与脚本库", PK_ROWS, {}};
     scripts.items = {
         SHT("CmdRunner", "批量指令", "一行一条，按顺序执行", SK_CMD),
@@ -354,7 +354,7 @@ inline std::vector<Page> BuildPages() {
     };
     pages.push_back(scripts);
 
-    // ---- MOD 管理
+    
     Page mods{"mods", "MOD 管理", "导入与管理 MOD 包", PK_ROWS, {}};
     mods.items = {
         SHT("ModImport", "导入 MOD 包", "把 zip 解到游戏 mod 目录", SK_MODS),
@@ -363,7 +363,7 @@ inline std::vector<Page> BuildPages() {
     };
     pages.push_back(mods);
 
-    // ---- 联机
+    
     Page netp{"net", "联机", "开房 / 加入 / 大厅列表", PK_ROWS, {}};
     netp.items = {
         SHT("Multiplayer", "联机房间", "开房 / 加入 / 大厅列表", SK_NET),
@@ -372,7 +372,7 @@ inline std::vector<Page> BuildPages() {
     };
     pages.push_back(netp);
 
-    // ---- 老虎机（盲盒）----
+    
     static const Opt slotModeOpts[] = {{"不接管", 0}, {"全阳光", 1}, {"自定义", 2}};
     Page slot{"slot", "老虎机", "盲盒出货：全阳光 / 自定义权重池 / 秒出", PK_ROWS, {}};
     slot.items = {
@@ -387,7 +387,7 @@ inline std::vector<Page> BuildPages() {
     };
     pages.push_back(slot);
 
-    // ---- TAS（仅电脑端）----
+    
     Page tas{"tas", "TAS", "逐帧调试 / 变速 / 录制回放（仅电脑端）", PK_ROWS, {}};
     tas.items = {
         ACT("TasToggle", "暂停 / 继续", "F8；暂停后整个游戏静止"),
@@ -401,7 +401,7 @@ inline std::vector<Page> BuildPages() {
     };
     pages.push_back(tas);
 
-    // ---- 用户中心
+    
     Page user{"user", "用户中心", "版本信息与链接", PK_ROWS, {}};
     user.items = {
         LOC("OpenBili", "B 站主页", "作者空间", LA_OPEN_BILI),

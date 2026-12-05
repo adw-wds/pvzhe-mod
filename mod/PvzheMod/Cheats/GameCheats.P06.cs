@@ -6,39 +6,39 @@ namespace PvzheMod
 {
     public static partial class GameCheats
     {
-        // ===== 自制关卡（咖啡豆赌博 / 导入关卡）状态 =====
-        static bool _customLevelInit;       // 卡槽是否已改造
-        static int _customWave;             // 当前波次索引
-        static int _customWaveTimer;        // 波次帧计数
-        static int _customExitTimer;        // 不在对局帧计数（用于退出模式）
-        static bool _customNoSpawnSaved;    // 进入时 NoZombieSpawn 原值
-        static bool _customNoSpawnTouched;  // 是否已临时开启禁止出怪
-        static bool _coffeeGamble;          // 咖啡豆赌博模式（种咖啡豆随机生成；导入关卡为 false）
+        
+        static bool _customLevelInit;       
+        static int _customWave;             
+        static int _customWaveTimer;        
+        static int _customExitTimer;        
+        static bool _customNoSpawnSaved;    
+        static bool _customNoSpawnTouched;  
+        static bool _coffeeGamble;          
         class CustomWaveDef { public int delay; public string zombie; public int num; }
-        static System.Collections.Generic.List<CustomWaveDef> _customWaves;   // 当前波次列表（导入或默认）
+        static System.Collections.Generic.List<CustomWaveDef> _customWaves;   
         static string _importedMap;
         static string _importedCardMode;
-        static string _importedTemplate;      // 官方关卡模板（res:// 路径，可选）：克隆官方配置为基础
-        static System.Collections.Generic.List<(string name, string val)> _importedFeatures;  // 机制 FEATURE=name:params
+        static string _importedTemplate;      
+        static System.Collections.Generic.List<(string name, string val)> _importedFeatures;  
         static System.Collections.Generic.List<string> _importedCards;
         static System.Collections.Generic.List<CustomWaveDef> _importedWaves;
-        static System.Collections.Generic.List<(string id, string prop, string val)> _importedOverrides;   // 属性覆盖 id:prop=val
-        static System.Collections.Generic.List<(int x, int y, string id)> _importedPrePlant;              // 初始植物 x,y:id
-        static System.Collections.Generic.List<(int x, int y, string id)> _importedPreZombie;             // 初始僵尸 x,y:id
-        static bool _customPreDone;            // 初始布局是否已生成
-        static int _overrideApplyTimer;        // 属性覆盖应用降频
-        static int _globalOverrideTimer;       // 全局覆盖应用降频
-        static bool _consoleReady;             // 整树 ProcessMode=Always 已确保（切场景重新挂载后重置）
-        static int _consoleTimer;              // 控制台挂载降频
-        static Node _consoleRoot;              // 最近一帧根节点（控制台查找/呼出用）
-        static double _consoleKeyLastMs = -1000; // 控制台按键防重（300ms 内只触发一次）
-        static bool _capPrev;                  // Caps Lock 轮询边沿
-        static bool _panelKeyPrev;             // 自定义项目面板 F9 轮询边沿
-        static System.Collections.Generic.List<(string id, string prop, string val)> _globalOverrides; // 全局植物属性覆盖（所有关卡生效）
+        static System.Collections.Generic.List<(string id, string prop, string val)> _importedOverrides;   
+        static System.Collections.Generic.List<(int x, int y, string id)> _importedPrePlant;              
+        static System.Collections.Generic.List<(int x, int y, string id)> _importedPreZombie;             
+        static bool _customPreDone;            
+        static int _overrideApplyTimer;        
+        static int _globalOverrideTimer;       
+        static bool _consoleReady;             
+        static int _consoleTimer;              
+        static Node _consoleRoot;              
+        static double _consoleKeyLastMs = -1000; 
+        static bool _capPrev;                  
+        static bool _panelKeyPrev;             
+        static System.Collections.Generic.List<(string id, string prop, string val)> _globalOverrides; 
         static bool _globalOverridesLoaded;
         static string _globalOverridesPath;
 
-        /// <summary>点「自制关卡（阳光豆赌博）」进入：进对局 + 开启自制关卡模式。</summary>
+        
         public static void LaunchCustomLevel()
         {
             try
@@ -54,14 +54,14 @@ namespace PvzheMod
                 _customWaves = DefaultWaves();
                 object cfg = CustomLevelSource.GetTestLevelConfig();
                 if (cfg == null) { Bootstrap.Log("自制关卡: 配置加载失败 " + CustomLevelSource.TestLevelPath); return; }
-                // 改造配置：前院地图 + 预设固定卡槽（咖啡豆，禁自选）
+                
                 ApplyCustomLevelConfig(cfg);
                 EnterLevelWithConfig(cfg);
             }
             catch (System.Exception ex) { Bootstrap.Log("自制关卡异常: " + ex.Message); }
         }
 
-        /// <summary>改造自制关卡配置：map=Frontlawn(前院) + _packetBankMethod=PRESET(固定预设，禁自选) + packetBankList=咖啡豆x6。失败只日志不阻断。</summary>
+        
         static void ApplyCustomLevelConfig(object cfg)
         {
             try
@@ -90,7 +90,7 @@ namespace PvzheMod
             catch (System.Exception ex) { Bootstrap.Log("自制关卡配置改造异常: " + ex.Message); }
         }
 
-        /// <summary>获取咖啡豆卡配置（GetPacketIds 里匹配 Coffeebean/CoffeeBean，fallback 匹配 Coffee 排除 leaf/Blover/Sheild）。</summary>
+        
         static object GetCoffeeBeanConfig()
         {
             try
@@ -121,7 +121,7 @@ namespace PvzheMod
             catch (System.Exception ex) { Bootstrap.Log("自制关卡咖啡豆异常: " + ex.Message); return null; }
         }
 
-        /// <summary>默认 3 波普通僵尸（3/5/8，每 25 秒）。</summary>
+        
         static System.Collections.Generic.List<CustomWaveDef> DefaultWaves()
         {
             var l = new System.Collections.Generic.List<CustomWaveDef>();
@@ -131,7 +131,7 @@ namespace PvzheMod
             return l;
         }
 
-        /// <summary>解析 .pvzlevel 关卡文件（自定义紧凑格式）为内存数据。失败返回 false。</summary>
+        
         static bool ParsePvzLevelFile(string path)
         {
             try
@@ -177,7 +177,7 @@ namespace PvzheMod
                             }
                             break;
                         case "WAVE":
-                            // 格式：delay:zombie×num（或 delay:zombie，默认 num=1）
+                            
                             var d = new CustomWaveDef { delay = 25, zombie = "ZombieNormal", num = 1 };
                             string rest = val;
                             int colon = val.IndexOf(':');
@@ -206,7 +206,7 @@ namespace PvzheMod
                             _importedWaves.Add(d);
                             break;
                         case "OVERRIDE":
-                            // 格式：id:prop=val,prop=val （cost/cooldown/hp/fireInterval/damage/range/sunProduce/speed）
+                            
                             {
                                 int co = val.IndexOf(':');
                                 if (co > 0)
@@ -223,7 +223,7 @@ namespace PvzheMod
                             break;
                         case "PREPLANT":
                         case "PREZOMBIE":
-                            // 格式：x,y:id
+                            
                             {
                                 int cc = val.IndexOf(':');
                                 if (cc > 0)
@@ -246,14 +246,14 @@ namespace PvzheMod
             catch (System.Exception ex) { Bootstrap.Log("导入关卡解析异常: " + ex.Message); return false; }
         }
 
-        /// <summary>导入 .pvzlevel 关卡文件：解析 → 应用地图/卡槽/波次 → 进对局。供 ModUI「导入关卡」调用。</summary>
+        
         public static void ImportLevelFile(string path)
         {
             try
             {
                 if (string.IsNullOrEmpty(path)) return;
-                // 记住这份关卡定义段 —— 之后在此关内保存阵型时原样保留，
-                // 这样存出来的文件既能"关卡内恢复战场"，也能"关卡外自动进同一关"。
+                
+                
                 try { _lastBoardLevelText = BoardDefinitionSection(BoardReadText(path)); } catch { }
                 if (!ParsePvzLevelFile(path)) return;
                 ModSettings.CustomLevelActive = true;
@@ -265,7 +265,7 @@ namespace PvzheMod
                 _customNoSpawnTouched = false;
                 _coffeeGamble = false;
                 _customWaves = (_importedWaves != null && _importedWaves.Count > 0) ? _importedWaves : DefaultWaves();
-                // 基础配置：优先官方关卡模板（克隆官方全部机制），否则内置测试关卡
+                
                 object cfg;
                 if (!string.IsNullOrEmpty(_importedTemplate))
                 {
@@ -278,13 +278,13 @@ namespace PvzheMod
                     cfg = CustomLevelSource.GetTestLevelConfig();
                     if (cfg == null) { Bootstrap.Log("导入关卡: 基础配置加载失败"); return; }
                 }
-                // 地图
+                
                 if (!string.IsNullOrEmpty(_importedMap))
                 {
                     var mapF = FindFieldInfo(cfg, "map");
                     if (mapF != null && mapF.FieldType == typeof(string)) mapF.SetValue(cfg, _importedMap);
                 }
-                // 卡槽模式（preset/choose）
+                
                 var bm = FindFieldInfo(cfg, "_packetBankMethod");
                 if (bm != null && bm.FieldType.IsEnum)
                 {
@@ -292,7 +292,7 @@ namespace PvzheMod
                     string enumName = mode.StartsWith("choose") ? "CHOOSE" : "PRESET";
                     try { bm.SetValue(cfg, Enum.Parse(bm.FieldType, enumName, true)); } catch { }
                 }
-                // 卡槽列表
+                
                 if (_importedCards != null && _importedCards.Count > 0)
                 {
                     var pbl = FindFieldInfo(cfg, "packetBankList");
@@ -308,7 +308,7 @@ namespace PvzheMod
                         pbl.SetValue(cfg, arr);
                     }
                 }
-                // 应用关卡机制（FEATURE=name），进对局开对应 MOD 功能
+                
                 if (_importedFeatures != null && _importedFeatures.Count > 0)
                 {
                     foreach (var (fname, _) in _importedFeatures)
@@ -334,7 +334,7 @@ namespace PvzheMod
             catch (System.Exception ex) { Bootstrap.Log("导入关卡异常: " + ex.Message); }
         }
 
-        /// <summary>导出图鉴数据 pvz_data.json（关卡制作器加载用）：全图鉴 id+中文名+卡层属性 + 地图清单。返回文件路径。</summary>
+        
         public static string ExportPvzData()
         {
             try
@@ -349,33 +349,33 @@ namespace PvzheMod
             catch (System.Exception ex) { Bootstrap.Log("导出图鉴数据异常: " + ex.Message); return null; }
         }
 
-        /// <summary>游戏 exe 所在目录。</summary>
+        
         static string GetExeDir()
         {
             try { var exe = Godot.OS.GetExecutablePath(); int si = LastSlashIdx(exe); if (si > 0) return ReplaceChars(exe.Substring(0, si), '/', '\\'); } catch { }
             return Godot.ProjectSettings.GlobalizePath("user://");
         }
 
-        /// <summary>构建图鉴数据 JSON（真中文名+属性+地图清单）。</summary>
+        
         static string BuildPvzDataJson()
         {
             var sb = new System.Text.StringBuilder();
             sb.AppendLine("{");
-            // 植物
+            
             sb.AppendLine("  \"plants\": [");
             var pRows = new System.Collections.Generic.List<string>();
             var plants = GetPacketIds(true);
             foreach (var id in plants) { if (string.IsNullOrEmpty(id)) continue; pRows.Add("    " + DumpCardJson(id, true)); }
             sb.AppendLine(string.Join(",\n", pRows));
             sb.AppendLine("  ],");
-            // 僵尸
+            
             sb.AppendLine("  \"zombies\": [");
             var zRows = new System.Collections.Generic.List<string>();
             var zombies = GetPacketIds(false);
             foreach (var id in zombies) { if (string.IsNullOrEmpty(id)) continue; zRows.Add("    " + DumpCardJson(id, false)); }
             sb.AppendLine(string.Join(",\n", zRows));
             sb.AppendLine("  ],");
-            // 地图（内置常用 + 格子数）
+            
             sb.AppendLine("  \"maps\": [");
             var mRows = new System.Collections.Generic.List<string>();
             var maps = new (string id, string name, int cols, int rows)[]
@@ -398,7 +398,7 @@ namespace PvzheMod
             return sb.ToString();
         }
 
-        /// <summary>导出关卡制作器资源包（levelmaker/）：图鉴数据（真中文）+地图背景+卡牌图标。返回目录。</summary>
+        
         public static string ExportLevelMakerAssets()
         {
             try
@@ -407,9 +407,9 @@ namespace PvzheMod
                 string mapsDir = lmDir + "\\maps";
                 Godot.DirAccess.MakeDirAbsolute(lmDir);
                 Godot.DirAccess.MakeDirAbsolute(mapsDir);
-                // 图鉴数据（真中文名）
+                
                 WriteTextGodot(lmDir + "\\pvz_data.json", BuildPvzDataJson());
-                // 地图背景（游戏资源渲染保存 PNG）
+                
                 var maps = new (string id, string res)[]
                 {
                     ("Frontlawn", "res://Asset/Texture/TowerDefense/Background/TowerDefenseMap/Frontlawn/Frontlawn.jpg"),
@@ -437,7 +437,7 @@ namespace PvzheMod
                     }
                     catch { }
                 }
-                // 卡牌图标（游戏内渲染分帧导出）
+                
                 StartIconExport();
                 Bootstrap.Log("导出制作器资源包: " + lmDir + " 地图" + okMaps + "张");
                 return lmDir;
@@ -451,7 +451,7 @@ namespace PvzheMod
             return dir + (dir.EndsWith("\\") || dir.EndsWith("/") ? "" : "\\") + "levelmaker";
         }
 
-        /// <summary>递归收集官方关卡配置 .tres 到清单行。</summary>
+        
         static void CollectOfficialTres(string dir, string chapter, System.Collections.Generic.List<string> rows)
         {
             var da = Godot.DirAccess.Open(dir);
@@ -471,7 +471,7 @@ namespace PvzheMod
                 CollectOfficialTres(dir + "/" + dirs[i], chapter, rows);
         }
 
-        /// <summary>导出官方关卡清单 official_levels.json（制作器「官方模板」下拉用）。返回路径。</summary>
+        
         public static string ExportOfficialLevelList()
         {
             try

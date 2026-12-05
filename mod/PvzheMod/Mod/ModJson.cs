@@ -7,7 +7,7 @@ namespace PvzheMod.Mod;
 
 public enum ModJsonKind { Null, Bool, Number, String, Array, Object }
 
-/// <summary>极简 JSON：只支持 JSON 标准子集，够解析 mod.json / config.json。零 Godot / BCL-JSON 依赖。</summary>
+
 public sealed class ModJsonValue
 {
     public ModJsonKind Kind { get; }
@@ -99,7 +99,7 @@ public sealed class ModJsonValue
 
     private static ModJsonValue ParseObject(string s, ref int i)
     {
-        i++; // {
+        i++; 
         var members = new List<KeyValuePair<string, ModJsonValue>>();
         SkipWs(s, ref i);
         if (i < s.Length && s[i] == '}') { i++; return Obj(members); }
@@ -123,7 +123,7 @@ public sealed class ModJsonValue
 
     private static ModJsonValue ParseArray(string s, ref int i)
     {
-        i++; // [
+        i++; 
         var items = new List<ModJsonValue>();
         SkipWs(s, ref i);
         if (i < s.Length && s[i] == ']') { i++; return Arr(items); }

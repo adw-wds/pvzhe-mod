@@ -5,7 +5,7 @@ using System.Text;
 
 namespace PvzheMod
 {
-    /// <summary>老虎机（盲盒）出货策略：全阳光 / 自定义权重表 / 秒出。</summary>
+    
     public static class Slot
     {
         public const int ModeOff = 0;
@@ -25,7 +25,7 @@ namespace PvzheMod
         public static int Mode { get { return ModSettings.SlotMode; } }
         public static bool Instant { get { return ModSettings.SlotInstant; } }
 
-        /// <summary>解析 "id@权重,id@权重"（权重缺省=1）。失败项跳过。</summary>
+        
         public static void SetPool(string raw)
         {
             _poolRaw = raw ?? "";
@@ -68,7 +68,7 @@ namespace PvzheMod
             }
         }
 
-        /// <summary>按权重抽一个自定义物品 id；池为空返回 null。</summary>
+        
         public static string PickCustom()
         {
             if (_poolRaw == null) SetPool(ModSettings.SlotPool);
@@ -85,7 +85,7 @@ namespace PvzheMod
             return _pool[_pool.Count - 1].Id;
         }
 
-        /// <summary>池里该 id 的权重（找不到返回 1）。</summary>
+        
         public static int WeightOf(string id)
         {
             if (_poolRaw == null) SetPool(ModSettings.SlotPool);
@@ -94,7 +94,7 @@ namespace PvzheMod
             return 1;
         }
 
-        /// <summary>本次出货的阳光数量：固定值优先，否则区间随机。</summary>
+        
         public static int RollSun()
         {
             int lo = ModSettings.SlotSunMin;
@@ -104,7 +104,7 @@ namespace PvzheMod
             return _rng.Next(lo, hi + 1);
         }
 
-        /// <summary>统一出口：返回 null = 不接管（走游戏原逻辑）。</summary>
+        
         public static bool TryOverride(out string itemId, out int count)
         {
             itemId = null; count = 1;
@@ -129,7 +129,7 @@ namespace PvzheMod
         static object _feat;
         static int _lastSpin = -1;
 
-        /// <summary>每帧接入点：传 TowerDefenseBattleFeatureSlotMachine 实例。</summary>
+        
         public static void OnFeature(object feat)
         {
             if (feat == null) return;
@@ -138,13 +138,13 @@ namespace PvzheMod
             {
                 var t = feat.GetType();
                 const System.Reflection.BindingFlags F = System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
-                // ---- 秒出：把剩余旋转时间按住 0 ----
+                
                 if (ModSettings.SlotInstant)
                 {
                     var fRem = t.GetField("_pendingSpinRemaining", F);
                     if (fRem != null) { try { fRem.SetValue(feat, 0.0); } catch { } }
                 }
-                // ---- 全阳光：每开一次箱，直接发阳光 ----
+                
                 if (ModSettings.SlotMode == ModeAllSun)
                 {
                     var fSpin = t.GetField("spinNum", F);
@@ -152,7 +152,7 @@ namespace PvzheMod
                     {
                         int n = 0;
                         try { n = Convert.ToInt32(fSpin.GetValue(feat)); } catch { }
-                        if (_lastSpin < 0) _lastSpin = n;          // 首次只记基准，不补发
+                        if (_lastSpin < 0) _lastSpin = n;          
                         else if (n > _lastSpin)
                         {
                             int times = n - _lastSpin;

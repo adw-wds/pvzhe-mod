@@ -6,18 +6,18 @@ namespace PvzheMod
 {
     public static partial class GameCheats
     {
-        // ===== 联机（M2）：对局状态读写（供 NetBattle 使用）=====
+        
         static bool _netErrLogged;
 
-        /// <summary>联机子系统首次异常记录：只记一次，且绝不让异常中断 OnFrame。</summary>
+        
         static int _netErrCount;
 
-        /// <summary>
-        /// ★ 联机异常日志。
-        /// 原来“只记第一次”（if (_netErrLogged) return;），结果一次 NRE 之后整个联机永久静默：
-        /// 后续几百次异常一条都不留，日志里只剩“密钥未就绪”刷屏，完全无从排查。
-        /// 改成记前 30 次 + 每次带完整堆栈（含行号）+ 内部异常。
-        /// </summary>
+        
+        
+        
+        
+        
+        
         static void LogNetOnce(string tag, Exception ex)
         {
             _netErrCount++;
@@ -32,22 +32,22 @@ namespace PvzheMod
             catch { }
         }
 
-        /// <summary>联机镜像：节点类型名（供幽灵实体标签显示）。</summary>
+        
         public static string NetGetNodeKind(Node2D n)
         {
             try { return n != null ? n.GetType().Name : ""; } catch { return ""; }
         }
 
-        /// <summary>对战模块（NetPvp）用的反射读取桥：FindPropOrFieldVal 是私有的，
-        /// 跨类访问要开个口子，避免把整个对战逻辑塞进本文件（已经 8000+ 行）。</summary>
+        
+        
         public static object PvpReadField(object obj, string name)
         {
             return FindPropOrFieldVal(obj, name);
         }
 
-        /// <summary>取一张卡的官方阳光价格（-1 = 读不到）。
-        /// 与 DumpCardJson 同一套取值顺序：卡层 overrideCost → 兜底角色层 characterConfig.cost。
-        /// 僵尸卡在原版里不是"买"来的，价格可能是 0 或缺失，所以调用方要能接受 -1/0。</summary>
+        
+        
+        
         public static int PacketCost(string id)
         {
             try
@@ -71,9 +71,9 @@ namespace PvzheMod
             catch { return -1; }
         }
 
-        /// <summary>僵尸卡商店数据（对战模式用）：[{id,name,cost}]。
-        /// 已经过对战禁卡表过滤（灰烬僵尸不出现）。cost = 官方价格，读不到时回退为 0
-        /// —— 0 表示"游戏数据里没给价"，UI 仍会列出，由玩家/房主按需调整。</summary>
+        
+        
+        
         public static string ZombieShopJson()
         {
             var sb = new System.Text.StringBuilder("[");
@@ -100,14 +100,14 @@ namespace PvzheMod
             return sb.ToString();
         }
 
-        /// <summary>中文名与价格速查（日志/诊断用单行）。</summary>
+        
         public static string PacketBrief(string id)
         {
             return (GetPacketDisplayNameZh(id) ?? id) + "(" + PacketCost(id) + ")";
         }
 
-        /// <summary>对战卡槽面板用：僵尸卡 id 列表（已过滤对战禁卡表）。
-        /// 不走 JSON —— AOT 环境下解析 JSON 反而麻烦，UI 直接用数组更简单。</summary>
+        
+        
         public static System.Collections.Generic.List<string> PvpZombieCardIds()
         {
             var outIds = new System.Collections.Generic.List<string>();
@@ -126,13 +126,13 @@ namespace PvzheMod
             return outIds;
         }
 
-        /// <summary>缓存：僵尸卡 id 集合（阵营锁定用，只建一次）。</summary>
+        
         static System.Collections.Generic.HashSet<string> _pvpZombieIdSet;
 
-        /// <summary>这张卡是不是僵尸卡。对战模式「植物方只能选植物、僵尸方只能选僵尸」的判据。
-        ///
-        /// 为什么要硬拦而不是只在选卡界面隐藏：隐藏挡不住「已经带在卡槽里的卡」
-        /// 和中途换阵营的情况，真正公平的做法是让这张卡无论怎么来的都用不了。</summary>
+        
+        
+        
+        
         public static bool IsZombieCardId(string id)
         {
             if (string.IsNullOrEmpty(id)) return false;
@@ -142,7 +142,7 @@ namespace PvzheMod
                 if (set == null)
                 {
                     set = new System.Collections.Generic.HashSet<string>(StringComparer.Ordinal);
-                    var ids = GetPacketIds(false);   // false = 僵尸卡包
+                    var ids = GetPacketIds(false);   
                     for (int i = 0; i < ids.Count; i++)
                     {
                         string s = ids[i];
@@ -157,26 +157,26 @@ namespace PvzheMod
                 return false;
             }
             catch { }
-            // 兜底：卡包表读不到时按前缀判（本作僵尸卡 id 都是 Zombie 开头）
+            
             return id.StartsWith("Zombie", StringComparison.Ordinal);
         }
 
-        /// <summary>对战卡槽面板用：卡的官方价格（读不到返回 0）。</summary>
+        
         public static int PvpCardCost(string id)
         {
             int c = PacketCost(id);
             return c < 0 ? 0 : c;
         }
 
-        /// <summary>对战卡槽面板用：卡的中文名。</summary>
+        
         public static string PvpCardName(string id)
         {
             return GetPacketDisplayNameZh(id) ?? id;
         }
 
-        /// <summary>诊断：某张卡的配置里各候选 id 字段实际是什么。
-        /// 禁卡匹配依赖这个口径 —— 卡包 id（PlantDoomShroom）与 config.saveKey 未必一致，
-        /// 拿不准时用它确认，别靠猜。</summary>
+        
+        
+        
         public static string PvpCardIdInfo(string id)
         {
             try
@@ -196,7 +196,7 @@ namespace PvzheMod
             catch (System.Exception ex) { return "err:" + ex.Message; }
         }
 
-        /// <summary>对战模块用的字段写入桥（探测式：命中即写，未命中返回 false，不抛）。</summary>
+        
         public static bool PvpWriteField(object obj, string name, object value)
         {
             try
@@ -212,13 +212,13 @@ namespace PvzheMod
             return false;
         }
 
-        /// <summary>联机镜像：实体稳定 id（Godot 实例 id 低 32 位）。</summary>
+        
         public static uint NetGetNodeId(Node2D n)
         {
             try { return n != null ? (uint)(n.GetInstanceId() & 0xFFFFFFFFUL) : 0u; } catch { return 0u; }
         }
 
-        /// <summary>联机镜像：血量百分比（0-100；读不到时返回 100）。</summary>
+        
         public static int NetGetNodeHpPercent(Node2D n)
         {
             try

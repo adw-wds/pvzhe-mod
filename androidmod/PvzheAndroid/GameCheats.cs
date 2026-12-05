@@ -4,7 +4,7 @@ using Godot;
 
 namespace PvzheMod
 {
-    /// <summary>控制台快捷键输入监听：_Input 事件驱动（比每帧轮询可靠，不会漏按键；手机=音量-）。</summary>
+    
     public class ConsoleInputCatcher : Godot.Node
     {
         public override void _Input(Godot.InputEvent e)
@@ -22,14 +22,14 @@ namespace PvzheMod
         }
     }
 
-    /// <summary>
-    /// 游戏修改（作弊）功能：无限阳光、无限金币。
-    /// 通过反射调用游戏类型（不直接引用主程序集，避免 .NET 8/9 版本冲突）。
-    /// </summary>
+    
+    
+    
+    
     public static partial class GameCheats
     {
         private static Type _tdmType;
-        private static Type _rmType;   // ResourceManager（皮肤/卡包遍历用）
+        private static Type _rmType;   
         private static PropertyInfo _instanceProp;
         private static MethodInfo _getSun;
         private static MethodInfo _setSun;
@@ -38,23 +38,23 @@ namespace PvzheMod
         private static int _ncLogTimer;
         private static int _almanacTimer;
         private static int _purpleTimer;
-        private static int _unlockTimer;   // 清除锁定卡牌降频器
+        private static int _unlockTimer;   
         private static Type _attackCompType;
         private static bool _asLogged;
         private static bool _hpLogged;
         private static bool _charmLogged;
-        private static bool _charmImmuneLogged;   // 已清除某角色魅惑免疫位（unUseBuffFlags & 8）
+        private static bool _charmImmuneLogged;   
         private static int _combatLogTimer;
         private static int _combatTimer;
 
-        /// <summary>跳过当前波次等待。</summary>
+        
         public static void SkipWaveWait() { InvokeCommand("SkipWaveWait"); }
-        /// <summary>跳到最终波。</summary>
+        
         public static void SkipFinalWave() { InvokeCommand("SkipToFinalWave"); }
-        /// <summary>跳过波次（下一波）。</summary>
+        
         public static void SkipWave() { InvokeCommand("SkipToWave"); }
 
-        /// <summary>取单例：优先 Instance 静态属性，其次 Instance 静态字段。</summary>
+        
         static object GetSingleton(Type t)
         {
             try
@@ -68,14 +68,14 @@ namespace PvzheMod
             return null;
         }
 
-        /// <summary>自制关卡数据源（关卡数据抽象层）：当前返回游戏内置测试关卡配置，
-        /// 未来自制关卡格式/外部制作软件只改这一层（解析出自制格式并产出同样的配置对象）。</summary>
+        
+        
         public static class CustomLevelSource
         {
-            /// <summary>测试关卡配置资源路径（游戏内置）。</summary>
+            
             public const string TestLevelPath = "res://Asset/Config/Level/TowerDefense/Test/LevelTest.tres";
 
-            /// <summary>获取测试关卡配置（加载资源）。未来返回自制关卡配置对象。</summary>
+            
             public static object GetTestLevelConfig()
             {
                 try { return Godot.GD.Load(TestLevelPath); }
@@ -83,9 +83,9 @@ namespace PvzheMod
             }
         }
 
-        /// <summary>点「测试关卡」进入对局：加载测试关卡配置 → 复刻 CommandManager.EnterLoadedLevel 的进对局调用链
-        /// （TowerDefenseManager.currentLevelConfig = 配置；Global.enterLevelMode="LoadLevel"；SceneManager.ChangeScene("TowerDefense",true)）。
-        /// 纯反射，不引用游戏类型。</summary>
+        
+        
+        
         public static void LaunchTestLevel()
         {
             try
@@ -97,7 +97,7 @@ namespace PvzheMod
             catch (System.Exception ex) { Bootstrap.Log("测试关卡异常: " + ex.Message); }
         }
 
-        /// <summary>进入对局核心：设 TowerDefenseManager.currentLevelConfig + Global.enterLevelMode + SceneManager.ChangeScene("TowerDefense",true)。</summary>
+        
         static void EnterLevelWithConfig(object cfg, string mode = "LoadLevel")
         {
             try
@@ -131,8 +131,8 @@ namespace PvzheMod
             catch (System.Exception ex) { Bootstrap.Log("进入对局异常: " + ex.Message); }
         }
 
-        /// <summary>立即胜利（跳关）：0.27 原生方式直接驱动 Wave 最终状态（TowerDefenseBattleFeatureWave.Instance 静态字段，官方 _CmdInstantWin 同款）
-        /// + 通用胜利事件 EmitGameVictory + 杀光僵尸 + CommandManager.InstantWin 兜底。确保 0.27 关卡真正出胜利结算。</summary>
+        
+        
         public static void InstantWinAll()
         {
             bool waveOk = TryInstantWinWave();
@@ -149,15 +149,15 @@ namespace PvzheMod
                 else Bootstrap.Log("跳关: 找不到 EmitGameVictory");
             }
             catch (System.Exception ex) { Bootstrap.Log("跳关异常: " + ex.Message); }
-            // 兜底：官方 CommandManager.InstantWin（KillAllZombies + waveFinal + EmitFinal + awaitSpawn=false）
+            
             InvokeCommand("InstantWin");
-            // 杀光全部敌对（僵尸）替代出钱带奖励
+            
             try { if (_lastRoot != null) KillAllZombies(_lastRoot); } catch { }
             Bootstrap.Log("跳关完成: wave=" + waveOk + " emit=" + emitOk);
         }
 
-        /// <summary>0.27 原生即时胜利：取 TowerDefenseBattleFeatureWave.Instance（静态字段，官方 _CmdInstantWin 同款），
-        /// 设 waveStart=true / waveFinal=true / awaitSpawn=false 并调 EmitFinal()。返回是否成功执行。</summary>
+        
+        
         static bool TryInstantWinWave()
         {
             try
@@ -178,20 +178,20 @@ namespace PvzheMod
             catch (System.Exception ex) { Bootstrap.Log("跳关 Wave 异常: " + ex.Message); return false; }
         }
 
-        /// <summary>通关钻石奖杯：胜利后在局内生成钻石（胜利奖励变钻石奖杯，替代纯金币）。不在局内则跳过。</summary>
+        
         public static void AwardDiamondOnWin(int num = 10)
         {
             try
             {
                 var tdm = GetTdmInstance();
-                if (tdm == null) return;   // 不在局内
+                if (tdm == null) return;   
                 CreateCurrency("Diamond", num);
                 Bootstrap.Log("通关钻石奖杯: 生成钻石 x" + num);
             }
             catch (System.Exception ex) { Bootstrap.Log("钻石奖杯异常: " + ex.Message); }
         }
 
-        /// <summary>一键通关全部：解锁全部功能 + 触发全局胜利 + 遍历所有关卡设置 Finish=1（真正通关）。</summary>
+        
         public static void CompleteAllLevels()
         {
             UnlockAllFeatures();
@@ -211,7 +211,7 @@ namespace PvzheMod
                 }
             }
             catch { }
-            // 真正通关所有关卡：遍历 GetLevelDictionary()，对每关设置 ["Key"]["Finish"] = 1
+            
             try
             {
                 var gsmType = FindType("GameSaveManager");
@@ -247,26 +247,26 @@ namespace PvzheMod
                             val["Key"] = keyDict;
                         }
                         keyDict["Finish"] = 1;
-                        // 钻石奖牌条件（DragMenuSelectItemChapter.Init）：done(Finish>0) + mower(Mower) + finish(Difficult/Ultimate)
-                        // 都满足 → 章节右下角显示 DIMOND_MEDAL 钻石奖牌；只设 Finish → 银色奖牌
+                        
+                        
                         val["Mower"] = true;
                         val["Difficult"] = true;
                         try { setVal.Invoke(inst, new object[] { key, val }); done++; } catch { }
                     }
-                    // 保存
+                    
                     var save = gsmType.GetMethod("SaveGameConfig", Type.EmptyTypes);
                     if (save != null) { try { save.Invoke(inst, null); } catch { } }
                 }
                 Bootstrap.Log("一键通关全部: 已通关 " + done + " 个关卡（含钻石奖牌条件 Mower+Difficult）");
             }
             catch (System.Exception ex) { Bootstrap.Log("一键通关异常: " + ex.Message); }
-            // 0.27 新增关卡不在存档字典里（未游玩/未解锁不注册）→ 额外遍历官方关卡注册表 LevelResource.json
-            // 的 SaveKey 全部设 Finish=1+Mower+Difficult，覆盖 0.27 全部新关卡（Chapter9 等）。
+            
+            
             CompleteOfficialLevels();
         }
 
-        /// <summary>遍历官方关卡注册表 Asset/Config/Level/LevelResource.json（0.27 全部关卡含新增）设 Finish=1+Mower+Difficult。
-        /// 存档字典 GetLevelDictionary 只含已注册关卡，新关卡不在其中 → 必须从注册表补齐。</summary>
+        
+        
         static int CompleteOfficialLevels()
         {
             int done = 0;
@@ -293,14 +293,14 @@ namespace PvzheMod
             return done;
         }
 
-        /// <summary>递归收集官方关卡注册表 JSON 中所有 SaveKey（Variant/Dictionary/Array 混合结构）。
-        /// 注意：Godot.Json.Data 及字典取值都是 Variant，必须先按 VariantType 解包再递归，否则收集不到。</summary>
+        
+        
         static void CollectSaveKeys(object data, System.Collections.Generic.List<string> keys)
         {
             try
             {
                 if (data == null) return;
-                // Variant 解包（Json.Data 顶层 + 嵌套取值都是 Variant）
+                
                 if (data is Godot.Variant vv)
                 {
                     if (vv.VariantType == Variant.Type.Dictionary) { CollectSaveKeys(vv.AsGodotDictionary(), keys); return; }
@@ -332,8 +332,8 @@ namespace PvzheMod
             catch { }
         }
 
-        /// <summary>一键通关每日挑战：遍历 LevelDictionary，所有以 DailyLevel 开头的关卡设 Key.Finish=1 并保存。
-        /// 每日挑战与在线关卡同结构存储（LevelDictionary["DailyLevel-日期-序号"]["Key"]["Finish"]）。</summary>
+        
+        
         public static int CompleteAllDailyLevels()
         {
             int done = 0;
@@ -382,7 +382,7 @@ namespace PvzheMod
             return done;
         }
 
-        /// <summary>刷怪显示名：从 GetPacketConfig(id).name 读取中文显示名（图鉴上的名字），失败回退 id。</summary>
+        
         public static string GetPacketDisplayName(string id)
         {
             try
@@ -418,9 +418,9 @@ namespace PvzheMod
             catch (System.Exception ex) { Bootstrap.Log("命令异常 " + methodName + ": " + ex.Message); }
         }
 
-        /// <summary>解锁已注册全局功能（紫卡/模式等限制）。只解锁 FeatureInit.json 里真实注册的 feature——
-        /// 未注册的调 Unlock 会在游戏内部 GD.PushError 刷屏（每 5 秒 20+ 条×17 行栈）导致游戏/UI 卡死。
-        /// 用 IsRegistered 预检（它是安全检查，不 PushError）。</summary>
+        
+        
+        
         static bool _unlockFeatLogged;
         public static void UnlockAllFeatures()
         {
@@ -446,14 +446,14 @@ namespace PvzheMod
                 {
                     try
                     {
-                        // 只解锁已注册的（未注册的 Unlock 会内部 PushError 刷屏）
+                        
                         if (!(bool)isReg.Invoke(inst, new object[] { feats[i] })) continue;
                         unlock.Invoke(inst, new object[] { feats[i], false });
                         unlocked++;
                     }
                     catch { }
                 }
-                // 游戏内置开关：debugPacketOpenAll=true 打开所有卡包（紫卡可选）
+                
                 try
                 {
                     var cm = FindType("CommandManager");
@@ -479,7 +479,7 @@ namespace PvzheMod
         {
             try
             {
-                // 优先搜索主程序集（目标类型都在主程序集），避免其他程序集 GetType 抛异常
+                
                 foreach (var asm in AppDomain.CurrentDomain.GetAssemblies())
                 {
                     try
@@ -490,7 +490,7 @@ namespace PvzheMod
                     }
                     catch { }
                 }
-                // 兜底：搜索全部程序集
+                
                 foreach (var asm in AppDomain.CurrentDomain.GetAssemblies())
                 {
                     try
@@ -505,16 +505,16 @@ namespace PvzheMod
             return null;
         }
 
-        /// <summary>图鉴全解：持续设置 plantShowAll=true（让图鉴打开时游戏分批加载全部条目）。
-        /// 注意：默认不主动调用 InitPlant/InitZombie——那会让图鉴 Detach 并一次性重建全部条目导致卡死。
-        /// forceRefresh=true（用户手动开开关）时若图鉴已打开，刷新一次让全解立即生效。</summary>
+        
+        
+        
         public static void SetAlmanacAllNow(Node root, bool forceRefresh = false)
         {
             try
             {
                 if (root == null || !GodotObject.IsInstanceValid(root)) return;
                 WalkSetAlmanac(root, forceRefresh);
-                // 优化：定时调用不刷日志（原每秒 2 次写盘），仅手动强制刷新记录一次
+                
                 if (forceRefresh) Bootstrap.Log("图鉴全解已设置（强制刷新）");
             }
             catch { }
@@ -532,7 +532,7 @@ namespace PvzheMod
                         var f = child.GetType().GetField("plantShowAll", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
                         if (f != null && f.FieldType == typeof(bool) && !(bool)f.GetValue(child))
                             f.SetValue(child, true);
-                        // 图鉴已打开且手动开启开关：主动刷新一次让全解立即生效（仅一次，用户主动操作）
+                        
                         if (forceRefresh && child.IsNodeReady())
                         {
                             var init = child.GetType().GetMethod("InitPlant", Type.EmptyTypes);
@@ -552,7 +552,7 @@ namespace PvzheMod
         static int _logFlushTimer;
         public static void OnFrame(Node root)
         {
-            // ★ 性能诊断：分段计时（开销仅几次 GetTicksUsec，可忽略）
+            
             bool _pd = ModSettings.PerfDiag;
             ulong _pfStart = 0, _pfNet0 = 0, _pfNet1 = 0;
             if (_pd) _pfStart = Time.GetTicksUsec();
@@ -560,9 +560,9 @@ namespace PvzheMod
             {
                 if (root == null || !GodotObject.IsInstanceValid(root)) return;
                 _lastRoot = root;
-                // 进战斗标记（诊断闪退：记录进入 TowerDefense 场景）
+                
                 LogBattleStart(root);
-                // 首次运行加载持久化设置（Bootstrap.Init 未被注入调用，这里补上；否则每次启动全默认）
+                
                 if (!_settingsLoaded)
                 {
                     _settingsLoaded = true;
@@ -570,43 +570,43 @@ namespace PvzheMod
                     catch (System.Exception ex) { Bootstrap.Log("ModSettings.Load 异常: " + ex.Message); }
                 }
                 else if (!_settingsLoadedDiag) { _settingsLoadedDiag = true; Bootstrap.Log("settingsLoaded 初始为 true（异常）"); }
-                // 补全加载界面缺的步骤文案（让最耗时的角色资源加载阶段不再显示成「卡在 7/7」）
+                
                 RegisterLoadingTranslations();
-                // ★ 后台预加载 1241 个 gameplay root（利用 OnFrame 比游戏资源加载早 ~24 秒的窗口）
+                
                 TickPrewarmGameplayResources();
-                // 皮肤分帧扫描（每帧几张，不阻塞主线程；空闲时零开销）
+                
                 TickSkinScan();
-                // 定期自动保存设置（每 5 秒），重进游戏不丢
+                
                 if (++_saveTimer >= 300) { _saveTimer = 0; ModSettings.Save(); }
-                // 图标分帧导出（制作器资源包，每帧处理几帧渲染）
+                
                 if (_iconExporting) TickIconExport(root);
-                // 定期把缓冲日志落盘（约每 10 秒）
+                
                 if (++_logFlushTimer >= 600) { _logFlushTimer = 0; Bootstrap.FlushLog(); }
-                // 自制关卡（阳光豆赌博）：卡槽/波次/种阳光豆随机生成（先于总开关快速路径，模式开启即跑）
+                
                 if (ModSettings.CustomLevelActive) CustomLevelTick(root);
-                // 全局植物属性覆盖（所有关卡生效，制作器导出的 plant_overrides.txt）
+                
                 if (ModSettings.GlobalOverridesEnabled) ApplyGlobalOverrides(root);
                 _consoleRoot = root;
-                // 游戏原生控制台（CommandManager）：主菜单/任意场景挂载开启（每 30 帧检测，切场景后重新挂）
+                
                 if (ModSettings.ConsoleEnabled && ++_consoleTimer % 30 == 0) EnableConsole(root);
-                // 音量键轮询兜底（音量- 和 音量+ 任一触发，事件+轮询双保险，防漏按键）
+                
                 if (ModSettings.ConsoleEnabled)
                 {
                     bool c = Input.IsPhysicalKeyPressed(Godot.Key.Volumedown) || Input.IsPhysicalKeyPressed(Godot.Key.Volumeup);
                     if (c && !_capPrev) ToggleConsoleIfIdle();
                     _capPrev = c;
                 }
-                // ★★★ 作弊策略强制落地：独立于中继连接 ★★★
-                //   同电脑版：原先挂在 NetSession.Tick 末尾，而它开头有 `if (_t == null) return;`，
-                //   连接一断作弊锁就失效。所以单独驱动一次（内部 250ms 节流）。
+                
+                
+                
                 try { CheatPolicy.Tick(Time.GetTicksMsec()); }
                 catch (Exception ex) { LogNetOnce("作弊策略", ex); }
-                // ★★★ 联机会话必须放在总开关快速路径【之前】★★★
-                //   同电脑版：AnyModActive() 只统计战斗/功能开关，不含任何联机开关。
-                //   玩家把作弊全关（或被 CheatPolicy 联机时强制关闭）时它会 return，
-                //   NetSession.Tick 停摆 → 不 poll 中继 → 收不到服务器挑战帧 → 永远未鉴权。
-                //   症状：连不上服务器、没有延迟、没有房间号、加密未启用。
-                //   切场景/加载中也要保持心跳，所以放在 IsSceneLoadingFast 之前。
+                
+                
+                
+                
+                
+                
                 if (NetSession.State != NetState.Offline)
                 {
                     try { NetSession.Tick(root); }
@@ -627,19 +627,19 @@ namespace PvzheMod
                 catch (Exception ex) { LogNetOnce("联机提示", ex); }
                 try { NetGate.Tick(root); }
                 catch (Exception ex) { LogNetOnce("准备门禁", ex); }
-                // ★★★ 对战模式必须放在总开关快速路径【之前】★★★
-                //   联机时 CheatPolicy 强制关闭全部修改器开关，AnyModActive() 随即为 false、
-                //   本方法提前 return —— 对战代码就永远跑不到。
-                //   症状：分边能选（属 NetSession），但标靶僵尸/红线/僵尸卡槽/禁出怪全部无效应。
+                
+                
+                
+                
                 try { NetPvp.Tick(root); }
                 catch (Exception ex) { LogNetOnce("对战规则", ex); }
                 try { PvpOverlay.Tick(root); }
                 catch (Exception ex) { LogNetOnce("对战可视化", ex); }
-                // 僵尸卡槽（与电脑版一致）
+                
                 try { PvpFillZombieTray(); }
                 catch (Exception ex) { LogNetOnce("对战卡槽", ex); }
-                // ★ 小推车：**持续清理**，不是只删一次 —— 游戏在关卡里会重新生成小推车，
-                //   一次性删掉很快被补回来。每 60 帧扫一次场景把 TowerDefenseMower* 清掉。
+                
+                
                 if (NetPvp.Active && ++_pvpMowerTimer >= 60)
                 {
                     _pvpMowerTimer = 0;
@@ -661,9 +661,9 @@ namespace PvzheMod
                 }
                 try { TickPendingEnter(); } catch { }
                 if (_pd) _pfNet1 = Time.GetTicksUsec();
-                // 总开关快速路径：所有战斗/功能开关全关 → 零开销退出（电脑版同步）
+                
                 if (!ModSettings.AnyModActive()) { if (_pd) PerfAcc(_pfStart, _pfNet0, _pfNet1, 0); return; }
-                // 加载/切场景中：跳过所有战斗功能（减少加载界面卡顿）；强制迷雾/强制选卡仍需在关卡加载窗口注入
+                
                 if (IsSceneLoadingFast(root))
                 {
                     if (ModSettings.ForceFog || ModSettings.CanChooseAll || ModSettings.GloveMode) ApplyForceLevelFeatures(root);
@@ -672,115 +672,115 @@ namespace PvzheMod
                 if (ModSettings.InfiniteSun) ApplySun();
                 if (ModSettings.InfiniteCoin) ApplyCoin(root);
                 if (ModSettings.NoCooldown && ++_ncTimer % 30 == 0) ApplyNoCooldown(root);
-                // 图鉴全解：持续设置 plantShowAll（不主动 Init，避免卡顿）；无论图鉴何时打开都生效
+                
                 if (ModSettings.AlmanacAll && ++_almanacTimer % 30 == 0) SetAlmanacAllNow(root);
-                // 无视紫卡限制：解锁全局功能 + 卡牌解锁。
-                // 注意：不能调 AddPlantGridTypeAll（给植物补 PLANT 会让 ProcessPacketPick 走合体分支，
-                // FindPlantInCell 要求格子里已有植物 → 空地种不了）。紫卡能单独放靠 CanPacketPlant 恒 true（patcher 注入）。
+                
+                
+                
                 if (ModSettings.IgnorePurple && ++_purpleTimer % 60 == 0)
                 {
                     UnlockAllFeatures();
                     ForceUnlockPackets(root);
                 }
-                // 迷雾透视：隐藏 fogNode（降频 30 帧，够快不卡）
+                
                 if (ModSettings.FogESP && ++_fogTimer % 30 == 0) ApplyFogESP(root);
-                // 清除弹坑（降频 60 帧，弹坑删除不需要太快）
+                
                 if (ModSettings.ClearCrater && ++_craterTimer % 60 == 0) ClearCraters(root);
-                // 传送带加速送卡 / 种子雨加速掉落：无条件每 30 帧调用一次，
-                // 内部按开关状态设置 interval（开=压缩到 0.3，关=恢复原值），避免关闭后仍生效。
+                
+                
                 if (++_conveyorTimer % 30 == 0) ApplyConveyorFast(root);
                 if (++_rainTimer % 30 == 0) ApplyRainFast(root);
-                // 刷出物篡改引擎（老虎机盲盒/种子雨 卡池锁定为目标池）：每 15 帧应用一次
+                
                 if (TrickAnyOn
                     && ++_trickTimer % 15 == 0) ApplyTrickFeatures(root);
-                // 传送带卡槽篡改：TrickConveyor + 目标池时每 3 帧把传送带上的卡替换成目标池
+                
                 if (TrickConveyorOn && ++_trickCvTimer % 3 == 0) AutoTrickConveyorSlots(root);
-                // 联机会话/面板已上移到总开关快速路径【之前】执行（见 OnFrame 前半段），
-                // 否则关闭全部作弊开关后联机心跳停摆。
+                
+                
                 NetCursor.Tick(root);
-                // 罐子内物品随机（自动）：进罐子关卡自动随机一次 + 强制显示内容（透视，不用暂停）
+                
                 if (ModSettings.VaseRandom && ++_vaseTimer % 20 == 0) AutoRandomizeVases(root);
-                // 卡槽卡牌随机 / 篡改（自动）：进关卡把底部种子卡槽/传送带槽里的卡替换成目标卡。
-                // SeedBankEveryFrame=true → 每帧尝试（1 帧 1 刷）；false → 每 10 帧。
+                
+                
                 if (ModSettings.SeedBankRandom && (ModSettings.SeedBankEveryFrame || ++_sbTimer % 10 == 0)) AutoRandomizeSeedBank(root);
-                // 随机环境诊断（任一随机开关开启时每 10 秒报告一次当前罐子/卡槽数量，方便排查）
+                
                 if ((ModSettings.VaseRandom || ModSettings.SeedBankRandom) && ++_rndDiagTimer >= 600)
                 {
                     _rndDiagTimer = 0;
                     RandomEnvDiag(root);
                 }
-                // 趣味：僵尸变色 / 跳舞（每 3 帧应用；禁止闪屏模式禁用）
+                
                 if (!ModSettings.NoFlicker && (ModSettings.ZombieColor || ModSettings.ZombieDance ||
                     ModSettings.ZombiesFollowMouse)) ApplyZombieFun(root);
-                // 子弹跟随鼠标：每帧拉（平滑不卡）
+                
                 if (ModSettings.BulletFollowMouse) ApplyBulletMouse(root);
-                // 运行时子弹 mod（追踪/随机/自定义）：Spawn 完全原版（不再注入，规避 readonly ref IL 风险曾致攻击卡/没子弹）
+                
                 if (BulletModsActive()) ApplyBulletModsRuntime(root);
-                // 自动开火（全图锁敌）：放宽 FireComponent 射程，让游戏原生自动开火（独立开关 PlantAutoFire）
+                
                 if (ModSettings.PlantAutoFire && ++_autofireTimer % 30 == 0) ApplyPlantAutoFire(root);
-                // 战斗增强：攻速 / 血量 / 无敌 / 禁攻击 / 禁移动（降频到每 5 帧，避免每帧全树递归+反射卡顿）
+                
                 if (ModSettings.PlantAttackSpeed != 1.0f || ModSettings.ZombieAttackSpeed != 1.0f ||
                     ModSettings.PlantHP != 1.0f || ModSettings.ZombieHP != 1.0f ||
                     ModSettings.PlantInvincible || ModSettings.ZombieInvincible ||
                     ModSettings.PlantNoAttack || ModSettings.ZombieNoAttack || ModSettings.ZombieNoMove ||
-                    ModSettings.ChomperFastSwallow ||   // 大嘴花秒吞咽（只开这个也要调 ApplyCombatMods）
-                    _plantFireOrig.Count > 0)   // 有残留 fireInterval 修改（植物攻速曾开过）→ 开关全关也要调用恢复
+                    ModSettings.ChomperFastSwallow ||   
+                    _plantFireOrig.Count > 0)   
                 {
                     if (++_combatTimer % 5 == 0) ApplyCombatMods(root);
                 }
-                // 手套挪动：改为加载游戏原生手套（featureData["Glove"] 注入，关卡加载时由游戏从 pck 加载 GloveManager 场景）
-                // （旧鼠标/触摸模拟已废弃，见 ApplyForceLevelFeatures 的 Glove 分支）
-                // 禁止出僵尸：每 15 帧清理场上僵尸。
-                // ★ 联机镜像模式下只清【本地波次刷出来的】那一批，保留房主同步过来的真僵尸
-                //   （旧写法无条件 RemoveAllZombies 会把镜像僵尸一起删了 → 客机永远没僵尸）。
+                
+                
+                
+                
+                
                 if ((ModSettings.NoZombieSpawn || NetMirror.FreezeSpawnActive) && ++_noZombieTimer % 8 == 0)
                     RemoveZombiesForNoSpawn(root);
-                // ★ 对战模式的 Tick 已上移到总开关快速路径【之前】，此处不再重复调用
-                // 炮类/投手一次发射多枚（数量可调，每 30 帧应用）
+                
+                
                 if (ModSettings.CannonMultiShot > 1 && ++_multiTimer % 30 == 0) ApplyCannonMultiShot(root);
-                // 全植物全图射程（每 60 帧应用一次）
+                
                 if (ModSettings.PlantFullRange && ++_fullRangeTimer % 60 == 0) ApplyPlantFullRange(root);
-                // 无限水晶（每 2 秒检查，CrystalNum<10亿 才写档+保存）
+                
                 if (ModSettings.CrystalInfinite && ++_crystalTimer % 120 == 0) ApplyCrystalInfinite();
-                // 炮类无冷却：玉米加农炮/南瓜炮等 CannonComponent 装填清零（每 15 帧）
+                
                 if (ModSettings.CannonNoCooldown && ++_cannonTimer % 15 == 0) ApplyCannonNoCooldown(root);
-                // 无视僵尸进家：持续重置失败流程（僵尸进家不判失败，每 5 帧）
+                
                 if (ModSettings.IgnoreHouse && ++_houseTimer % 5 == 0) ApplyIgnoreHouse(root);
-                // 僵尸碰到警戒线不失败：预置 _triggered=true 阻止 GameFail（每 5 帧）
+                
                 if (ModSettings.IgnoreWarningLine && ++_warningTimer % 5 == 0) ApplyIgnoreWarningLine(root);
-                // 波次暂停：设官方 CommandManager.debugWavePaused（每帧保持，波次不推进）
+                
                 if (ModSettings.WavePaused) ApplyWavePaused();
-                // 刷怪倍数：波次变化时把 Spawn Num × 倍数（每 15 帧检查）
+                
                 if (ModSettings.SpawnMultiplier > 1 && ++_spawnMultTimer % 15 == 0) ApplySpawnMultiplier();
-                // 强制关卡功能（强制迷雾/强制种子雨/强制选卡）：在关卡 feature 创建前（_battleGraphReady=false 窗口）注入 featureData
-                // 强制关卡功能（强制迷雾/强制选卡）：在关卡 feature 创建前（_battleGraphReady=false 窗口）注入 featureData。
-                // 每帧检测（窗口很短，% 定时会错过导致注入失败）。
+                
+                
+                
                 if (ModSettings.ForceFog || ModSettings.CanChooseAll || ModSettings.GloveMode)
                     ApplyForceLevelFeatures(root);
-                // 强制种子雨（运行时模拟，必定生效）：每 3 秒随机在地图刷一张随机植物卡掉落
+                
                 if (ModSettings.ForceRain && ++_forceRainTimer >= 180)
                 {
                     _forceRainTimer = 0;
                     ApplyForceRainRuntime(root);
                 }
-                // 无视红线：红线（警戒线）区域也能种植物/僵尸（禁掉警戒线检测节点 + 种植本就无限制）
+                
                 if (ModSettings.IgnoreRedLine && ++_redLineTimer % 10 == 0) ApplyIgnoreRedLine(root);
-                // Q弹/果冻模式：植物+僵尸向下压扁/向上拉伸 + 果冻左右摇摆（缓存后每帧设置，流畅）
+                
                 if (ModSettings.PlantSquash || ModSettings.JellyMode) ApplyPlantSquash(root);
-                // 飞贼/小丑组合技（秒偷/无视保护伞/秒炸+瞬移/吸附鼠标/偷后生成小丑；内部降频）
+                
                 if (ModSettings.BungiFastGrab || ModSettings.BungiIgnoreUmbrella || ModSettings.JackboxFastBomb ||
                     ModSettings.ZombiesFollowMouse || ModSettings.BungiSpawnJackbox)
                     ApplyBungiJackboxCheats(root);
-                ApplyBungiAutoGrab(root);   // 全图生成的飞贼自动抓取（waitGrab=true）
-                // 禁止攻击：攻击动画/特效还播——暂停相关角色动画（显示层修复）
+                ApplyBungiAutoGrab(root);   
+                
                 if (ModSettings.ZombieNoAttack || ModSettings.PlantNoAttack) ApplyNoAttackAnimLock(root);
-                // 联机功能已移除
+                
                 if (_pd) PerfAcc(_pfStart, _pfNet0, _pfNet1, Time.GetTicksUsec());
             }
             catch (System.Exception ex)
             {
-                // 诊断：OnFrame 内任何异常都会导致后续功能全部失效（总开关被吞），必须暴露出来
-                // 优化：只记录首次（含完整堆栈+Inner），避免每帧重复抛异常写盘拖慢游戏
+                
+                
                 if (!_onFrameErrorLogged)
                 {
                     _onFrameErrorLogged = true;
@@ -788,16 +788,16 @@ namespace PvzheMod
                     Bootstrap.Log("  " + (ex.StackTrace != null ? ex.StackTrace.Replace("\n", "\n  ") : ""));
                     if (ex.InnerException != null)
                         Bootstrap.Log("  Inner: " + ex.InnerException.GetType().Name + ": " + ex.InnerException.Message);
-                    // 异常时立即落盘（崩溃前保留尽可能多的状态）
+                    
                     try { Bootstrap.FlushLog(); } catch { }
                 }
             }
         }
 
-        // ================= 性能诊断（ModSettings.PerfDiag）=================
-        // 分段累计 OnFrame 耗时，每 10 秒输出一次均值（单位：微秒）。
-        // 分段含义：准备 = 日志/设置/皮肤/控制台等前置；联机 = 9 个 Net Tick；功能 = 战斗功能段。
-        // 单帧总耗时超过 ~10ms 就足以把 60fps 拖到 30fps。
+        
+        
+        
+        
         static long _pfPre, _pfNet, _pfFeat;
         static int _pfFrames;
         static ulong _pfWindowMs;
@@ -824,26 +824,26 @@ namespace PvzheMod
             catch { }
         }
 
-        // ================= 加载界面卡顿修复（patcher 注入点）=================
-        // ★ 此方法必须存在且为 public static 无参：
-        //   patcher 把它的调用插到 ResourceManager.LoadBuiltInRoot 开头，每 8 个资源强制绘制一帧。
-        //   加载内置资源是全主线程同步的，一次 GD.Load 大量资源会占满主循环、界面完全不刷新
-        //   （表现就是“每次加载资源都要好久，像卡死”）。
-        //   ⚠️ 曾经因为重构时误删此方法，导致注入静默失败、加载界面不再刷新 —— 不要删。
-        //   ⚙️ 帧率/开销权衡：加载时主循环被同步 GD.Load 占满，完全不渲染，只能靠 ForceDraw 手动出一帧，
-        //   所以【加载期间的帧率 = 本方法的触发频率】。实测 1600 资源 ÷ 间隔8 ≈ 200 帧 ÷ 26 秒 ≈ 7.7 FPS
-        //   （用户反馈「刚加载时只有几帧」就是这个）。间隔改小→帧率高但每帧同步绘制有开销→加载变慢。
-        //   内部会统计累计开销并打日志，后续调参看日志里的 avgMs 再定。
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
         static int _forceDrawCounter;
         static long _fdCount, _fdTicks;
         static long _fdLastReportTick = -1;
-        const int ForceDrawInterval = 32;  // 每 N 个资源强制绘制一帧★★ 实测调参结论（2026-09-13）★★
-        //   单次 RenderingServer.ForceDraw() = 14.4ms（同步等 GPU，约等于一帧）！实测：
-        //     间隔4  → 440次 → 额外 6.3s（fullWallMs 26.3→31.4s）
-        //     间隔8  → 220次 → 额外 3.2s（7.7 FPS）
-        //     间隔16 → 110次 → 额外 1.6s（约 4 FPS）← 当前【用户选择速度优先】
-        //   即【加载帧率与加载速度直接冲突】。用户明确「只要速度快」——
-        //   且加载界面已有准确文案（RegisterLoadingTranslations），低帧率也不会被当成卡死。
+        const int ForceDrawInterval = 32;  
+        
+        
+        
+        
+        
+        
         public static void ForceDrawThrottled()
         {
             try
@@ -854,11 +854,11 @@ namespace PvzheMod
                 long dt = System.Diagnostics.Stopwatch.GetTimestamp() - t0;
                 _fdTicks += dt;
                 _fdCount++;
-                // 每 40 次报一次（加载期间约 10 条），便于评估开销
+                
                 if (_fdCount % 40 == 0)
                 {
                     long now = System.Diagnostics.Stopwatch.GetTimestamp();
-                    // 只在距上次报告超过 300ms 时打，避免日志本身拖慢
+                    
                     if (_fdLastReportTick < 0 || (now - _fdLastReportTick) * 1000 / System.Diagnostics.Stopwatch.Frequency > 300)
                     {
                         _fdLastReportTick = now;
@@ -871,32 +871,32 @@ namespace PvzheMod
             catch { }
         }
 
-        // ================= 角色场景懒加载（patcher 注入 2 处）=================
-        // ★★ 目标：启动时【不】加载 563 个角色场景（原本占启动加载的 62%、约 11~17 秒），
-        //   改为「GetCharacterScene(name) 真正被用到时才加载那一个」。
-        //
-        // 注入点：
-        //   ① ResourceManager.LoadUniquePackedSceneRoots(paths, category) 开头
-        //      → 传 (paths, category)，category=="CharacterScene" 时返回占位字典（见下文）
-        //   ② ResourceManager.GetCharacterScene(string) 开头
-        //      → 传 characterName，MOD 确保该角色真身已加载并写回字典，原逻辑随后就能查到
-        //
-        // 为什么可行：GetCharacterScene 的实现只是「查 TOWERDEFENSE_CHARCATERS 字典，查不到抛
-        //   KeyNotFoundException」，本身不做加载。所以只要在它查字典【之前】把真身塞进字典即可。
-        //
-        // 为什么必须用占位符而不是返回空字典：加载完还有两道校验会拦——
-        //   BindResourceNames 要求 roots.ScenePathByCharacter 的每个 path 都能在返回字典里找到
-        //   且 IsInstanceValid；ValidateCompletePublication 还要求 count 相等。
-        //   所以返回「path → new PackedScene()」的等长字典满足校验，真身在 ② 处替换。
-        // ⚠️ 风险点：若某处在【不经过 GetCharacterScene】的情况下直接用字典里的值，
-        //   会拿到空 PackedScene。实测这套流程走通后再观察是否有此情况。
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
         static bool _lazyCharOn;
         static readonly System.Collections.Generic.HashSet<string> _lazyPending =
             new System.Collections.Generic.HashSet<string>(System.StringComparer.OrdinalIgnoreCase);
         static readonly System.Collections.Generic.Dictionary<string, string> _lazyNameToPath =
             new System.Collections.Generic.Dictionary<string, string>(System.StringComparer.OrdinalIgnoreCase);
 
-        /// <summary>反射拿到 ResourceManager 单例。</summary>
+        
         static object GetRmInstance()
         {
             try
@@ -929,7 +929,7 @@ namespace PvzheMod
             return null;
         }
 
-        /// <summary>反射读取 ResourceManager 成员（属性优先，其次字段）。</summary>
+        
         static object RmMember(object rm, string name)
         {
             try
@@ -944,33 +944,33 @@ namespace PvzheMod
             catch { return null; }
         }
 
-        /// <summary>注入点①：LoadUniquePackedSceneRoots 开头调用。
-        /// 返回非 null = 用它替代真实加载（懒加载生效）；返回 null = 走原本流程。
-        /// ⚠️ 方法被调用两次会重建字典，务必用 _lazyCharOn 幂等。</summary>
+        
+        
+        
         public static System.Collections.Generic.Dictionary<string, Resource> TryLazyCharacterSceneRoots(
             System.Collections.Generic.IReadOnlyList<string> paths, string category)
         {
             try
             {
-                // ★★★ 2026-09-13 实测：开了会「加载失败」已回滚 ★★★
-                //   失败点：ValidateCompletePublication 末尾的 PacketBank 闭包校验会用【角色名】去查
-                //   characterScenes / sprites（`characterScenes.ContainsKey(value3)`，value3 来自
-                //   roots.CharacterNameByPacket），而我们返回的是按 path 键的占位字典，
-                //   BindPackedSceneNames 虽然能用 path 绑定成功，但后续这道闭包校验通不过 →
-                //   `Expanded PacketBank candidate is not fully resident` → 加载失败。
-                //   要想做成，得同时把角色名维度的字典一并填好（而不是只填 path 维度），
-                //   并重新校对 sprites/characterScenes 两个维度的 key 语义，风险偏高，暂不推进。
+                
+                
+                
+                
+                
+                
+                
+                
                 return null;
 
                 if (category != "CharacterScene") return null;
                 if (paths == null || paths.Count == 0) return null;
 
-                // 首次进入：建立「角色名 → 场景路径」映射
-                // ★★ 不能反射 _characterScenePaths！它在【加载之后】才赋值（ResourceManager.cs 里
-                //   `_characterScenePaths = new Dictionary(coreSnapshot.RegistryRoots.ScenePathByCharacter,...)`
-                //   在 ApplyCoreSnapshot 里），加载时读它必然是空的（实测就踩了这个坑）。
-                //   ✅ 改读游戏自己的角色注册表 res://Asset/Config/Character/CharacterResource.json：
-                //   563 个角色，每个条目有 Scene = "uid://xxx"，用 ResourceUid.UidToPath 转成 res:// 路径。
+                
+                
+                
+                
+                
+                
                 if (!_lazyCharOn)
                 {
                     _lazyCharOn = true;
@@ -1007,14 +1007,14 @@ namespace PvzheMod
                     catch (System.Exception ex) { Bootstrap.Log("[角色懒加载] 读注册表异常: " + ex.Message); }
                     if (_lazyNameToPath.Count == 0)
                     {
-                        _lazyCharOn = false;      // 读不到 → 放弃懒加载，走原流程，保证功能
+                        _lazyCharOn = false;      
                         Bootstrap.Log("[角色懒加载] 取不到角色注册表，已放弃（走原本全量加载）");
                         return null;
                     }
                     Bootstrap.Log("[角色懒加载] 已启用，跳过启动加载的角色数=" + _lazyNameToPath.Count);
                 }
 
-                // 构造等长占位字典（满足 BindResourceNames / ValidateCompletePublication 的校验）
+                
                 var d = new System.Collections.Generic.Dictionary<string, Resource>(System.StringComparer.OrdinalIgnoreCase);
                 for (int i = 0; i < paths.Count; i++)
                 {
@@ -1032,7 +1032,7 @@ namespace PvzheMod
             }
         }
 
-        /// <summary>注入点②：GetCharacterScene(name) 开头调用——确保该角色真身已加载并写回字典。</summary>
+        
         public static void EnsureCharacterSceneLoaded(string characterName)
         {
             try
@@ -1054,29 +1054,29 @@ namespace PvzheMod
             catch (System.Exception ex) { Bootstrap.Log("[角色懒加载] 异常（该角色回退为空场景）: " + ex.Message); }
         }
 
-        // ================= 加载加速：后台预加载（OnFrame 调用，patcher 不需要注入）=================
-        // ★ 原理：游戏本体的 ResourceManager 是「串行 for + 主线程同步 GD.Load」，1241 个 root
-        //   （563 角色场景 + 673 packet + 5 sprite，合计才 ~2MB）每个要 ~14.5ms —— 全是 Godot
-        //   资源管线的固定开销（路径解析/缓存查找/格式检测/对象构造/依赖加载），累加 17+ 秒。
-        //
-        //   本方法利用「MOD 的 OnFrame 比游戏资源加载早约 24 秒就开始跑」这个时间窗口：
-        //   一帧帧地把这些 root 用 ResourceLoader.LoadThreadedRequest 丢给工作线程并行预处理，
-        //   等游戏本体开始同步 GD.Load 时资源早已进 ResourceCache → 命中缓存几乎零耗时。
-        //
-        // ★ 与 2026-09-13 那次失败尝试的关键区别（那次是权限弹窗冤枉了它，但实现也确实有错）：
-        //   旧实现是「发起请求后立刻同步 while 轮询等到就绪」→ 阻塞主循环，
-        //   而 Godot 的 threaded-load 恰恰需要主循环推进 → 死等到超时，反而更慢。
-        //   新实现彻底不等待：发起后立即返回，靠 OnFrame 每帧 pump（与 SceneManager._PhysicsProcess
-        //   用 LoadThreadedGetStatus 轮询是同一套官方模式）。
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
         static bool _pwKick, _pwDone;
         static System.Collections.Generic.List<string> _pwPaths;
         static int _pwReqCursor, _pwLoaded, _pwFailed;
         static readonly System.Collections.Generic.List<Resource> _pwKeepAlive = new System.Collections.Generic.List<Resource>(1400);
         static ulong _pwT0;
-        const int PwReqPerFrame = 32;      // 每帧发起多少个加载请求（避免一次性挤爆内存）
-        // ⚙️ useSubThreads 实测（2026-09-13）：true（工作线程并行）→ 1241 个耗时 30027ms，
-        //   比游戏本体同步加载（~17s）还慢！Godot 的 ResourceCache 带锁，多线程争抢反而拖慢。
-        //   故改用 false（在 Godot 主循环里分时间片处理，无锁竞争）。
+        const int PwReqPerFrame = 32;      
+        
+        
+        
 
         public static void TickPrewarmGameplayResources()
         {
@@ -1106,12 +1106,12 @@ namespace PvzheMod
                 var json = new Json();
                 if (json.Parse(txt) != Error.Ok) { Bootstrap.Log("[预加载] manifest 解析失败，跳过"); _pwDone = true; return; }
                 var d = json.Data.AsGodotDictionary();
-                // ★★ 只预加载【角色场景】—— 实测关键结论（2026-09-13）★★
-                //   窗口只有 ~23 秒（OnFrame 开始 → 游戏本体开始同步加载），而预加载吞吐有限：
-                //   全量 1241 个（角色563+packet673+sprite5）要 20~30 秒，**跑不完** → 白白浪费窗口，
-                //   实测 fullWallMs 卡在 17.7s 上不去。而角色场景单项就占 62%（~17s），
-                //   集中只加载它 → 563 个约 13~14 秒能在窗口内跑完 → 全部命中缓存，收益最大。
-                //   （packet 总共才 1.6~3s，窗口不够时优先级最低，交给游戏本体自己同步加载。）
+                
+                
+                
+                
+                
+                
                 var keys = new string[] { "characterSceneRoots" };
                 foreach (var key in keys)
                 {
@@ -1139,16 +1139,16 @@ namespace PvzheMod
 
         static void PwPump()
         {
-            // 阶段 1：分批发起线程化加载请求（立即返回，不阻塞）
+            
             int reqEnd = _pwReqCursor + PwReqPerFrame;
             if (reqEnd > _pwPaths.Count) reqEnd = _pwPaths.Count;
             for (; _pwReqCursor < reqEnd; _pwReqCursor++)
             {
                 try { ResourceLoader.LoadThreadedRequest(_pwPaths[_pwReqCursor], "", false); } catch { }
             }
-            if (_pwReqCursor < _pwPaths.Count) return;   // 还没发完，先不查状态
+            if (_pwReqCursor < _pwPaths.Count) return;   
 
-            // 阶段 2：全部请求已发出，逐帧检查状态并把完成的资源取回（进 ResourceCache）
+            
             int pending = 0;
             for (int i = _pwPaths.Count - 1; i >= 0; i--)
             {
@@ -1158,8 +1158,8 @@ namespace PvzheMod
                 if (st == ResourceLoader.ThreadLoadStatus.InProgress) { pending++; continue; }
                 if (st == ResourceLoader.ThreadLoadStatus.Loaded)
                 {
-                    // ★★ 必须保存引用！Godot 资源是引用计数的：LoadThreadedGet 返回后若无人持有，
-                    //   资源会被释放，游戏再 GD.Load 时就又得重新加载一遍（预加载白做）。
+                    
+                    
                     try
                     {
                         var res = ResourceLoader.LoadThreadedGet(_pwPaths[i]);
@@ -1168,7 +1168,7 @@ namespace PvzheMod
                     catch { }
                 }
                 else _pwFailed++;
-                _pwPaths.RemoveAt(i);      // 已处理，移除（列表越跑越小，遍历成本递减）
+                _pwPaths.RemoveAt(i);      
             }
             if (pending == 0)
             {
@@ -1178,13 +1178,13 @@ namespace PvzheMod
             }
         }
 
-        /// <summary>补全加载界面的步骤文案（patcher 不需要注入，OnFrame 首帧调用一次）。
-        /// 背景：Loading.cs 用 TranslationServer.Translate(stepName) 把内部步骤名翻成中文。
-        /// 游戏自带的翻译表只覆盖了 LOAD_LEVEL 等早期步骤，**缺 LOAD_CHARACTER_SCENE_ROOTS** ——
-        /// 而它正是最耗时的那一步（563 个角色场景 ~17 秒，占整个资源加载的 73%）。
-        /// 缺翻译时 Godot 会原样返回 key，界面文案就停在「加载关卡: xxx 7/7」不动，
-        /// 看起来完全像卡死（实测用户就是这么反馈的）。这里把缺的文案注册进去。
-        /// ⚠️ 不影响性能，纯文案。</summary>
+        
+        
+        
+        
+        
+        
+        
         static bool _loadingTrDone;
         public static void RegisterLoadingTranslations()
         {
@@ -1210,16 +1210,16 @@ namespace PvzheMod
                 M("LOAD_MOWER", "正在加载小推车");
                 M("LOAD_SHOP", "正在加载商店");
                 M("LOAD_LEVEL", "正在加载关卡");
-                // ★ 最关键的一条：这是耗时最长的一步（563 个角色场景）
+                
                 M("LOAD_CHARACTER_SCENE_ROOTS", "正在加载角色资源");
                 M("LOADING_FAILED", "加载失败");
                 TranslationServer.AddTranslation(t);
                 Bootstrap.Log("[加载文案] 已注册缺失的步骤翻译（含 LOAD_CHARACTER_SCENE_ROOTS）");
-                // ★ 主动刷新一次界面文案！
-                //   因为 Loading 场景在【MOD 还没跑之前】就调了 UpdateLoadingStepText("LOAD_STARTUP")，
-                //   那时翻译还没注册（实测截图：开头那 15 秒一直显示英文 LOAD_STARTUP）。
-                //   而之后要等 OnLoadPercentage 触发才会重算文案，初始化期间不会触发 → 一直英文。
-                //   所以这里注册完翻译后手动再刷一次（反射调 Loading.UpdateLoadingStepText）。
+                
+                
+                
+                
+                
                 try
                 {
                     var tree = Engine.GetMainLoop() as SceneTree;
@@ -1243,39 +1243,39 @@ namespace PvzheMod
             catch (System.Exception ex) { Bootstrap.Log("[加载文案] 注册失败（不影响功能）: " + ex.Message); }
         }
 
-        // ================= 加载加速：线程化预热（patcher 注入点）=================
-        // ★ 此方法必须存在且签名精确为 public static void PrewarmResourceRoots(IReadOnlyList<string>)：
-        //   patcher 把它的调用插到 ResourceManager.LoadUniqueResourceRoots 开头（直接传第 1 个参数 paths）。
-        //   ⚠️ 不要删、不要改签名 —— 删了注入会静默失败（同 ForceDrawThrottled 的教训）。
-        //
-        // 背景：0.28 的 LoadUniqueResourceRoots 是「串行 for + 主线程同步 GD.Load」，
-        //   563 个角色场景 + 673 个 packet + 各 CoreXxx 合计 1600+ 次 GD.Load，
-        //   实测每次约 14.5ms（文件本身只有 1~4KB）→ 全是 Godot 资源管线的固定开销
-        //   （路径解析/缓存查找/IO/格式检测/对象构造）。串行累加就是 16+ 秒。
-        //
-        // 做法：先用 ResourceLoader.LoadThreadedRequest 把这些 root 丢给工作线程并行预处理，
-        //   轮询到全部就绪后返回；随后的 GD.Load 直接命中 ResourceCache → 几乎零耗时。
-        // 注：这是 Godot 官方的大批量加载方案，与 0.27 崩掉的「游戏自己的后台线程通道」不同。
-        static bool _prewarmDisabled;          // 一旦出错自动禁用，避免反复拖慢/崩溃
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        static bool _prewarmDisabled;          
         static ulong _prewarmLastMs;
         public static void PrewarmResourceRoots(System.Collections.Generic.IReadOnlyList<string> paths)
         {
-            // ★★★ 2026-09-13 实测失败：线程化预热会【启动闪退】，已停用 ★★★
-            //   原因：① ResourceLoader.LoadThreadedRequest(path, "", useSubThreads:true) 让资源在工作线程加载，
-            //   碰到渲染/GPU 相关资源直接 native crash —— 就是 0.27 patcher 注释里写过的「后台并行实测崩溃」；
-            //   ② 就算改成 useSubThreads:false，在同步循环里轮询等待会阻塞主循环，
-            //   Godot 的 threaded-load pump 本身就要靠主循环推进 → 只会死等到超时，反而更慢。
-            // 结论：在当前「全主线程同步 GD.Load」架构下无解，保持 no-op（方法签名务必保留，patcher 靠它注入）。
+            
+            
+            
+            
+            
+            
             return;
         }
 
-        // 进战斗标记（诊断闪退：记录每次进入 TowerDefense 战斗场景）
+        
         static string _battleSceneName;
-        // ================= 场景类型缓存（性能）=================
-        // 原来 LogBattleStart + IsSceneLoadingFast 每帧各调一次 cs.GetType().Name（AOT 下是反射）
-        // 再做 IndexOf(OrdinalIgnoreCase) 搜索 —— 单帧合计 4 次反射 + 4 次不区分大小写查找。
-        // 但场景类型名只在【切场景】时变，每帧重算是纯浪费（实测这是进关卡掉帧的固定开销之一）。
-        // 这里 250ms 缓存一次判定结果；切场景最多迟 250ms 感知，对功能没有可见影响。
+        
+        
+        
+        
+        
         enum SceneKind { Unknown, Other, Menu, Loading, TowerDefense }
         static SceneKind _sceneKind = SceneKind.Unknown;
         static ulong _sceneKindMs;
@@ -1294,7 +1294,7 @@ namespace PvzheMod
             if (cs == null || !GodotObject.IsInstanceValid(cs)) { _sceneKind = SceneKind.Unknown; return _sceneKind; }
 
             ulong now = Time.GetTicksMsec();
-            // 同一个场景节点且未超时 → 直接用缓存，跳过反射与字符串搜索
+            
             if (ReferenceEquals(cs, _sceneKindNode) && now - _sceneKindMs < 250) return _sceneKind;
 
             _sceneKindNode = cs;
@@ -1315,7 +1315,7 @@ namespace PvzheMod
         {
             try
             {
-                // 诊断用：只在真正切进战斗场景时记一次（原来每帧都跑反射 + 字符串搜索）
+                
                 if (SceneKindOf(root) != SceneKind.TowerDefense) return;
                 var tree = root != null ? root.GetTree() : null;
                 var cs = tree != null ? tree.CurrentScene : null;
@@ -1331,7 +1331,7 @@ namespace PvzheMod
             catch { }
         }
 
-        /// <summary>快速判断是否处于加载/切场景界面（走 250ms 缓存，不再每帧反射）。</summary>
+        
         static bool IsSceneLoadingFast(Node root)
         {
             var k = SceneKindOf(root);
@@ -1356,7 +1356,7 @@ namespace PvzheMod
             return false;
         }
 
-        // ================= 手套挪动（局中移动植物，移植自电脑版） =================
+        
         static bool _gloveDown;
         static Node2D _glovePlant;
         static Vector2 _gloveOffset;
@@ -1452,7 +1452,7 @@ namespace PvzheMod
                     catch { }
                 }
                 plant.GlobalPosition = pos;
-                // 同步逻辑位置缓存：游戏用 physicsFrame 缓存位置，不更新 SetLogicalGlobalPosition 会被拉回原位
+                
                 try
                 {
                     var setM = plant.GetType().GetMethod("SetLogicalGlobalPosition", new Type[] { typeof(Vector2) });
@@ -1469,7 +1469,7 @@ namespace PvzheMod
             try
             {
                 var t = plant.GetType();
-                // 读旧格子（触发 OnGridPositionChanged 通知用）
+                
                 Vector2I oldGrid = default;
                 try
                 {
@@ -1477,7 +1477,7 @@ namespace PvzheMod
                     if (gf != null && gf.FieldType == typeof(Vector2I)) oldGrid = (Vector2I)gf.GetValue(plant);
                 }
                 catch { }
-                // _gridPos 是角色/植物的真实格子字段（原版用它在物理帧同步位置），必须放最前
+                
                 foreach (var name in new[] { "_gridPos", "gridPos", "theGridPos", "cell", "gridPosition", "theRow", "theCol", "row", "col", "_row", "_col" })
                 {
                     try
@@ -1495,7 +1495,7 @@ namespace PvzheMod
                     }
                     catch { }
                 }
-                // 触发游戏官方的格子变化通知（更新格子注册表 + 地面高度组件），让游戏认可新格子（否则原生层按旧行把植物拉回）
+                
                 if (oldGrid != gridPos)
                 {
                     try
@@ -1505,7 +1505,7 @@ namespace PvzheMod
                     }
                     catch { }
                 }
-                // 取消原生 cell-move 补间动画干扰（防止游戏把位置 tween 回旧格）
+                
                 try
                 {
                     var cm = t.GetMethod("CancelCellMoveTween", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public);
@@ -1520,9 +1520,9 @@ namespace PvzheMod
         static int _mouseTimer;
         static int _autofireTimer;
 
-        /// <summary>子弹跟随鼠标：把 BulletField._data 数组里活动子弹的 pos 拉向鼠标。
-        /// 注意：子弹不是节点，是 BulletData[] 结构数组；改渲染节点位置会被游戏每帧覆盖。
-        /// 缓存 BulletField 引用避免每帧遍历全树。</summary>
+        
+        
+        
         static GodotObject _cachedBulletField;
         static int _bfFindTimer;
         static void ApplyBulletMouse(Node root)
@@ -1558,9 +1558,9 @@ namespace PvzheMod
             return null;
         }
 
-        /// <summary>运行时子弹 mod（Spawn 完全原版——不再注入，规避 readonly ref IL 风险曾致攻击卡/没子弹）。
-        /// 每 2 帧遍历活动子弹：追踪开→全部追踪；跟随鼠标开→追踪失效；关闭→保持原版（追踪植物追踪、普通不追踪）。
-        /// 随机/自定义 config 每 60 帧重摇一次（避免每帧抖动/弹道异常）。</summary>
+        
+        
+        
         static int _bfRunTimer;
         static int _bfRerollTimer;
         static bool _bfFindDiag, _bfFoundDiag, _bfProcDiag, _bfRandomApiDiag, _bfRandomFailDiag;
@@ -1593,13 +1593,13 @@ namespace PvzheMod
                 var arr = _bfDataField.GetValue(bf) as System.Array;
                 if (arr == null) return;
                 if (_lastAppliedKey == null || _lastAppliedKey.Length != arr.Length)
-                    _lastAppliedKey = new string[arr.Length];   // 跟踪每颗子弹是否已随机（基于 config.saveKey，idx 复用也可靠）
+                    _lastAppliedKey = new string[arr.Length];   
                 int count = 0;
                 if (_bfCountField != null) { try { count = (int)_bfCountField.GetValue(bf); } catch { } }
                 var idxs = _bfIdxField != null ? _bfIdxField.GetValue(bf) as int[] : null;
                 int loop = (idxs != null) ? Math.Min(count, idxs.Length) : arr.Length;
-                _bfRerollCounter++;    // 每 2 帧处理周期 +1（随机失败重试的时钟）
-                bool reroll = false;   // 随机子弹：新子弹 1 帧内随机一次，随机过的飞行中不再重摇（按需求）
+                _bfRerollCounter++;    
+                bool reroll = false;   
                 for (int i = 0; i < loop; i++)
                 {
                     int idx = (idxs != null) ? idxs[i] : i;
@@ -1610,7 +1610,7 @@ namespace PvzheMod
             catch { }
         }
 
-        /// <summary>设置单颗活动子弹的运行时 mod（反射操作 struct 数组，装箱/写回）。</summary>
+        
         static void SetBulletRuntime(System.Array arr, int idx, bool reroll)
         {
             try
@@ -1621,7 +1621,7 @@ namespace PvzheMod
                 var af = bt.GetField("active", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
                 if (af == null) return;
                 bool active = (bool)af.GetValue(boxed);
-                // 子弹死亡/未激活：重置"已随机"标记，同 idx 复活即视为新子弹（发射出来立即随机种类）
+                
                 if (!active)
                 {
                     if (_lastAppliedKey != null && idx >= 0 && idx < _lastAppliedKey.Length) _lastAppliedKey[idx] = null;
@@ -1632,8 +1632,8 @@ namespace PvzheMod
                     _bfProcDiag = true;
                     Bootstrap.Log("子弹mod: 处理活动子弹 idx=" + idx + " 追踪=" + ModSettings.BulletTrack + " 随机=" + ModSettings.BulletRandom + " 跟随鼠标=" + ModSettings.BulletFollowMouse + " 自定义=" + (ModSettings.BulletType.Length > 0));
                 }
-                // 随机/自定义种类：基于 config.saveKey 判断是否已随机（idx 复用/子弹池满也可靠）
-                // 已随机锁定（当前种类==上次应用种类）→ 跳过；失败 → RETRY@计数 每 REROLL_GAP 周期重试
+                
+                
                 bool changed = ApplyTrackRuntime(boxed, bt);
                 var cf = bt.GetField("config", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
                 if (cf != null)
@@ -1650,16 +1650,16 @@ namespace PvzheMod
                             try { t = int.Parse(prev.Substring(6)); } catch { }
                             needRandom = t < 0 || (_bfRerollCounter - t) >= REROLL_GAP;
                         }
-                        else if (curKey == prev) needRandom = false;   // 当前就是上次随机后的种类 → 锁定，不再重摇
+                        else if (curKey == prev) needRandom = false;   
                     }
                     if (needRandom)
                     {
-                        // 优先用游戏官方 ChangeBulletData 完整换种类（外观+行为+大小+伤害），
-                        // 直接改 config 字段只影响大小（hitBoxScale）外观不变（staticAtlasEntryIndex 是 Spawn 时定的）
+                        
+                        
                         object newCfg = RandomProjectileConfig(curCfg);
                         if (!ReferenceEquals(newCfg, curCfg))
                         {
-                            // 读取发射角色（ChangeBulletData 必须传非 null character，否则直接返回 -1 永不生效）
+                            
                             object ch = null;
                             try
                             {
@@ -1672,7 +1672,7 @@ namespace PvzheMod
                                 if (!_bfRandomApiDiag) { _bfRandomApiDiag = true; Bootstrap.Log("子弹mod: 随机/自定义换种类API成功"); }
                                 if (_lastAppliedKey != null && idx >= 0 && idx < _lastAppliedKey.Length)
                                     _lastAppliedKey[idx] = GetCfgKey(newCfg) ?? curKey ?? "";
-                                // 官方 API 已完整换种类并内部改了 _data[idx]：重新读最新快照，补追踪设置后写回
+                                
                                 boxed = arr.GetValue(idx);
                                 if (boxed == null) return;
                                 bt = boxed.GetType();
@@ -1681,15 +1681,15 @@ namespace PvzheMod
                                 return;
                             }
                             if (!_bfRandomFailDiag) { _bfRandomFailDiag = true; Bootstrap.Log("子弹mod: 换种类API失败（回退只改大小），每" + REROLL_GAP + "周期重试"); }
-                            // API 不可用/被拒：回退直接改 config 字段（保底，至少大小/速度生效）
+                            
                             cf.SetValue(boxed, newCfg);
                             changed = true;
                             if (_lastAppliedKey != null && idx >= 0 && idx < _lastAppliedKey.Length)
-                                _lastAppliedKey[idx] = "RETRY@" + _bfRerollCounter;   // 失败：下个周期重试换种类
+                                _lastAppliedKey[idx] = "RETRY@" + _bfRerollCounter;   
                         }
                         else
                         {
-                            // RandomProjectileConfig 未换（随机池空/开关关/自定义无资源）→ 锁定避免反复尝试
+                            
                             if (_lastAppliedKey != null && idx >= 0 && idx < _lastAppliedKey.Length)
                                 _lastAppliedKey[idx] = curKey ?? "";
                         }
@@ -1700,7 +1700,7 @@ namespace PvzheMod
             catch { }
         }
 
-        /// <summary>取 config 唯一标识：优先 name（TowerDefenseProjectileConfig 有 name 无 saveKey），fallback saveKey。</summary>
+        
         static string GetCfgKey(object cfg)
         {
             try
@@ -1715,13 +1715,13 @@ namespace PvzheMod
             catch { return null; }
         }
 
-        /// <summary>应用追踪相关字段（trackOpen / trackSearchInterval），返回是否有改动。</summary>
+        
         static bool ApplyTrackRuntime(object boxed, Type bt)
         {
             bool changed = false;
             try
             {
-                // trackOpen：追踪开=全追踪；跟随鼠标开=追踪失效；否则保持原值（关闭恢复原版追踪行为）
+                
                 var tof = bt.GetField("trackOpen", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
                 if (tof != null && tof.FieldType == typeof(bool))
                 {
@@ -1729,7 +1729,7 @@ namespace PvzheMod
                     bool target = ModSettings.BulletFollowMouse ? false : (ModSettings.BulletTrack ? true : cur);
                     if (cur != target) { tof.SetValue(boxed, target); changed = true; }
                 }
-                // trackSearchInterval：只有追踪开才每帧重搜；随机子弹发射时种类已定死，不强制每帧重搜（避免卡顿）
+                
                 var tif = bt.GetField("trackSearchInterval", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
                 if (tif != null && ModSettings.BulletTrack && (int)tif.GetValue(boxed) != 1)
                 { tif.SetValue(boxed, 1); changed = true; }
@@ -1738,13 +1738,13 @@ namespace PvzheMod
             return changed;
         }
 
-        static System.Reflection.MethodInfo _bfChangeMethod;   // ChangeBulletData(int, cfg, char, double?)
-        static System.Reflection.MethodInfo _bfChangeMethod2;  // 备选 TryChangeBulletDataInPlace(int, cfg)
+        static System.Reflection.MethodInfo _bfChangeMethod;   
+        static System.Reflection.MethodInfo _bfChangeMethod2;  
         static bool _bfChangeDiag;
         static bool _bfInPlaceDiag;
-        /// <summary>调用游戏官方 BulletField API 完整换子弹种类（外观+行为+大小+伤害）。成功返回 true。
-        /// 关键：①TryChangeBulletDataInPlace 是 internal 非 public 方法，GetMethod 默认找不到 → 必须 FindMethodExact；
-        /// ②ChangeBulletData 的 character 参数传 null 会直接返回 -1 永不生效 → 必须传 _data[idx].fireCharacter。</summary>
+        
+        
+        
         static bool TryChangeBulletViaApi(int idx, object newCfg, Type cfgType, object character)
         {
             try
@@ -1753,7 +1753,7 @@ namespace PvzheMod
                 {
                     var bft = _cachedBulletField.GetType();
                     var charType = FindType("TowerDefenseCharacter");
-                    // 优先 TryChangeBulletDataInPlace（2 参，不需要 character；返回 BulletChangeInPlaceResult 整数枚举）
+                    
                     _bfChangeMethod2 = FindMethodExact(bft, "TryChangeBulletDataInPlace", new Type[] { typeof(int), cfgType });
                     _bfChangeMethod = FindMethodExact(bft, "ChangeBulletData", new Type[] { typeof(int), cfgType, charType, typeof(double?) });
                     if (!_bfChangeDiag)
@@ -1762,8 +1762,8 @@ namespace PvzheMod
                         Bootstrap.Log("随机种类: API=" + (_bfChangeMethod2 != null ? "TryChangeBulletDataInPlace" : "无") + (_bfChangeMethod != null ? "+ChangeBulletData" : "") + " cfgType=" + cfgType.Name);
                     }
                 }
-                // 1) 优先 TryChangeBulletDataInPlace（无 char 依赖），调用后读回 _data[idx].config 验证是否真换成 newCfg
-                //    （返回是整数枚举 BulletChangeInPlaceResult，不能用字符串 "Changed" 判断——那是旧 bug 导致永远失败）
+                
+                
                 if (_bfChangeMethod2 != null)
                 {
                     try
@@ -1774,13 +1774,13 @@ namespace PvzheMod
                             _bfInPlaceDiag = true;
                             Bootstrap.Log("随机种类: inPlace结果=" + (ret2 != null ? ret2.ToString() : "null"));
                         }
-                        // inPlace 返回 Changed 视为成功（不依赖后续 config 验证——内部可能 Duplicate config 导致引用不一致）
+                        
                         if (ret2 != null && ret2.ToString() == "Changed") return true;
                         if (IsBulletConfigNow(idx, newCfg)) return true;
                     }
                     catch { }
                 }
-                // 2) ChangeBulletData（必须传真实 character——传 null 会直接返回 -1 导致永不生效）
+                
                 if (_bfChangeMethod != null && character != null)
                 {
                     try
@@ -1799,8 +1799,8 @@ namespace PvzheMod
             return false;
         }
 
-        /// <summary>读回 BulletField._data[idx].config，验证是否已换成 newCfg。
-        /// 不要求同一引用（API 可能内部 Duplicate config）——比较 saveKey 内容相同也算成功。</summary>
+        
+        
         static bool IsBulletConfigNow(int idx, object newCfg)
         {
             try
@@ -1815,7 +1815,7 @@ namespace PvzheMod
                 var v = cf.GetValue(boxed);
                 if (v == null) return false;
                 if (ReferenceEquals(v, newCfg)) return true;
-                // API 可能内部 Duplicate config——比较 saveKey 内容相同也算成功
+                
                 var sk1 = FindPropOrFieldVal(v, "saveKey") as string;
                 var sk2 = FindPropOrFieldVal(newCfg, "saveKey") as string;
                 if (!string.IsNullOrEmpty(sk1) && sk1 == sk2) return true;
@@ -1824,14 +1824,14 @@ namespace PvzheMod
             catch { return false; }
         }
 
-        static string[] _lastAppliedKey;   // 按 idx 记录上次随机应用到的 config.saveKey（已随机锁定）；"RETRY@计数"=上次失败待重试；null=需随机；active=false 时清空
-        static int _bfRerollCounter;       // 全局重试计数（每 2 帧 +1），随机失败后据此周期重试
-        const int REROLL_GAP = 30;         // 随机失败后每 30 个计数周期重试一次（约 1 秒）
+        static string[] _lastAppliedKey;   
+        static int _bfRerollCounter;       
+        const int REROLL_GAP = 30;         
         static System.Reflection.FieldInfo _bfDataField;
         static System.Reflection.FieldInfo _bfCountField;
         static System.Reflection.FieldInfo _bfIdxField;
 
-        /// <summary>把 BulletField._data 数组里活动子弹的 pos 向鼠标移动（反射操作 struct 数组，装箱/写回）。</summary>
+        
         static void MoveBulletsToMouse(GodotObject bf)
         {
             try
@@ -1883,8 +1883,8 @@ namespace PvzheMod
             catch { }
         }
 
-        /// <summary>关闭子弹开关时调用：立即把所有场上追踪子弹改成直线（trackOpen=false），
-        /// 否则旧追踪子弹会继续追踪直到命中（用户以为"追踪没关掉"）。</summary>
+        
+        
         public static void StopAllTracking()
         {
             try
@@ -1990,7 +1990,7 @@ namespace PvzheMod
                 var vf = bt.GetField("vel", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
                 if (pf == null || vf == null || pf.FieldType != typeof(Vector2) || vf.FieldType != typeof(Vector2)) return;
                 var pos = (Vector2)pf.GetValue(boxed);
-                // 跟随鼠标时：停掉追踪（防边追踪边被拉而抽搐）；不动 pos——vel 朝鼠标，游戏自己移动
+                
                 var tof = bt.GetField("trackOpen", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
                 if (tof != null && tof.FieldType == typeof(bool) && (bool)tof.GetValue(boxed))
                     tof.SetValue(boxed, false);
@@ -1998,8 +1998,8 @@ namespace PvzheMod
                 float speed = vel.Length();
                 if (speed < 1f) speed = 300f;
                 var dir = mouse - pos;
-                if (dir.LengthSquared() <= 4f) return;   // 已在鼠标附近
-                // 把 vel 设为朝鼠标方向（保留原速度大小）→ 游戏 ProcessShooterData 用它移动，平滑无偏移
+                if (dir.LengthSquared() <= 4f) return;   
+                
                 var nv = dir.Normalized() * speed;
                 if (nv.DistanceSquaredTo(vel) > 1f)
                 {
@@ -2010,16 +2010,16 @@ namespace PvzheMod
             catch { }
         }
 
-        /// <summary>种植限制开关：由 patcher 注入 CanPacketPlant 开头——PlantOverlap/IgnoreTerrain 开才恒 true（关闭恢复原始逻辑）。</summary>
+        
         public static bool ShouldIgnorePlantLimit()
         {
             return ModSettings.PlantOverlap || ModSettings.IgnoreTerrain;
         }
 
-        /// <summary>无视紫卡开关：由 patcher 注入 Unlock/IsUnlocked/HasRequiredPlantCover 开头——IgnorePurple 开才恒 true。
-        /// 注意：图鉴打开时返回 false！图鉴条目解锁 = plantShowAll || TowerDefensePacketConfig.Unlock()，
-        /// 若 IgnorePurple 也强制 Unlock=true → "没开全图鉴图鉴却全解锁"（2026-08-21 用户反馈）。
-        /// 图鉴全解由 AlmanacAll→plantShowAll 独立控制，不受 IgnorePurple 影响。</summary>
+        
+        
+        
+        
         public static bool ShouldUnlockAll()
         {
             return ModSettings.IgnorePurple && !IsAlmanacOpen();
@@ -2027,7 +2027,7 @@ namespace PvzheMod
 
         static int _almanacOpenTimer;
         static bool _almanacOpenCached;
-        /// <summary>图鉴是否打开（缓存：每 30 次调用扫描一次场景树找可见的 Almanac 节点，避免高频遍历卡顿）。</summary>
+        
         static bool IsAlmanacOpen()
         {
             if (++_almanacOpenTimer % 30 != 0) return _almanacOpenCached;
@@ -2061,29 +2061,29 @@ namespace PvzheMod
             return false;
         }
 
-        /// <summary>罐子透视开关：由 patcher 注入 CheckShow 开头——VaseESP 开才恒 true。</summary>
+        
         public static bool ShouldVaseESP()
         {
             return ModSettings.VaseESP;
         }
 
-        /// <summary>是否有任何子弹 mod 开启（追踪/随机/跟随鼠标）。全关时 BulletField.Spawn 注入完全跳过（零干扰）。</summary>
-        /// <summary>是否有任何子弹 mod 开启（追踪/随机/跟随鼠标/自定义子弹）。全关时 BulletField.Spawn 注入完全跳过（零干扰）。
-        /// 注意：自定义子弹类型（BulletType）也要算——否则只选了自定义子弹时 ApplyBulletModsRuntime 不执行，修改子弹无效。</summary>
+        
+        
+        
         public static bool BulletModsActive() { return ModSettings.BulletFollowMouse || ModSettings.BulletTrack || ModSettings.BulletRandom || ModSettings.BulletType.Length > 0; }
 
-        /// <summary>子弹追踪/随机开关：由 patcher 注入到 BulletField.Spawn 开头（data.trackOpen = 此方法返回值）。
-        /// BulletFollowMouse 开 = 追踪失效（直线子弹，由跟随鼠标逻辑拉动）；BulletRandom 开 = 随机外观/速度；BulletTrack 开 = 全部追踪。
-        /// 每 500 颗子弹打一次决策统计日志（确认随机/追踪在 Spawn 层生效）。
-        /// original=原版 trackOpen（调用方传入）。全关时返回 original 保留原版追踪行为——
-        /// 之前强制返回 false 会把所有子弹变直线打不中僵尸（原版追踪类子弹被破坏）。</summary>
+        
+        
+        
+        
+        
         static int _trackTrue, _trackFalse, _trackLogTimer;
         public static bool ShouldTrackBullets(bool original)
         {
             bool r;
-            if (ModSettings.BulletFollowMouse) r = false;   // 跟随鼠标开 → 追踪失效，避免子弹边追踪僵尸边被拉向鼠标（抽搐）
-            else if (ModSettings.BulletTrack) r = true;      // 追踪开 = 全追踪
-            else r = original;   // 随机子弹/全关 → 保持原版命中（随机只随机速度/种类，不打乱追踪——之前强制 50% 直线导致打不中）
+            if (ModSettings.BulletFollowMouse) r = false;   
+            else if (ModSettings.BulletTrack) r = true;      
+            else r = original;   
             if (r) _trackTrue++; else _trackFalse++;
             if (++_trackLogTimer >= 30)
             {
@@ -2095,9 +2095,9 @@ namespace PvzheMod
             return r;
         }
 
-        /// <summary>让所有植物能种地上：玩家种植检查 flag3 = characterConfig.plantGridType.Contains(PLANT)，
-        /// 紫卡（如冰焰豌豆）的 plantGridType 不含 PLANT → 只能 PlantOnPlant 合体、不能单独放。
-        /// 这里给所有植物卡片的 plantGridType 补上 PLANT。</summary>
+        
+        
+        
         static void AddPlantGridTypeAll()
         {
             try
@@ -2136,10 +2136,10 @@ namespace PvzheMod
             catch (System.Exception ex) { Bootstrap.Log("紫卡种植异常: " + ex.Message); }
         }
 
-        /// <summary>强制解锁卡牌：战斗中卡牌栏卡片 _lock=false（解除锁定）。
-        /// 注意：不再强制 alive=true——alive 由游戏 RefreshRuntimeState 计算（阳光+前置植物），
-        /// 强制改 alive 会与游戏打架导致卡牌亮暗闪烁。前置植物限制由 patcher 注入 HasRequiredPlantCover 恒 true 解决。
-        /// 卡牌在 tree.Root 的 HUD/CanvasLayer 下，必须从场景树根遍历。</summary>
+        
+        
+        
+        
         static bool _unlockLogged;
         public static void ForceUnlockPackets(Node root)
         {
@@ -2172,7 +2172,7 @@ namespace PvzheMod
             }
         }
 
-        /// <summary>反射获取属性值（优先）或字段值（沿基类链）。</summary>
+        
         static object FindPropOrFieldVal(object obj, string name)
         {
             try
@@ -2191,18 +2191,18 @@ namespace PvzheMod
             return null;
         }
 
-        /// <summary>获取卡配置的角色配置：0.26 字段是私有 _characterConfig（旧版可能叫 characterConfig），兼容两者。</summary>
+        
         static object GetCharConfig(object cfg)
         {
             if (cfg == null) return null;
-            // 优先 characterConfig 属性 getter（触发懒加载，皮肤数据才从 pck 加载）——
-            // 直接读 _characterConfig 私有字段可能未初始化（返回 null → 检测不到皮肤）
+            
+            
             var v = FindPropOrFieldVal(cfg, "characterConfig");
             if (v == null) v = FindPropOrFieldVal(cfg, "_characterConfig");
             return v;
         }
 
-        /// <summary>反射设置属性值（优先）或字段值（沿基类链）。</summary>
+        
         static void SetPropOrField(object obj, string name, object value)
         {
             try
@@ -2225,14 +2225,14 @@ namespace PvzheMod
         }
 
 
-        /// <summary>追踪搜索间隔：只有追踪开才每帧重搜全图目标；随机子弹发射时种类已定死，不强制每帧重搜（避免卡顿）。</summary>
+        
         public static int TrackIntervalOverride(int original)
         {
             return ModSettings.BulletTrack ? 1 : original;
         }
 
-        /// <summary>随机子弹速度倍率（0.7~1.3），由 patcher 注入到 BulletField.Spawn（data.speed）。
-        /// 随机开时每颗子弹快慢不一，配合追踪/直线随机，随机感明显。</summary>
+        
+        
         public static float RandomizeSpeed(float speed)
         {
             if (!ModSettings.BulletRandom) return speed;
@@ -2244,9 +2244,9 @@ namespace PvzheMod
         static bool _rpcCalled;
         static int _rpcHit;
 
-        static readonly string _bulletCachePath = "user://mod_bullets.txt";   // user:// 两端兼容（手机版无 D: 盘）
-        /// <summary>内置保底子弹 key 列表（原 PROJECTILE_CONFIG 全量 136 种）：ResourceManager 未就绪/缓存缺失时也能列出选项。
-        /// 惰性初始化：避免超大静态构造(cctor)导致 mono 加载合并后主 DLL 崩溃（手机版闪退根因）。</summary>
+        static readonly string _bulletCachePath = "user://mod_bullets.txt";   
+        
+        
         static string[] _defaultProjKeys;
         static string[] GetDefaultProjKeys()
         {
@@ -2257,7 +2257,7 @@ namespace PvzheMod
             _defaultProjKeys = l.ToArray();
             return _defaultProjKeys;
         }
-        // 拆分小方法：超大方法体（136 项数组）在 Mono.Cecil 合并后 mono 加载崩溃（手机版闪退根因），每块 20 项
+        
         static void AddProjKeysA(System.Collections.Generic.List<string> l)
         {
             l.Add("PeaDefault"); l.Add("PeaTrack"); l.Add("FirePea"); l.Add("FirePeaTrack"); l.Add("FireZombiePea");
@@ -2333,7 +2333,7 @@ namespace PvzheMod
             }
             catch { return new string[0]; }
         }
-        /// <summary>子弹配置 key 列表（ModUI 下拉选择用）。优先实时缓存；不可用读缓存文件；最后内置保底。</summary>
+        
         public static string[] GetProjectileKeys()
         {
             try
@@ -2350,7 +2350,7 @@ namespace PvzheMod
             }
             catch { return GetDefaultProjKeys(); }
         }
-        /// <summary>子弹 key → 中文名（词根映射 + 驼峰拆分，未命中显示原 key）。惰性初始化（避免大 cctor 崩）。</summary>
+        
         static System.Collections.Generic.Dictionary<string, string> _bulletZh;
         static System.Collections.Generic.Dictionary<string, string> GetBulletZh()
         {
@@ -2360,7 +2360,7 @@ namespace PvzheMod
             _bulletZh = d;
             return _bulletZh;
         }
-        // 拆分小方法：超大方法体（93 项字典）在合并后 mono 加载崩溃
+        
         static void AddBulletZhA(System.Collections.Generic.Dictionary<string, string> d)
         {
             d["Pea"] = "豌豆"; d["Cob"] = "玉米"; d["Melon"] = "西瓜"; d["WinterMelon"] = "冰瓜"; d["Snow"] = "寒冰";
@@ -2425,11 +2425,11 @@ namespace PvzheMod
         {
             try
             {
-                if (_projKeys != null && _projKeys.Length > 0) return;   // 已缓存
+                if (_projKeys != null && _projKeys.Length > 0) return;   
                 var rmType = FindType("ResourceManager");
                 if (rmType == null) { if (!_rpcLogged) { _rpcLogged = true; Bootstrap.Log("随机子弹: 找不到 ResourceManager"); } }
                 string[] keys = null;
-                // ① 全量清单 PROJECTILE_RESOURCE.Data（名字→路径，静态 Json 启动即有，主菜单也能拿到全量 136+ 种）
+                
                 if (rmType != null)
                 {
                     try
@@ -2450,7 +2450,7 @@ namespace PvzheMod
                     }
                     catch { }
                 }
-                // ② 回退：PROJECTILE_CONFIG 字典（战斗中已加载）
+                
                 if (keys == null || keys.Length == 0)
                 {
                     try
@@ -2474,7 +2474,7 @@ namespace PvzheMod
                     }
                     catch { }
                 }
-                // ③ 内置保底
+                
                 if (keys == null || keys.Length == 0) keys = GetDefaultProjKeys();
                 _projKeys = keys;
                 if (_projKeys != null && _projKeys.Length > 0)
@@ -2486,14 +2486,14 @@ namespace PvzheMod
             catch (System.Exception ex) { if (!_rpcLogged) { _rpcLogged = true; Bootstrap.Log("随机子弹异常: " + ex.Message); } }
         }
 
-        /// <summary>随机子弹 = 随机发射不同种类的子弹：由 patcher 注入到 BulletField.Spawn 开头，
-        /// 随机把 data.config 换成 ResourceManager.PROJECTILE_CONFIG 里的另一种子弹配置（外观/种类随机变化）。
-        /// 例如豌豆射手可能随机打出寒冰豆/火豆/西瓜等不同子弹。</summary>
-        static System.Reflection.MethodInfo _rpcGetCfg; // 缓存 GetProjectileConfig，避免每个子弹都反射
+        
+        
+        
+        static System.Reflection.MethodInfo _rpcGetCfg; 
         static bool _rpcHitLog;
-        static object _projResData;   // 缓存 PROJECTILE_RESOURCE.Data（名字→res 路径）
-        static System.Collections.Generic.Dictionary<string, object> _projPathCache = new();   // name→已加载config 缓存：避免每颗子弹重复 ResourceLoader.Load（手机内存膨胀→闪退）
-        /// <summary>按 PROJECTILE_RESOURCE 清单的路径直接加载子弹配置（字典 GetProjectileConfig 失败时的兜底）。每个 key 只加载一次并缓存。</summary>
+        static object _projResData;   
+        static System.Collections.Generic.Dictionary<string, object> _projPathCache = new();   
+        
         static object LoadProjectileByPath(string name)
         {
             try
@@ -2510,7 +2510,7 @@ namespace PvzheMod
                 object result = null;
                 if (_projResData is System.Collections.IDictionary d && d.Contains(name))
                 {
-                    // d[name] 可能是 string 或 Godot Variant（Variant 结构体 `as string` 会得 null）——两种都兼容
+                    
                     object v = null;
                     try { v = d[name]; } catch { }
                     string path = v as string;
@@ -2523,7 +2523,7 @@ namespace PvzheMod
             }
             catch { return null; }
         }
-        static System.Collections.Generic.Dictionary<string, object> _projDictCache = new();   // name→GetProjectileConfig 结果缓存（避免每 60 帧每颗子弹重复反射 Invoke）
+        static System.Collections.Generic.Dictionary<string, object> _projDictCache = new();   
         static object GetProjCfgCached(string name)
         {
             try
@@ -2546,7 +2546,7 @@ namespace PvzheMod
             }
             try
             {
-                // 自定义子弹类型（玩家在面板选了一种子弹）：所有植物子弹替换成该种类，优先于随机
+                
                 if (!string.IsNullOrEmpty(ModSettings.BulletType))
                 {
                     if (_rpcGetCfg == null)
@@ -2556,10 +2556,10 @@ namespace PvzheMod
                         if (_rpcGetCfg == null) return currentConfig;
                     }
                     string bt = ModSettings.BulletType;
-                    if (bt == "IceCobCannonCob") bt = "CobCannonCob";   // 寒冰玉米炮弹：游戏无独立配置 → 映射到玉米炮弹
+                    if (bt == "IceCobCannonCob") bt = "CobCannonCob";   
                     var fixedCfg = GetProjCfgCached(bt);
                     if (fixedCfg == null)
-                        fixedCfg = LoadProjectileByPath(bt);   // 字典没有 → 按 PROJECTILE_RESOURCE 清单路径直接加载
+                        fixedCfg = LoadProjectileByPath(bt);   
                     if (fixedCfg != null)
                     {
                         _rpcHit++;
@@ -2572,9 +2572,9 @@ namespace PvzheMod
                 }
                 if (!ModSettings.BulletRandom) return currentConfig;
                 if (_projKeys == null || _projKeys.Length == 0) { CacheProjectileKeys(); if (_projKeys == null || _projKeys.Length == 0) return currentConfig; }
-                // 随机池过滤非攻击类（硬币/阳光/宝箱等——随机到会导致"有时失效"）
+                
                 string name = PickRandomProjectileName();
-                // 缓存 GetProjectileConfig（高频调用，不能每子弹都 FindType+GetMethod）
+                
                 if (_rpcGetCfg == null)
                 {
                     var tdmType = FindType("TowerDefenseManager");
@@ -2583,7 +2583,7 @@ namespace PvzheMod
                 }
                 if (string.IsNullOrEmpty(name)) return currentConfig;
                 var cfg = GetProjCfgCached(name);
-                if (cfg == null) cfg = LoadProjectileByPath(name);   // 字典没有 → 按清单路径直接加载（保证随机到的都生效）
+                if (cfg == null) cfg = LoadProjectileByPath(name);   
                 if (cfg != null)
                 {
                     _rpcHit++;
@@ -2595,7 +2595,7 @@ namespace PvzheMod
             catch (System.Exception ex) { Bootstrap.Log("随机子弹换种类异常: " + ex.Message); return currentConfig; }
         }
 
-        /// <summary>随机选一个攻击子弹（避开硬币/阳光/宝箱/磁铁等非攻击类，随机 8 次选不到就任意）。</summary>
+        
         static string PickRandomProjectileName()
         {
             try
@@ -2619,15 +2619,15 @@ namespace PvzheMod
             catch { return _projKeys != null && _projKeys.Length > 0 ? _projKeys[0] : ""; }
         }
 
-        /// <summary>随机子弹方向+速度：由 patcher 注入到 BulletField.Spawn（data.vel）。
-        /// 随机开时每颗子弹方向偏转 ±25° + 速度 0.7~1.3 → 子弹乱飞（斜飞/直线/追踪混合），随机效果明显。
-        /// 注意：追踪子弹（trackOpen=true）的 vel 会被 ProcessTrackData 覆盖，不受影响。</summary>
+        
+        
+        
         public static Godot.Vector2 RandomizeVel(Godot.Vector2 vel)
         {
             if (!ModSettings.BulletRandom) return vel;
             float len = vel.Length();
             if (len < 1f) return vel;
-            float ang = (float)((_bulletRand.NextDouble() * 2.0 - 1.0) * 0.44);   // ±25°
+            float ang = (float)((_bulletRand.NextDouble() * 2.0 - 1.0) * 0.44);   
             float nx = vel.X * Mathf.Cos(ang) - vel.Y * Mathf.Sin(ang);
             float ny = vel.X * Mathf.Sin(ang) + vel.Y * Mathf.Cos(ang);
             return new Godot.Vector2(nx, ny).Normalized() * len * (float)(0.7 + _bulletRand.NextDouble() * 0.6);
@@ -2636,20 +2636,20 @@ namespace PvzheMod
         static bool _bulkPlanting;
         static System.Reflection.MethodInfo _plantColumnMethod;
 
-        /// <summary>种一列出列：由 patcher 注入到 TowerDefenseInGamePacketShow.Plant(Vector2I,...) 开头。
-        /// 只对玩家种植生效（罐子内容/僵尸生成走 TowerDefensePacketConfig.Plant，不经过这里，
-        /// 所以不会整列复制罐子/僵尸）。内部从 packetShow.config 拿配置，对同列其他行调 config.Plant。</summary>
-        /// <summary>卡价不涨价：patcher 注入 TowerDefensePacketConfig.GetCostRise 开头，开则返回 0（金卡/重复购买不再涨价）。</summary>
+        
+        
+        
+        
         public static bool ShouldNoCostRise() { return ModSettings.NoCostRise; }
-        /// <summary>零消费：patcher 注入 TowerDefensePacketConfig.GetCost 开头，开则返回 0（所有卡免费）。</summary>
+        
         public static bool ShouldZeroCost() { return ModSettings.ZeroCost; }
-        /// <summary>所有关卡可选卡：patcher 注入 TowerDefenseLevelConfig.get_packetBankMethod 开头，开则返回 CHOOSE(1)。</summary>
+        
         public static bool ShouldForceChoose() { return ModSettings.CanChooseAll; }
-        /// <summary>Boss 不鞠躬：patcher 注入 TowerDefenseZombieBoss.HeadExitedEntered 开头，开则 return。</summary>
+        
         public static bool ShouldBossNoBow() { return ModSettings.BossNoBow; }
-        /// <summary>禁止投掷小鬼：patcher 注入 ImpThrowerComponent.SpawnImp 开头，开则 return。</summary>
+        
         public static bool ShouldNoThrowImp() { return ModSettings.NoThrowImp; }
-        /// <summary>成长植物秒成熟：patcher 注入 GrowUpComponent.PhysicsProcess 开头，开则计时器拉满→当场到最大形态。</summary>
+        
         public static bool ShouldInstantGrow() { return ModSettings.InstantGrow; }
 
         static int _noZombieTimer;
@@ -2667,7 +2667,7 @@ namespace PvzheMod
         static int _squashTimer;
         static readonly System.Collections.Generic.List<Node2D> _squashCache = new();
         static int _squashRefreshTimer;
-        /// <summary>禁止出僵尸：收集所有 Zombie camp 节点并删除（每 15 帧，简单可靠）。</summary>
+        
         static void RemoveAllZombies(Node root)
         {
             try
@@ -2684,10 +2684,10 @@ namespace PvzheMod
             catch { }
         }
 
-        /// <summary>“禁止出僵尸”的清理入口：联机镜像模式下跳过房主同步来的真僵尸。
-        /// 这样客机等价于“不刷自己的怪”，但房主那边的僵尸照样在你场上走。
-        /// ★ IsMirroredEntity 现在会把“正在认领中的镜像”也算进去 ——
-        ///   否则刚生成还没认领的镜像会被当成自己的怪删掉，还会把 Dead 传给房主（房主真僵尸被删）。</summary>
+        
+        
+        
+        
         static void RemoveZombiesForNoSpawn(Node root)
         {
             try
@@ -2700,7 +2700,7 @@ namespace PvzheMod
                 {
                     var n2 = list[i];
                     if (n2 == null || !GodotObject.IsInstanceValid(n2)) continue;
-                    if (NetMirror.IsMirroredEntity(n2)) continue;   // 镜像僵尸（含认领中的）：留着
+                    if (NetMirror.IsMirroredEntity(n2)) continue;   
                     try { n2.QueueFree(); n++; } catch { }
                 }
                 if (n > 0 && !_netPurgeLogged)
@@ -2714,7 +2714,7 @@ namespace PvzheMod
 
         static bool _netPurgeLogged;
 
-        /// <summary>一键植物死亡：销毁场上所有植物（CollectPlants 自遍历）。</summary>
+        
         public static int KillAllPlants()
         {
             int n = 0;
@@ -2736,12 +2736,12 @@ namespace PvzheMod
             return n;
         }
 
-        // ===== 官方 CommandManager 缺失功能补齐 =====
+        
 
-        /// <summary>按模式一键通关：遍历 LevelDictionary + 官方关卡注册表 LevelResource.json，按 key 前缀过滤当前模式关卡，
-        /// 设 Finish=1 + Difficult + Star=3 + Reward。mode: Adventure / Challenge / MiniGame / PuzzleGame / Survival / IZM2。
-        /// 注：0.25.5 的 res://Core/CommandManager/XXXInit.json 在 0.26/0.27 不存在（0.27 pck 只有 Asset/Config/Save/LevelInit.json），
-        /// 改用遍历关卡字典 + 官方注册表（覆盖未注册的新关卡）。</summary>
+        
+        
+        
+        
         public static void CompleteMode(string mode)
         {
             int done = 0;
@@ -2754,7 +2754,7 @@ namespace PvzheMod
                 var getVal = gsmType.GetMethod("GetLevelValue", new Type[] { typeof(string) });
                 var setVal = gsmType.GetMethod("SetLevelValue", new Type[] { typeof(string), typeof(Godot.Collections.Dictionary) });
                 if (getVal == null || setVal == null) { Bootstrap.Log("通关" + mode + ": GetLevelValue/SetLevelValue 缺失"); return; }
-                // ① 存档字典中匹配模式的关卡
+                
                 var getDict = gsmType.GetMethod("GetLevelDictionary", Type.EmptyTypes);
                 var dict = getDict != null ? getDict.Invoke(inst, null) : null;
                 if (dict is Godot.Collections.Dictionary gd)
@@ -2767,7 +2767,7 @@ namespace PvzheMod
                         done += SetLevelFinish(inst, getVal, setVal, key, true, true, true);
                     }
                 }
-                // ② 官方关卡注册表 LevelResource.json 中匹配模式的关卡（覆盖 0.27 未注册的新关卡）
+                
                 var officialKeys = LoadOfficialLevelKeys();
                 foreach (var key in officialKeys)
                 {
@@ -2781,8 +2781,8 @@ namespace PvzheMod
             catch (System.Exception ex) { Bootstrap.Log("通关" + mode + " 异常: " + ex.Message); }
         }
 
-        /// <summary>关卡 key 前缀匹配（save.res + LevelResource.json 实测 0.27）：
-        /// 冒险=LevelX_Y（排除 TryLevel），挑战=Challenge_，小游戏=MiniGames_/Shooting_/Try_，拼图=Vase_/IZM_，生存=Survival_，IZM2=IZM2_。</summary>
+        
+        
         static bool KeyMatchesMode(string key, string mode)
         {
             try
@@ -2801,7 +2801,7 @@ namespace PvzheMod
             return false;
         }
 
-        /// <summary>通用：读取官方关卡注册表 Asset/Config/Level/LevelResource.json 全部 SaveKey（0.27 共 551 关）。失败返回空表。</summary>
+        
         static System.Collections.Generic.List<string> LoadOfficialLevelKeys()
         {
             var keys = new System.Collections.Generic.List<string>();
@@ -2819,7 +2819,7 @@ namespace PvzheMod
             return keys;
         }
 
-        /// <summary>通用：对单个关卡 key 设置通关标记（Finish/Mower/Difficult），返回 1=成功 0=跳过。</summary>
+        
         static int SetLevelFinish(object gsm, System.Reflection.MethodInfo getVal, System.Reflection.MethodInfo setVal, string key, bool mower, bool difficult, bool finish)
         {
             try
@@ -2839,8 +2839,8 @@ namespace PvzheMod
             return 0;
         }
 
-        /// <summary>商店全部物品解锁（复刻官方 CommandManager.GetShopAllItemsButtonPressed）：
-        /// 遍历 ResourceManager.SHOPS 所有商店页面条目，Feature 类型 SetFeatureValue(openMaxNum)，TowerDefensePacket 类型设 Unlock=true，然后保存。</summary>
+        
+        
         public static void GetShopAllItems()
         {
             try
@@ -2923,7 +2923,7 @@ namespace PvzheMod
             catch (System.Exception ex) { Bootstrap.Log("商店全部物品异常: " + ex.Message); }
         }
 
-        /// <summary>重置脑子（复刻官方 CommandManager.ResetAllBrains）：清空 Brain feature 的 brainLine，再按地图行数重建。</summary>
+        
         public static void ResetAllBrains()
         {
             try
@@ -2974,8 +2974,8 @@ namespace PvzheMod
             catch (System.Exception ex) { Bootstrap.Log("重置脑子异常: " + ex.Message); }
         }
 
-        /// <summary>添加/移除屏幕天气效果（复刻官方 CommandManager.AddRainButtonPressed 等）。
-        /// name=Rain/Storm，add=true 添加、false 移除。需关卡有 ScreenEffect feature。</summary>
+        
+        
         public static void ToggleScreenEffect(string name, bool add)
         {
             try
@@ -2983,11 +2983,11 @@ namespace PvzheMod
                 var tdm = GetTdmInstance();
                 if (tdm == null || _tdmType == null) return;
                 object control = null;
-                // 0.26：currentControl 是字段（不是 CurrentControl 属性）！
+                
                 try { var cp = _tdmType.GetProperty("CurrentControl", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static); if (cp != null) control = cp.GetValue(null); } catch { }
                 if (control == null) control = FindFieldVal(tdm, "currentControl");
                 if (control == null) { Bootstrap.Log("屏幕效果: 无当前关卡"); return; }
-                // GetFeature 参数是 StringName（不是 string）！用 FindMethodExact 避开泛型 GetFeature<T> 歧义
+                
                 var gf = FindMethodExact(control.GetType(), "GetFeature", new Type[] { typeof(Godot.StringName) });
                 var se = gf != null ? gf.Invoke(control, new object[] { new Godot.StringName("ScreenEffect") }) : null;
                 if (se == null) { Bootstrap.Log("屏幕效果: 无 ScreenEffect feature"); return; }
@@ -2999,13 +2999,13 @@ namespace PvzheMod
                 if (add && !exists && addM != null) { addM.Invoke(se, new object[] { name }); Bootstrap.Log("屏幕效果: 已添加 " + name); }
                 else if (!add && exists && delM != null) { delM.Invoke(se, new object[] { name }); Bootstrap.Log("屏幕效果: 已移除 " + name); }
                 else Bootstrap.Log("屏幕效果: " + name + (add ? " 已存在" : " 不存在"));
-                // 兜底：直接删除场景里的雨/风暴效果节点（确保"直接删掉状态"——DeleteScreenEffect 可能只从字典删）
+                
                 if (!add) DeleteScreenEffectNodes(name);
             }
             catch (System.Exception ex) { Bootstrap.Log("屏幕效果异常: " + ex.Message); }
         }
 
-        /// <summary>直接删除场景里的雨/风暴效果节点（ScreenEffectRain/ScreenEffectStorm），确保停雨/停雷暴生效。</summary>
+        
         static void DeleteScreenEffectNodes(string name)
         {
             try
@@ -3031,8 +3031,8 @@ namespace PvzheMod
             }
         }
 
-        /// <summary>波次暂停：设 CommandManager.debugWavePaused=true（官方 TowerDefenseBattleFeatureWave.WavePhysicsProcess 读到就跳过波次处理）。
-        /// 由 OnFrame 每帧保持（防游戏重置）。</summary>
+        
+        
         public static void ApplyWavePaused()
         {
             try
@@ -3049,14 +3049,14 @@ namespace PvzheMod
             catch { }
         }
 
-        // ===== 刷怪倍数 =====
+        
         static readonly System.Collections.Generic.Dictionary<string, double> _spawnOrigNums = new System.Collections.Generic.Dictionary<string, double>();
         static int _spawnMultLastWave = -1;
         static object _spawnMultCfg;
         static bool _spawnMultLogged;
 
-        /// <summary>遍历 TowerDefenseControlNew 的 features 字典，找类型为 TowerDefenseBattleFeatureWave 的实例
-        /// （GetFeature("Wave") 失败时的兜底，不依赖 key 名）。</summary>
+        
+        
         static object FindWaveFeatureInstance(object control)
         {
             try
@@ -3089,8 +3089,8 @@ namespace PvzheMod
             return null;
         }
 
-        /// <summary>刷怪倍数：把 wave 配置每波 Spawn 的 Num 从原始值 × 倍数（用户调 ModSettings.SpawnMultiplier）。
-        /// 波次变化时应用（当前波+下一波），原始 Num 首次保存，改倍数后后续波用新倍数。关卡切换重置。</summary>
+        
+        
         public static void ApplySpawnMultiplier()
         {
             try
@@ -3099,18 +3099,18 @@ namespace PvzheMod
                 if (mult <= 1) return;
                 var tdm = GetTdmInstance();
                 if (tdm == null || _tdmType == null) return;
-                object control = FindFieldVal(tdm, "currentControl");   // 字段（官方 CommandManager IL 确认）
+                object control = FindFieldVal(tdm, "currentControl");   
                 if (control == null) control = FindPropOrFieldVal(tdm, "currentControl");
                 if (control == null) return;
                 object wave = null;
-                // 1) GetFeature("Wave")（官方 TowerDefenseControlNew.GetFeature(StringName) 查 features 字典；用 FindMethodExact 避开泛型歧义）
+                
                 try
                 {
                     var gf = FindMethodExact(control.GetType(), "GetFeature", new Type[] { typeof(Godot.StringName) });
                     if (gf != null) wave = gf.Invoke(control, new object[] { new Godot.StringName("Wave") });
                 }
                 catch { }
-                // 2) 兜底：遍历 features 字典找 TowerDefenseBattleFeatureWave 值
+                
                 if (wave == null) wave = FindWaveFeatureInstance(control);
                 if (wave == null)
                 {
@@ -3126,14 +3126,14 @@ namespace PvzheMod
                 else if (cw is double cwd) curWave = (int)cwd;
                 if (curWave == _spawnMultLastWave) return;
                 _spawnMultLastWave = curWave;
-                var waveArr = FindPropOrFieldVal(cfg, "wave");   // get_wave 属性
+                var waveArr = FindPropOrFieldVal(cfg, "wave");   
                 if (!(waveArr is System.Collections.IEnumerable waveEnum)) return;
                 int waveIdx = 0;
                 foreach (var waveObj in waveEnum)
                 {
                     if (waveObj == null) { waveIdx++; continue; }
                     if (waveIdx != curWave && waveIdx != curWave + 1) { waveIdx++; continue; }
-                    // spawn 是小写字段（Array<TowerDefenseLevelSpawnConfig>）
+                    
                     var spawnList = FindFieldVal(waveObj, "spawn");
                     if (spawnList == null) spawnList = FindFieldVal(waveObj, "Spawn");
                     if (spawnList == null) spawnList = FindPropOrFieldVal(waveObj, "spawn");
@@ -3145,7 +3145,7 @@ namespace PvzheMod
                         try
                         {
                             string key = waveIdx + "_" + spIdx;
-                            // num 是小写 Int32 字段（0.26 实测），兜底大写 Num double
+                            
                             var numF = spawnObj.GetType().GetField("num", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
                             if (numF == null) numF = spawnObj.GetType().GetField("Num", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
                             double curVal = -1;
@@ -3188,39 +3188,39 @@ namespace PvzheMod
             catch { }
         }
 
-        // ===== 自制关卡（咖啡豆赌博 / 导入关卡）状态 =====
-        static bool _customLevelInit;       // 卡槽是否已改造
-        static int _customWave;             // 当前波次索引
-        static int _customWaveTimer;        // 波次帧计数
-        static int _customExitTimer;        // 不在对局帧计数（用于退出模式）
-        static bool _customNoSpawnSaved;    // 进入时 NoZombieSpawn 原值
-        static bool _customNoSpawnTouched;  // 是否已临时开启禁止出怪
-        static bool _coffeeGamble;          // 咖啡豆赌博模式（种咖啡豆随机生成；导入关卡为 false）
+        
+        static bool _customLevelInit;       
+        static int _customWave;             
+        static int _customWaveTimer;        
+        static int _customExitTimer;        
+        static bool _customNoSpawnSaved;    
+        static bool _customNoSpawnTouched;  
+        static bool _coffeeGamble;          
         class CustomWaveDef { public int delay; public string zombie; public int num; }
-        static System.Collections.Generic.List<CustomWaveDef> _customWaves;   // 当前波次列表（导入或默认）
+        static System.Collections.Generic.List<CustomWaveDef> _customWaves;   
         static string _importedMap;
         static string _importedCardMode;
-        static string _importedTemplate;      // 官方关卡模板（res:// 路径，可选）：克隆官方配置为基础
-        static System.Collections.Generic.List<(string name, string val)> _importedFeatures;  // 机制 FEATURE=name:params
+        static string _importedTemplate;      
+        static System.Collections.Generic.List<(string name, string val)> _importedFeatures;  
         static System.Collections.Generic.List<string> _importedCards;
         static System.Collections.Generic.List<CustomWaveDef> _importedWaves;
-        static System.Collections.Generic.List<(string id, string prop, string val)> _importedOverrides;   // 属性覆盖 id:prop=val
-        static System.Collections.Generic.List<(int x, int y, string id)> _importedPrePlant;              // 初始植物 x,y:id
-        static System.Collections.Generic.List<(int x, int y, string id)> _importedPreZombie;             // 初始僵尸 x,y:id
-        static bool _customPreDone;            // 初始布局是否已生成
-        static int _overrideApplyTimer;        // 属性覆盖应用降频
-        static int _globalOverrideTimer;       // 全局覆盖应用降频
-        static bool _consoleReady;             // 整树 ProcessMode=Always 已确保（切场景重新挂载后重置）
-        static int _consoleTimer;              // 控制台挂载降频
-        static Node _consoleRoot;              // 最近一帧根节点（控制台查找/呼出用）
-        static double _consoleKeyLastMs = -1000; // 控制台按键防重（300ms 内只触发一次）
-        static bool _capPrev;                  // 音量减轮询边沿
-        static System.Collections.Generic.List<(string id, string prop, string val)> _ovWalkList;      // 当前要应用的覆盖列表（OverrideWalk 用）
-        static System.Collections.Generic.List<(string id, string prop, string val)> _globalOverrides; // 全局植物属性覆盖（所有关卡生效）
+        static System.Collections.Generic.List<(string id, string prop, string val)> _importedOverrides;   
+        static System.Collections.Generic.List<(int x, int y, string id)> _importedPrePlant;              
+        static System.Collections.Generic.List<(int x, int y, string id)> _importedPreZombie;             
+        static bool _customPreDone;            
+        static int _overrideApplyTimer;        
+        static int _globalOverrideTimer;       
+        static bool _consoleReady;             
+        static int _consoleTimer;              
+        static Node _consoleRoot;              
+        static double _consoleKeyLastMs = -1000; 
+        static bool _capPrev;                  
+        static System.Collections.Generic.List<(string id, string prop, string val)> _ovWalkList;      
+        static System.Collections.Generic.List<(string id, string prop, string val)> _globalOverrides; 
         static bool _globalOverridesLoaded;
         static string _globalOverridesPath;
 
-        /// <summary>点「自制关卡（阳光豆赌博）」进入：进对局 + 开启自制关卡模式。</summary>
+        
         public static void LaunchCustomLevel()
         {
             try
@@ -3236,14 +3236,14 @@ namespace PvzheMod
                 _customWaves = DefaultWaves();
                 object cfg = CustomLevelSource.GetTestLevelConfig();
                 if (cfg == null) { Bootstrap.Log("自制关卡: 配置加载失败 " + CustomLevelSource.TestLevelPath); return; }
-                // 改造配置：前院地图 + 预设固定卡槽（咖啡豆，禁自选）
+                
                 ApplyCustomLevelConfig(cfg);
                 EnterLevelWithConfig(cfg);
             }
             catch (System.Exception ex) { Bootstrap.Log("自制关卡异常: " + ex.Message); }
         }
 
-        /// <summary>改造自制关卡配置：map=Frontlawn(前院) + _packetBankMethod=PRESET(固定预设，禁自选) + packetBankList=咖啡豆x6。失败只日志不阻断。</summary>
+        
         static void ApplyCustomLevelConfig(object cfg)
         {
             try
@@ -3272,7 +3272,7 @@ namespace PvzheMod
             catch (System.Exception ex) { Bootstrap.Log("自制关卡配置改造异常: " + ex.Message); }
         }
 
-        /// <summary>获取咖啡豆卡配置（GetPacketIds 里匹配 Coffeebean/CoffeeBean，fallback 匹配 Coffee 排除 leaf/Blover/Sheild）。</summary>
+        
         static object GetCoffeeBeanConfig()
         {
             try
@@ -3303,7 +3303,7 @@ namespace PvzheMod
             catch (System.Exception ex) { Bootstrap.Log("自制关卡咖啡豆异常: " + ex.Message); return null; }
         }
 
-        /// <summary>默认 3 波普通僵尸（3/5/8，每 25 秒）。</summary>
+        
         static System.Collections.Generic.List<CustomWaveDef> DefaultWaves()
         {
             var l = new System.Collections.Generic.List<CustomWaveDef>();
@@ -3313,7 +3313,7 @@ namespace PvzheMod
             return l;
         }
 
-        /// <summary>解析 .pvzlevel 关卡文件（自定义紧凑格式）为内存数据。失败返回 false。</summary>
+        
         static bool ParsePvzLevelFile(string path)
         {
             try
@@ -3359,7 +3359,7 @@ namespace PvzheMod
                             }
                             break;
                         case "WAVE":
-                            // 格式：delay:zombie×num（或 delay:zombie，默认 num=1）
+                            
                             var d = new CustomWaveDef { delay = 25, zombie = "ZombieNormal", num = 1 };
                             string rest = val;
                             int colon = val.IndexOf(':');
@@ -3388,7 +3388,7 @@ namespace PvzheMod
                             _importedWaves.Add(d);
                             break;
                         case "OVERRIDE":
-                            // 格式：id:prop=val,prop=val （cost/cooldown/hp/fireInterval/damage/range/sunProduce/speed）
+                            
                             {
                                 int co = val.IndexOf(':');
                                 if (co > 0)
@@ -3405,7 +3405,7 @@ namespace PvzheMod
                             break;
                         case "PREPLANT":
                         case "PREZOMBIE":
-                            // 格式：x,y:id
+                            
                             {
                                 int cc = val.IndexOf(':');
                                 if (cc > 0)
@@ -3428,7 +3428,7 @@ namespace PvzheMod
             catch (System.Exception ex) { Bootstrap.Log("导入关卡解析异常: " + ex.Message); return false; }
         }
 
-        /// <summary>导入 .pvzlevel 关卡文件：解析 → 应用地图/卡槽/波次 → 进对局。供 ModUI「导入关卡」调用。</summary>
+        
         public static void ImportLevelFile(string path)
         {
             try
@@ -3444,7 +3444,7 @@ namespace PvzheMod
                 _customNoSpawnTouched = false;
                 _coffeeGamble = false;
                 _customWaves = (_importedWaves != null && _importedWaves.Count > 0) ? _importedWaves : DefaultWaves();
-                // 基础配置：优先官方关卡模板（克隆官方全部机制），否则内置测试关卡
+                
                 object cfg;
                 if (!string.IsNullOrEmpty(_importedTemplate))
                 {
@@ -3457,13 +3457,13 @@ namespace PvzheMod
                     cfg = CustomLevelSource.GetTestLevelConfig();
                     if (cfg == null) { Bootstrap.Log("导入关卡: 基础配置加载失败"); return; }
                 }
-                // 地图
+                
                 if (!string.IsNullOrEmpty(_importedMap))
                 {
                     var mapF = FindFieldInfo(cfg, "map");
                     if (mapF != null && mapF.FieldType == typeof(string)) mapF.SetValue(cfg, _importedMap);
                 }
-                // 卡槽模式（preset/choose）
+                
                 var bm = FindFieldInfo(cfg, "_packetBankMethod");
                 if (bm != null && bm.FieldType.IsEnum)
                 {
@@ -3471,7 +3471,7 @@ namespace PvzheMod
                     string enumName = mode.StartsWith("choose") ? "CHOOSE" : "PRESET";
                     try { bm.SetValue(cfg, Enum.Parse(bm.FieldType, enumName, true)); } catch { }
                 }
-                // 卡槽列表
+                
                 if (_importedCards != null && _importedCards.Count > 0)
                 {
                     var pbl = FindFieldInfo(cfg, "packetBankList");
@@ -3487,7 +3487,7 @@ namespace PvzheMod
                         pbl.SetValue(cfg, arr);
                     }
                 }
-                // 应用关卡机制（FEATURE=name），进对局开对应 MOD 功能
+                
                 if (_importedFeatures != null && _importedFeatures.Count > 0)
                 {
                     foreach (var (fname, _) in _importedFeatures)
@@ -3513,7 +3513,7 @@ namespace PvzheMod
             catch (System.Exception ex) { Bootstrap.Log("导入关卡异常: " + ex.Message); }
         }
 
-        /// <summary>导出图鉴数据 pvz_data.json（关卡制作器加载用）：全图鉴 id+中文名+卡层属性 + 地图清单。返回文件路径。</summary>
+        
         public static string ExportPvzData()
         {
             try
@@ -3528,33 +3528,33 @@ namespace PvzheMod
             catch (System.Exception ex) { Bootstrap.Log("导出图鉴数据异常: " + ex.Message); return null; }
         }
 
-        /// <summary>游戏 exe 所在目录。</summary>
+        
         static string GetExeDir()
         {
             try { var exe = Godot.OS.GetExecutablePath(); int si = LastSlashIdx(exe); if (si > 0) return ReplaceChars(exe.Substring(0, si), '/', '\\'); } catch { }
             return Godot.ProjectSettings.GlobalizePath("user://");
         }
 
-        /// <summary>构建图鉴数据 JSON（真中文名+属性+地图清单）。</summary>
+        
         static string BuildPvzDataJson()
         {
             var sb = new System.Text.StringBuilder();
             sb.AppendLine("{");
-            // 植物
+            
             sb.AppendLine("  \"plants\": [");
             var pRows = new System.Collections.Generic.List<string>();
             var plants = GetPacketIds(true);
             foreach (var id in plants) { if (string.IsNullOrEmpty(id)) continue; pRows.Add("    " + DumpCardJson(id, true)); }
             sb.AppendLine(string.Join(",\n", pRows));
             sb.AppendLine("  ],");
-            // 僵尸
+            
             sb.AppendLine("  \"zombies\": [");
             var zRows = new System.Collections.Generic.List<string>();
             var zombies = GetPacketIds(false);
             foreach (var id in zombies) { if (string.IsNullOrEmpty(id)) continue; zRows.Add("    " + DumpCardJson(id, false)); }
             sb.AppendLine(string.Join(",\n", zRows));
             sb.AppendLine("  ],");
-            // 地图（内置常用 + 格子数）
+            
             sb.AppendLine("  \"maps\": [");
             var mRows = new System.Collections.Generic.List<string>();
             var maps = new (string id, string name, int cols, int rows)[]
@@ -3577,7 +3577,7 @@ namespace PvzheMod
             return sb.ToString();
         }
 
-        /// <summary>导出关卡制作器资源包（levelmaker/）：图鉴数据（真中文）+地图背景+卡牌图标。返回目录。</summary>
+        
         public static string ExportLevelMakerAssets()
         {
             try
@@ -3586,9 +3586,9 @@ namespace PvzheMod
                 string mapsDir = lmDir + "\\maps";
                 Godot.DirAccess.MakeDirAbsolute(lmDir);
                 Godot.DirAccess.MakeDirAbsolute(mapsDir);
-                // 图鉴数据（真中文名）
+                
                 WriteTextGodot(lmDir + "\\pvz_data.json", BuildPvzDataJson());
-                // 地图背景（游戏资源渲染保存 PNG）
+                
                 var maps = new (string id, string res)[]
                 {
                     ("Frontlawn", "res://Asset/Texture/TowerDefense/Background/TowerDefenseMap/Frontlawn/Frontlawn.jpg"),
@@ -3616,7 +3616,7 @@ namespace PvzheMod
                     }
                     catch { }
                 }
-                // 卡牌图标（游戏内渲染分帧导出）
+                
                 StartIconExport();
                 Bootstrap.Log("导出制作器资源包: " + lmDir + " 地图" + okMaps + "张");
                 return lmDir;
@@ -3630,7 +3630,7 @@ namespace PvzheMod
             return dir + (dir.EndsWith("\\") || dir.EndsWith("/") ? "" : "\\") + "levelmaker";
         }
 
-        /// <summary>递归收集官方关卡配置 .tres 到清单行。</summary>
+        
         static void CollectOfficialTres(string dir, string chapter, System.Collections.Generic.List<string> rows)
         {
             var da = Godot.DirAccess.Open(dir);
@@ -3650,7 +3650,7 @@ namespace PvzheMod
                 CollectOfficialTres(dir + "/" + dirs[i], chapter, rows);
         }
 
-        /// <summary>导出官方关卡清单 official_levels.json（制作器「官方模板」下拉用）。返回路径。</summary>
+        
         public static string ExportOfficialLevelList()
         {
             try
@@ -3672,7 +3672,7 @@ namespace PvzheMod
             catch (System.Exception ex) { Bootstrap.Log("导出官方关卡清单异常: " + ex.Message); return null; }
         }
 
-        // ===== 图标分帧导出（游戏内渲染卡牌图标截图，每帧 2 张）=====
+        
         class IconJob
         {
             public Godot.SubViewport vp;
@@ -3711,7 +3711,7 @@ namespace PvzheMod
             try
             {
                 var tree = root != null ? root.GetTree() : null;
-                // 处理已渲染 >=3 帧的 job（截图保存 + 释放）
+                
                 for (int i = _iconJobs.Count - 1; i >= 0; i--)
                 {
                     var job = _iconJobs[i];
@@ -3731,7 +3731,7 @@ namespace PvzheMod
                         _iconJobs.RemoveAt(i);
                     }
                 }
-                // 创建新 job（每帧 2 张）
+                
                 if (tree != null)
                 {
                     for (int k = 0; k < 2 && _iconIdx < _iconQueue.Count; k++)
@@ -3760,10 +3760,10 @@ namespace PvzheMod
             if (m == null) return;
             var sprite = m.Invoke(null, new object[] { cfg });
             if (!(sprite is Godot.Node2D n2)) return;
-            // 卡牌图标渲染配置：SubViewport 离屏截图必须 CPU pose 渲染（卡牌节点同款配置）
+            
             try
             {
-                // 播放卡牌图标动画剪辑（packetAnimeClip=BodyIdle），否则 sprite 空白
+                
                 var clip = FindPropOrFieldVal(cfg, "packetAnimeClip");
                 if (clip is string cs && !string.IsNullOrEmpty(cs))
                 {
@@ -3780,7 +3780,7 @@ namespace PvzheMod
                 SetPropOrField(n2, "ProcessMode", Godot.Node.ProcessModeEnum.Always);
             }
             catch { }
-            // SubViewport 离屏渲染截图（大一点，裁剪后居中）
+            
             var vp = new Godot.SubViewport();
             vp.Size = new Godot.Vector2I(256, 256);
             vp.RenderTargetUpdateMode = Godot.SubViewport.UpdateMode.Always;
@@ -3791,14 +3791,14 @@ namespace PvzheMod
             _iconJobs.Add(new IconJob { vp = vp, path = iconsDir + "\\" + id + ".png", frame = 0 });
         }
 
-        /// <summary>图标截图：裁剪到非透明内容并居中到 160×160 透明画布。</summary>
+        
         static void SaveIconCentered(Godot.Image img, string path)
         {
             try
             {
                 var used = img.GetUsedRect();
                 if (used.Size.X < 2 || used.Size.Y < 2) { img.SavePng(path); return; }
-                // 裁剪到内容边界（Godot 原地 API）
+                
                 img.Crop(used.Size.X, used.Size.Y);
                 int cw = img.GetWidth(), ch = img.GetHeight();
                 if (cw > 150 || ch > 150)
@@ -3815,7 +3815,7 @@ namespace PvzheMod
             catch { try { img.SavePng(path); } catch { } }
         }
 
-        /// <summary>取卡显示名，若为翻译 key 则用游戏翻译系统转中文（供导出图鉴数据）。</summary>
+        
         static string GetPacketDisplayNameZh(string id)
         {
             try
@@ -3832,7 +3832,7 @@ namespace PvzheMod
             catch { return id; }
         }
 
-        /// <summary>单张卡导出 JSON（id/中文名/卡层属性 cost/cooldown）。</summary>
+        
         static string DumpCardJson(string id, bool plant)
         {
             try
@@ -3846,7 +3846,7 @@ namespace PvzheMod
                     if (v is int ci && ci >= 0) cost = ci; else if (v is double cd2 && cd2 >= 0) cost = cd2; else if (v is float cf2 && cf2 >= 0) cost = cf2;
                     var w = FindPropOrFieldVal(cfg, "overridePacketCooldown");
                     if (w is double cdv && cdv >= 0) cd = cdv; else if (w is float cfv && cfv >= 0) cd = cfv; else if (w is int civ && civ >= 0) cd = civ;
-                    // 角色配置兜底（override 未设置时用角色真实属性）
+                    
                     var cc = FindPropOrFieldVal(cfg, "characterConfig");
                     if (cost < 0 && cc != null)
                     {
@@ -3866,7 +3866,7 @@ namespace PvzheMod
             catch { return "{ \"id\": \"" + EscapeJson(id) + "\", \"name\": \"" + EscapeJson(id) + "\", \"cost\": 0, \"cooldown\": 0 }"; }
         }
 
-        /// <summary>Godot FileAccess 读取所有行（规避 AOT 裁剪导致 System.IO.File.ReadAllLines 不可用）。</summary>
+        
         static string[] ReadLinesGodot(string path)
         {
             try
@@ -3896,21 +3896,21 @@ namespace PvzheMod
             catch { return false; }
         }
 
-        /// <summary>手写找最后分隔符（AOT 下 System.String.LastIndexOfAny 被裁剪不可用）。</summary>
+        
         static int LastSlashIdx(string s)
         {
             int idx = -1;
             for (int i = 0; i < s.Length; i++) if (s[i] == '\\' || s[i] == '/') idx = i;
             return idx;
         }
-        /// <summary>手写找最后字符（AOT 保险，避免 LastIndexOf(char) 被裁）。</summary>
+        
         static int LastCharIdx(string s, char c)
         {
             int idx = -1;
             for (int i = 0; i < s.Length; i++) if (s[i] == c) idx = i;
             return idx;
         }
-        /// <summary>把路径统一为反斜杠（Godot DirAccess 对混合斜杠可能打不开目录）。</summary>
+        
         static string ReplaceChars(string s, char from, char to)
         {
             if (string.IsNullOrEmpty(s)) return s;
@@ -3919,7 +3919,7 @@ namespace PvzheMod
             return sb.ToString();
         }
 
-        /// <summary>取文件名（去目录去扩展名）。</summary>
+        
         public static string FileNameNoExt(string path)
         {
             try
@@ -3933,7 +3933,7 @@ namespace PvzheMod
         }
 
         static string _levelsDir;
-        /// <summary>关卡库目录（游戏 exe 目录/levels/）。</summary>
+        
         static string GetLevelsDir()
         {
             try
@@ -3951,7 +3951,7 @@ namespace PvzheMod
             catch { return null; }
         }
 
-        /// <summary>列出关卡库（levels/*.pvzlevel）绝对路径，供「关卡栏」显示。</summary>
+        
         public static System.Collections.Generic.List<string> ListCustomLevels()
         {
             var list = new System.Collections.Generic.List<string>();
@@ -3974,7 +3974,7 @@ namespace PvzheMod
             return list;
         }
 
-        /// <summary>复制关卡文件到关卡库（levels/），供「关卡栏」显示。</summary>
+        
         public static bool ImportLevelToLibrary(string srcPath)
         {
             try
@@ -3999,7 +3999,7 @@ namespace PvzheMod
             catch (System.Exception ex) { Bootstrap.Log("关卡库导入异常: " + ex.Message); return false; }
         }
 
-        // ===== 全局植物属性覆盖（所有关卡生效，制作器导出的 plant_overrides.txt）=====
+        
         static string GlobalOverridesPath()
         {
             if (_globalOverridesPath != null) return _globalOverridesPath;
@@ -4039,14 +4039,14 @@ namespace PvzheMod
             catch (System.Exception ex) { Bootstrap.Log("全局属性覆盖加载异常: " + ex.Message); }
         }
 
-        /// <summary>全局覆盖是否有效（供 UI 显示条数）。</summary>
+        
         public static int GetGlobalOverrideCount()
         {
             try { EnsureGlobalOverridesLoaded(); return _globalOverrides == null ? 0 : _globalOverrides.Count; }
             catch { return 0; }
         }
 
-        /// <summary>清除全局属性覆盖（清内存 + 清文件）。</summary>
+        
         public static void ClearGlobalOverrides()
         {
             try
@@ -4063,7 +4063,7 @@ namespace PvzheMod
             catch { }
         }
 
-        /// <summary>每帧应用全局属性覆盖（OnFrame 调用，降频 5 帧）。</summary>
+        
         static void ApplyGlobalOverrides(Node root)
         {
             try
@@ -4075,7 +4075,7 @@ namespace PvzheMod
             catch { }
         }
 
-        /// <summary>控制台快捷键触发（事件监听+轮询共用）：300ms 防重，确保一次按键只开关一次。</summary>
+        
         public static void ToggleConsoleIfIdle()
         {
             double now = (double)Time.GetTicksMsec();
@@ -4084,7 +4084,7 @@ namespace PvzheMod
             OpenConsolePanel();
         }
 
-        /// <summary>从 MOD 面板打开/关闭游戏原生控制台（toggle：再点一次关闭）。</summary>
+        
         public static void OpenConsolePanel()
         {
             try
@@ -4094,9 +4094,9 @@ namespace PvzheMod
                 var top = (tree != null && tree.Root != null) ? tree.Root : _consoleRoot;
                 var cm = FindNodeByName(top, "CommandManager");
                 if (cm == null) { Bootstrap.Log("打开控制台: 控制台未加载"); return; }
-                // 打开前强制整树 Always（双保险：即使 EnableConsole 首帧失败，打开时也确保暂停后控件可点）
+                
                 SetProcessModeAlways(cm);
-                // toggle：读当前 _guiLayer.Visible，取反后 SetCommandLayerVisible（官方：_guiLayer.Visible + GetTree().Paused）
+                
                 bool visible = false;
                 if (FindPropOrFieldVal(cm, "_guiLayer") is Godot.CanvasLayer gl) visible = gl.Visible;
                 var m = FindMethodExact(cm.GetType(), "SetCommandLayerVisible", new[] { typeof(bool) });
@@ -4116,7 +4116,7 @@ namespace PvzheMod
             catch (System.Exception ex) { Bootstrap.Log("打开控制台异常: " + ex.Message); }
         }
 
-        /// <summary>递归把节点整棵树 ProcessMode 设为 Always（暂停树时仍响应输入），返回设置节点数。</summary>
+        
         static int SetProcessModeAlways(Node n)
         {
             int count = 0;
@@ -4130,7 +4130,7 @@ namespace PvzheMod
             return count;
         }
 
-        /// <summary>场景树里按名字找节点（含子节点递归）。</summary>
+        
         static Node FindNodeByName(Node start, string name)
         {
             if (start == null) return null;
@@ -4143,8 +4143,8 @@ namespace PvzheMod
             return null;
         }
 
-        /// <summary>开启游戏原生作弊控制台（CommandManager.tscn）：官方 debug=false 时隐藏 OpenButton+禁用整个控制台，MOD 强制 debug=true 恢复。
-        /// OpenButton 已移除（不再在右下角显示按钮），开关方式：手机=音量-/+ / ModUI 按钮。</summary>
+        
+        
         static void EnableConsole(Node root)
         {
             try
@@ -4154,36 +4154,36 @@ namespace PvzheMod
                 var cm = (tree != null && tree.Root != null) ? FindNodeByName(tree.Root, "CommandManager") : null;
                 if (cm == null)
                 {
-                    // 首次挂载 或 切场景后重新挂载（每次 cm 为 null 都会重新挂载）
+                    
                     var scene = Godot.GD.Load<Godot.PackedScene>("res://Core/CommandManager/CommandManager.tscn");
                     if (scene == null) { Bootstrap.Log("控制台: 场景加载失败"); return; }
                     cm = scene.Instantiate();
                     if (cm == null) { Bootstrap.Log("控制台: 实例化失败"); return; }
-                    root.AddChild(cm);   // 触发 _Ready（debug=false → 隐藏 OpenButton + 禁用）
-                    // 挂按键输入监听（_Input 事件驱动，比每帧轮询可靠；手机=音量-）
+                    root.AddChild(cm);   
+                    
                     try { cm.AddChild(new ConsoleInputCatcher()); } catch { }
-                    _consoleReady = false;   // 新挂载需重新设置整树 Always
+                    _consoleReady = false;   
                 }
-                if (_consoleReady) return;   // 整树 Always 已确保 → 每 30 帧低开销跳过
+                if (_consoleReady) return;   
                 var t = cm.GetType();
-                // 强制 debug=true（public bool 字段，直接反射写）
+                
                 try
                 {
                     var dbgF = t.GetField("debug", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
                     if (dbgF != null && dbgF.FieldType == typeof(bool)) dbgF.SetValue(cm, true);
                 }
                 catch { }
-                // 整棵树 ProcessMode=Always：SetCommandLayerVisible 会 GetTree().Paused=true，
-                // 不设 Always 则面板控件不响应输入（“里面的东西都动不了”）
+                
+                
                 try { cm.ProcessMode = Godot.Node.ProcessModeEnum.Always; } catch { }
                 int setN = SetProcessModeAlways(cm);
-                // 作弊面板置顶（GUILayer.layer 100→200，高于 MOD UI 150）
+                
                 try
                 {
                     if (FindPropOrFieldVal(cm, "_guiLayer") is Godot.CanvasLayer clG) clG.Layer = 200;
                 }
                 catch { }
-                // 删除右下角控制台按钮：官方 debug=true 时 _openButton 默认可见，须显式隐藏
+                
                 try
                 {
                     var obF = FindFieldRec(t, "_openButton");
@@ -4197,20 +4197,20 @@ namespace PvzheMod
             catch (System.Exception ex) { Bootstrap.Log("控制台开启异常: " + ex.Message); }
         }
 
-        /// <summary>JSON 字符串转义。</summary>
+        
         static string EscapeJson(string s)
         {
             if (s == null) return "";
             return s.Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("\n", "\\n");
         }
 
-        /// <summary>应用导入关卡的属性覆盖：遍历场上植物按 id 匹配（fireInterval/hp/cost/cooldown）。</summary>
+        
         static void ApplyImportedOverrides(Node root)
         {
             if (_importedOverrides != null && _importedOverrides.Count > 0) ApplyOverridesToPlants(root, _importedOverrides);
         }
 
-        /// <summary>通用：对场上植物应用一组属性覆盖（fireInterval/hp/cost/cooldown）。</summary>
+        
         static void ApplyOverridesToPlants(Node root, System.Collections.Generic.List<(string id, string prop, string val)> list)
         {
             try
@@ -4258,7 +4258,7 @@ namespace PvzheMod
             catch { }
         }
 
-        /// <summary>从植物节点取卡 id（config.id/name/saveKey）。</summary>
+        
         static string GetPlantPacketId(Node2D n)
         {
             try
@@ -4274,7 +4274,7 @@ namespace PvzheMod
             catch { return null; }
         }
 
-        /// <summary>直接设置植物 FireComponent.fireInterval（覆盖属性用，不走倍率）。</summary>
+        
         static void ApplyPlantFireIntervalDirect(Node2D n, double v)
         {
             try
@@ -4291,7 +4291,7 @@ namespace PvzheMod
             catch { }
         }
 
-        /// <summary>直接设置植物血量（instance.hitpoints + hitpointsBase）。</summary>
+        
         static void ApplyPlantHpDirect(Node2D n, double v)
         {
             try
@@ -4314,7 +4314,7 @@ namespace PvzheMod
             catch { }
         }
 
-        /// <summary>直接设置植物卡阳光消耗（config.overrideCost）。</summary>
+        
         static void ApplyPlantCostDirect(Node2D n, double v)
         {
             try
@@ -4332,7 +4332,7 @@ namespace PvzheMod
             catch { }
         }
 
-        /// <summary>直接设置植物卡冷却（config.overridePacketCooldown）。</summary>
+        
         static void ApplyPlantCooldownDirect(Node2D n, double v)
         {
             try
@@ -4350,7 +4350,7 @@ namespace PvzheMod
             catch { }
         }
 
-        /// <summary>自制关卡每帧逻辑：卡槽改造（只留咖啡豆）+ 波次控制 + 波次完判胜。</summary>
+        
         static void CustomLevelTick(Node root)
         {
             try
@@ -4358,7 +4358,7 @@ namespace PvzheMod
                 var tdm = GetTdmInstance();
                 if (tdm == null)
                 {
-                    // 不在对局（回主菜单/加载中）→ 延迟后退出自制关卡模式并恢复 NoZombieSpawn
+                    
                     if (++_customExitTimer > 60)
                     {
                         ModSettings.CustomLevelActive = false;
@@ -4368,15 +4368,15 @@ namespace PvzheMod
                     return;
                 }
                 _customExitTimer = 0;
-                // 禁止原生出怪（自制关卡波次由 MOD 控制）
+                
                 if (!_customNoSpawnTouched) { ModSettings.NoZombieSpawn = true; _customNoSpawnTouched = true; }
-                // 一次性卡槽改造
+                
                 if (!_customLevelInit)
                 {
                     _customLevelInit = SetupCustomSeedBank(root);
                     if (_customLevelInit) Bootstrap.Log("自制关卡: 卡槽已改造（咖啡豆 x6）");
                 }
-                // 初始布局：进对局后生成文件里的 PREPLANT/PREZOMBIE
+                
                 if (!_customPreDone)
                 {
                     _customPreDone = true;
@@ -4387,9 +4387,9 @@ namespace PvzheMod
                     if ((_importedPrePlant != null && _importedPrePlant.Count > 0) || (_importedPreZombie != null && _importedPreZombie.Count > 0))
                         Bootstrap.Log("自制关卡: 初始布局已生成");
                 }
-                // 属性覆盖：对场上植物按 id 应用（fireInterval/hp/cost）
+                
                 if (_importedOverrides != null && _importedOverrides.Count > 0 && ++_overrideApplyTimer % 5 == 0) ApplyImportedOverrides(root);
-                // 波次：按 _customWaves（导入关卡用文件波次，否则默认 3 波）延迟刷怪；全部刷完判胜
+                
                 var waves = _customWaves ?? DefaultWaves();
                 if (_customWave < waves.Count)
                 {
@@ -4417,7 +4417,7 @@ namespace PvzheMod
             catch (System.Exception ex) { Bootstrap.Log("自制关卡Tick异常: " + ex.Message); }
         }
 
-        /// <summary>卡槽改造：清空所有卡，加入 6 张阳光豆（TowerDefenseInGameSeedBank.DeleteAllPacket + AddPacket）。</summary>
+        
         static bool SetupCustomSeedBank(Node root)
         {
             try
@@ -4430,10 +4430,10 @@ namespace PvzheMod
                 var t = sb.GetType();
                 var delAll = t.GetMethod("DeleteAllPacket", Type.EmptyTypes);
                 if (delAll != null) { try { delAll.Invoke(sb, null); } catch { } }
-                // 找咖啡豆卡配置
+                
                 var cfg = GetCoffeeBeanConfig();
                 if (cfg == null) { Bootstrap.Log("自制关卡: 咖啡豆配置为空"); return false; }
-                // AddPacket(TowerDefensePacketConfig, bool)
+                
                 System.Reflection.MethodInfo add = null;
                 foreach (var mi in t.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance))
                     if (mi.Name == "AddPacket" && mi.GetParameters().Length == 2) { add = mi; break; }
@@ -4447,7 +4447,7 @@ namespace PvzheMod
             catch (System.Exception ex) { Bootstrap.Log("自制关卡卡槽异常: " + ex.Message); return false; }
         }
 
-        /// <summary>真正清空卡槽（TowerDefenseInGameSeedBank.DeleteAllPacket）。</summary>
+        
         public static void ClearSeedBankAll(Node root)
         {
             try
@@ -4465,7 +4465,7 @@ namespace PvzheMod
             catch (System.Exception ex) { Bootstrap.Log("清空卡槽异常: " + ex.Message); }
         }
 
-        /// <summary>判断卡配置是否为咖啡豆（id/saveKey/name 含 Coffeebean/CoffeeBean）。</summary>
+        
         static bool IsCoffeeBeanConfig(object config)
         {
             try
@@ -4482,7 +4482,7 @@ namespace PvzheMod
             catch { return false; }
         }
 
-        /// <summary>在指定格子随机生成一个植物或僵尸（plantChance 为植物概率）。</summary>
+        
         static void RandomSpawnAt(Vector2I gridPos, double plantChance)
         {
             try
@@ -4506,11 +4506,11 @@ namespace PvzheMod
                 if (packetShow == null) return;
                 var config = FindPropOrFieldVal(packetShow, "config");
                 if (config == null) return;
-                // 咖啡豆赌博模式：种下咖啡豆 → 原地随机生成植物/僵尸（导入关卡不触发）
+                
                 if (ModSettings.CustomLevelActive && _coffeeGamble && IsCoffeeBeanConfig(config))
                 {
                     RandomSpawnAt(gridPos, 0.5);
-                    return;   // 不执行种列/三倍
+                    return;   
                 }
                 _bulkPlanting = true;
                 try
@@ -4519,7 +4519,7 @@ namespace PvzheMod
                         _plantColumnMethod = FindMethodByPrefix(config.GetType(), "Plant", new Type[] { typeof(Vector2I), typeof(bool), typeof(bool) });
                     if (_plantColumnMethod == null) return;
                     int rows = GetMapRowCount();
-                    // 种一列：地图行索引从 1 开始（GetMapGridPos 返回 gridPos + (1,1)）！所以遍历 1..rows，避免错位/少一个
+                    
                     if (ModSettings.PlantColumn)
                     {
                         for (int row = 1; row <= rows; row++)
@@ -4528,7 +4528,7 @@ namespace PvzheMod
                             try { _plantColumnMethod.Invoke(config, FillArgs(_plantColumnMethod, new object[] { new Vector2I(gridPos.X, row), true, true })); } catch { }
                         }
                     }
-                    // 三倍种植：种到同一个格子（堆叠 3 个，不分开到相邻行）
+                    
                     if (ModSettings.PlantTriple)
                     {
                         for (int i = 0; i < 2; i++)
@@ -4541,7 +4541,7 @@ namespace PvzheMod
             catch { }
         }
 
-        /// <summary>获取地图实际行数（GetMapGridNum().Y），失败默认 5。</summary>
+        
         static int GetMapRowCount()
         {
             try
@@ -4558,7 +4558,7 @@ namespace PvzheMod
             return 5;
         }
 
-        /// <summary>迷雾透视：隐藏 fogNode / FogBatch 节点（战斗迷雾）。</summary>
+        
         static void ApplyFogESP(Node root)
         {
             try
@@ -4577,11 +4577,11 @@ namespace PvzheMod
             {
                 try
                 {
-                    // 迷雾渲染由 TowerDefenseFog.canVisible 控制（不是节点 Visible）！
+                    
                     if (child.GetType().Name == "TowerDefenseFog")
                     {
                         count++;
-                        // 三重保险：SetCanVisible(false) + canVisible=false + sprite 透明
+                        
                         try
                         {
                             var m = child.GetType().GetMethod("SetCanVisible", new Type[] { typeof(bool) });
@@ -4613,7 +4613,7 @@ namespace PvzheMod
             }
         }
 
-        /// <summary>反射设置节点 Visible（兼容 Node / Node2D；Godot 4 的 Node 也有 Visible）。</summary>
+        
         static void SetNodeVisible(Node node, bool v)
         {
             try
@@ -4635,14 +4635,14 @@ namespace PvzheMod
             catch { }
         }
 
-        /// <summary>蘑菇不睡觉：由 patcher 注入到 SleepComponent.CanSleep 开头，返回 true 时直接返回 false（禁止睡眠）。</summary>
+        
         public static bool ShouldPreventSleep(object sleepComp)
         {
             return ModSettings.NoSleep;
         }
 
-        /// <summary>迷雾透视：由 patcher 注入到 TowerDefenseFog.SetCanVisible 开头。
-        /// FogESP 开且 visible=true 时：强制 this.canVisible=false + sprite 透明，并拦截（GameEntry 会重设迷雾可见）。</summary>
+        
+        
         public static bool ShouldBlockFogVisible(object fog, bool visible)
         {
             if (ModSettings.FogESP && visible)
@@ -4655,7 +4655,7 @@ namespace PvzheMod
                         var f = t.GetField("canVisible", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
                         if (f != null && f.FieldType == typeof(bool) && (bool)f.GetValue(fog))
                             f.SetValue(fog, false);
-                        // 直接让 sprite 透明（lightOverlapEnabled=false 的雾不走 UpdateFogState，必须直接设）
+                        
                         var sf = t.GetField("sprite", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
                         if (sf != null && sf.GetValue(fog) is Godot.Sprite2D spr && GodotObject.IsInstanceValid(spr))
                         {
@@ -4666,7 +4666,7 @@ namespace PvzheMod
                     }
                 }
                 catch { }
-                return true;   // 拦截，跳过原 SetCanVisible(true)
+                return true;   
             }
             return false;
         }
@@ -4676,16 +4676,16 @@ namespace PvzheMod
         static int _zombieFunTimer;
         static int _zombieCacheTimer;
         static int _zombieFunLogTimer;
-        static int _zombieApplyTimer;   // 降频应用：大量僵尸每帧改 Modulate/Rotation 打断 2D batching（部分手机闪屏根源）
+        static int _zombieApplyTimer;   
         static readonly System.Collections.Generic.List<Node2D> _zombieCache = new System.Collections.Generic.List<Node2D>();
 
-        /// <summary>供联机镜像（NetMirror）读取场上僵尸。</summary>
+        
         public static System.Collections.Generic.List<Node2D> GetZombieCache() { return _zombieCache; }
 
-        // ===== 联机（M2）：对局状态读写（供 NetBattle 使用）=====
+        
         static bool _netErrLogged;
 
-        /// <summary>联机子系统首次异常记录：只记一次，且绝不让异常中断 OnFrame。</summary>
+        
         static void LogNetOnce(string tag, Exception ex)
         {
             if (_netErrLogged) return;
@@ -4694,20 +4694,20 @@ namespace PvzheMod
             try { Bootstrap.Log(tag + ": 堆栈 " + (ex.StackTrace ?? "")); } catch { }
         }
 
-        /// <summary>联机镜像：节点类型名（供幽灵实体标签显示）。</summary>
+        
         public static string NetGetNodeKind(Node2D n)
         {
             try { return n != null ? n.GetType().Name : ""; } catch { return ""; }
         }
 
-        /// <summary>对战模块（NetPvp）用的反射读取桥：FindPropOrFieldVal 是私有的，
-        /// 跨类访问要开个口子，避免把整个对战逻辑塞进本文件。</summary>
+        
+        
         public static object PvpReadField(object obj, string name)
         {
             return FindPropOrFieldVal(obj, name);
         }
 
-        /// <summary>对战模块用的字段写入桥（探测式：命中即写，未命中返回 false，不抛）。</summary>
+        
         public static bool PvpWriteField(object obj, string name, object value)
         {
             try
@@ -4723,8 +4723,8 @@ namespace PvzheMod
             return false;
         }
 
-        /// <summary>取一张卡的官方阳光价格（-1 = 读不到）。
-        /// 与 DumpCardJson 同一套取值顺序：卡层 overrideCost → 兜底角色层 characterConfig.cost。</summary>
+        
+        
         public static int PacketCost(string id)
         {
             try
@@ -4748,7 +4748,7 @@ namespace PvzheMod
             catch { return -1; }
         }
 
-        /// <summary>僵尸卡商店数据（对战模式用）：[{id,name,cost}]，已过滤对战禁卡。</summary>
+        
         public static string ZombieShopJson()
         {
             var sb = new System.Text.StringBuilder("[");
@@ -4775,14 +4775,14 @@ namespace PvzheMod
             return sb.ToString();
         }
 
-        /// <summary>中文名与价格速查（日志/诊断用单行）。</summary>
+        
         public static string PacketBrief(string id)
         {
             return (GetPacketDisplayNameZh(id) ?? id) + "(" + PacketCost(id) + ")";
         }
 
-        /// <summary>对战卡槽面板用：僵尸卡 id 列表（已过滤对战禁卡表）。
-        /// 不走 JSON —— AOT 环境下解析 JSON 反而麻烦，UI 直接用数组更简单。</summary>
+        
+        
         public static System.Collections.Generic.List<string> PvpZombieCardIds()
         {
             var outIds = new System.Collections.Generic.List<string>();
@@ -4801,22 +4801,22 @@ namespace PvzheMod
             return outIds;
         }
 
-        /// <summary>对战卡槽面板用：卡的官方价格（读不到返回 0）。</summary>
+        
         public static int PvpCardCost(string id)
         {
             int c = PacketCost(id);
             return c < 0 ? 0 : c;
         }
 
-        /// <summary>对战卡槽面板用：卡的中文名。</summary>
+        
         public static string PvpCardName(string id)
         {
             return GetPacketDisplayNameZh(id) ?? id;
         }
 
-        /// <summary>取一张卡（TowerDefenseInGamePacketShow）的卡牌 id。
-        /// 0.26 的 PacketShow 没有 packetName/packetId 字段（那是 0.25.5 的结构），
-        /// 真实 id 在 config.saveKey；兜底再试 packetName/id/originalSaveKey/自身 saveKey。</summary>
+        
+        
+        
         public static string PacketShowId(object packetShow)
         {
             try
@@ -4837,22 +4837,22 @@ namespace PvzheMod
             catch { return null; }
         }
 
-        /// <summary>对战模式的禁卡表：植物方不得携带的卡（灰烬植物等）。
-        /// 名单在 NetPvp 里维护（可用 mod\pvp_ban.txt 覆盖，改完执行 NetPvpReload 热更）。</summary>
+        
+        
         static bool IsPvpBannedPlant(string packetId)
         {
             return NetPvp.IsBannedCard(packetId, false);
         }
 
-        /// <summary>对战模式禁卡拦截（patcher 注入 TowerDefenseInGamePacketShow.Plant 与
-        /// TowerDefensePacketConfig.Plant 开头：if (ShouldBlockThisPlant(this)) return null;）。
-        /// 返回 null 是安全的：Plant 自身在 !alive 与 config.Plant 失败时就是 return null。</summary>
+        
+        
+        
         public static bool ShouldBlockThisPlant(object packetShow)
         {
             try
             {
                 if (!NetSession.InRoom || !NetSession.IsBattleMode) return false;
-                // ★ 僵尸方根本不能种植物：他没有植物卡槽，任何种植入口都应拒绝。
+                
                 if (NetSession.MyFaction == NetFaction.Zombie)
                 {
                     if (!_pvpBanLogged) { _pvpBanLogged = true; Bootstrap.Log("对战模式：已拦截僵尸方种植"); }
@@ -4870,30 +4870,30 @@ namespace PvzheMod
             catch { return false; }
         }
         static bool _pvpBanLogged;
-        /// <summary>分区拦截只记一次日志（否则每次越界种植都刷屏）。</summary>
+        
         static bool _pvpZoneLogged;
 
-        /// <summary>对战模式：种植位置与禁卡的双重校验（patcher 注入 TowerDefenseInGamePacketShow.Plant 头部，
-        /// 传 this 与 gridPos）。返回 true 时注入的代码会直接 return null。
-        /// ★ 分区规则的落点：植物只能种在左半场（1..NetPvp.PlantMaxColumn），右半场留给僵尸方。</summary>
+        
+        
+        
         public static bool ShouldBlockPlantAt(object packetShow, Vector2I gridPos)
         {
             try
             {
                 if (!NetSession.InRoom || !NetSession.IsBattleMode) return false;
-                // ★ 僵尸方不能种植物
+                
                 if (NetSession.MyFaction == NetFaction.Zombie)
                 {
                     if (!_pvpZoneLogged) { _pvpZoneLogged = true; Bootstrap.Log("对战模式：已拦截僵尸方种植"); }
                     return true;
                 }
-                // ① 禁卡（灰烬等）
+                
                 if (IsPvpBannedPlant(PacketShowId(packetShow)))
                 {
                     if (!_pvpBanLogged) { _pvpBanLogged = true; Bootstrap.Log("对战模式：已拦截禁卡"); }
                     return true;
                 }
-                // ② 分区：越到右半场 / 交战带的种植直接拒绝
+                
                 if (gridPos.X > NetPvp.PlantMaxColumn)
                 {
                     if (!_pvpZoneLogged)
@@ -4909,13 +4909,13 @@ namespace PvzheMod
             catch { return false; }
         }
 
-        /// <summary>联机镜像：实体稳定 id（Godot 实例 id 低 32 位）。</summary>
+        
         public static uint NetGetNodeId(Node2D n)
         {
             try { return n != null ? (uint)(n.GetInstanceId() & 0xFFFFFFFFUL) : 0u; } catch { return 0u; }
         }
 
-        /// <summary>联机镜像：血量百分比（0-100；读不到时返回 100）。</summary>
+        
         public static int NetGetNodeHpPercent(Node2D n)
         {
             try
@@ -4932,22 +4932,22 @@ namespace PvzheMod
             return 100;
         }
 
-        // ================= M4 真·共享战场实体同步 =================
+        
 
-        /// <summary>植物缓存（电脑版叫 _cachePlants；手机版原本没有，为 M4 同步补上）。</summary>
+        
         static readonly System.Collections.Generic.List<Node2D> _plantCache = new System.Collections.Generic.List<Node2D>();
         public static System.Collections.Generic.List<Node2D> GetPlantCache() { return _plantCache; }
 
-        /// <summary>从任意角色节点反查「可再生成」的卡牌 id（植物/僵尸通用）。
-        /// ★ 逐个候选名尝试并用 GetConfig 验证：卡配置上的 name 可能是 TOWERDEFENSE_* 翻译键，
-        ///   直接拿去 SpawnCharacter 会失败，所以能解析成真配置的才算数。</summary>
+        
+        
+        
         public static string NetGetNodePacketId(Node2D n)
         {
             try
             {
                 if (n == null) return null;
-                // ★ 小推车/车辆不是“可同步实体”：它们会被 ESP 判成 Plant 阵营而混进 _cachePlants，
-                //   拿去另一侧 SpawnCharacter 会真的生成一辆车 → **草坪上多刷出小推车**（用户实际报过）。
+                
+                
                 string tname = n.GetType().Name;
                 if (tname.IndexOf("Mower", StringComparison.OrdinalIgnoreCase) >= 0 ||
                     tname.IndexOf("Car", StringComparison.OrdinalIgnoreCase) >= 0) return null;
@@ -4967,10 +4967,10 @@ namespace PvzheMod
             return null;
         }
 
-        /// <summary>联机：这个格子是不是"草坪上的合法格子"。
-        /// ★ 地图格索引从 1 开始（GetMapGridPos 返回的就是 1 基坐标），
-        ///   **(0,0) / 负值不是草坪** —— 传进 Plant 会生成在卡槽那一带（用户实际报过）。
-        ///   任何要同步出去的坐标都必须先过这一层校验。</summary>
+        
+        
+        
+        
         public static bool NetIsGridOnLawn(Vector2I g)
         {
             return g.X >= 1 && g.X <= 40 && g.Y >= 1 && g.Y <= 8;
@@ -4978,10 +4978,10 @@ namespace PvzheMod
 
         static MethodInfo _netMapGridPos;
 
-        /// <summary>联机：世界坐标 → 草坪格子。
-        /// 优先用游戏自己的 <c>GetMapGridPos(Vector2)</c>（与 Glove 模式同一调用）；
-        /// 拿不到时按 80×100 像素粗算（与 ZombieBehaviorControllers.ReadGridPos 一致）。
-        /// 返回 (-1,-1) = 算不出来。</summary>
+        
+        
+        
+        
         public static Vector2I NetWorldToGrid(Vector2 world)
         {
             try
@@ -5006,9 +5006,9 @@ namespace PvzheMod
             return new Vector2I(-1, -1);
         }
 
-        /// <summary>联机：节点所在格子。
-        /// ★ 读不到 或 读出来不在草坪上（僵尸常见：没格子 / 是 (0,0) / 是负值）时，
-        ///   **用世界坐标反推一个合法格子** —— 直接把非法格子发出去会让对方生成在卡槽一带。</summary>
+        
+        
+        
         public static Vector2I NetGetNodeGridPos(Node2D n)
         {
             try
@@ -5023,34 +5023,34 @@ namespace PvzheMod
             return new Vector2I(-1, -1);
         }
 
-        /// <summary>联机：节点世界坐标（读不到返回 (-1e7,-1e7)）。</summary>
+        
         public static Vector2 NetGetNodeWorldPos(Node2D n)
         {
             try { if (n != null && GodotObject.IsInstanceValid(n)) return n.GlobalPosition; } catch { }
             return new Vector2(-1e7f, -1e7f);
         }
 
-        /// <summary>联机：把刚生成的镜像僵尸摆到发送方的真实位置。
-        /// 格子已由 NetGetNodeGridPos 保证 ≥1（不会落到卡槽），但格子只是“整格对齐”，
-        /// 僵尸实际 x 是用世界坐标给的 —— 不然同步过来的僵尸全挤在格子中心。
-        /// ★ 这里**不再回写 gridPos**：Plant(gridPos) 已经用同一个格子生成过了，
-        ///   重复设字段只会多触发一次格子变更回调，没好处。
-        /// gx/gy 保留只是为了挡住非法值。</summary>
+        
+        
+        
+        
+        
+        
         public static void NetPlaceEntity(Node2D n, float wx, float wy, int gx, int gy)
         {
             try
             {
                 if (n == null || !GodotObject.IsInstanceValid(n)) return;
-                if (gx < 1 || gy < 1 || gx > 40 || gy > 8) return;   // 坐标非法就不动它
+                if (gx < 1 || gy < 1 || gx > 40 || gy > 8) return;   
                 if (wx > -1e5f && wx < 1e5f && wy > -1e5f && wy < 1e5f)
                     n.GlobalPosition = new Vector2(wx, wy);
             }
             catch { }
         }
 
-        /// <summary>M4：在指定格子生成实体（植物/僵尸通用，走已验证的 SpawnCharacter）。
-        /// ★ 坐标必须落在草坪上（≥1）：非法格子会被夹到 (1,1)，
-        ///   否则实体会生成在卡槽那一带（用户实际报过）。</summary>
+        
+        
+        
         public static bool NetSpawnEntity(string packetId, Vector2I gridPos, bool charm)
         {
             try
@@ -5064,14 +5064,14 @@ namespace PvzheMod
             catch { return false; }
         }
 
-        /// <summary>M4：删除一个实体（镜像副本，直接 QueueFree）。</summary>
+        
         public static void NetFreeEntity(Node2D n)
         {
             try { if (n != null && GodotObject.IsInstanceValid(n)) n.QueueFree(); } catch { }
         }
 
-        /// <summary>M4：强制刷新角色缓存。差分必须在同一帧拿到最新植物/僵尸列表，
-        /// 不能等普通缓存的节流刷新（旧列表会漏掉刚生成的实体）。</summary>
+        
+        
         public static void NetRefreshRoleCache()
         {
             try
@@ -5086,10 +5086,10 @@ namespace PvzheMod
             catch { }
         }
 
-        // ================= M4b：准备门禁 + 波次跟随（电脑/手机同源） =================
+        
 
-        /// <summary>M4b：本机是否已完成"选卡"阶段（游戏自己的 readySetPlantOver 标志）。
-        /// 返回 -1 = 还没进关卡/读不到（等价于"未准备"），0 = 选卡中，1 = 已选好。</summary>
+        
+        
         public static int NetGetPlantReady()
         {
             try
@@ -5107,10 +5107,10 @@ namespace PvzheMod
             return -1;
         }
 
-        /// <summary>联机：当前是否在加载/切场景。
-        /// 房主“离开战斗就自动结束对局”的判定必须把这段跳过 ——
-        /// 在线/每日关卡装填很慢，旧逻辑会在装填期间误判“房主已离开战斗”，
-        /// 5 秒后自动结束对局 → 客机立刻看到「房主退出」（用户实际报过）。</summary>
+        
+        
+        
+        
         public static bool NetIsSceneLoading()
         {
             try
@@ -5121,22 +5121,22 @@ namespace PvzheMod
             catch { return false; }
         }
 
-        /// <summary>Patcher 注入到 levelControl.AwardCreate 开头：返回 true 就直接 return（不结算）。
-        /// ★ 客机不自己弹通关奖杯：游戏的胜利判定是“到末波 + 场上无僵尸”，
-        ///   而客机的僵尸全是镜像的（会被打光）→ 一到末波客机就自己弹奖杯。
-        ///   通关只由房主判定；房主结算后会自动结束对局、双方回主菜单。</summary>
+        
+        
+        
+        
         public static bool ShouldBlockClientAward()
         {
             try
             {
-                if (NetSession.State == NetState.Offline) return false;   // 单机照常结算
+                if (NetSession.State == NetState.Offline) return false;   
                 if (!NetSession.InRoom) return false;
-                return !NetSession.IsHost;                                // 联机中的客机：不结算
+                return !NetSession.IsHost;                                
             }
             catch { return false; }
         }
 
-        /// <summary>M4b：本机是否正处于塔防战斗关卡里（房主用它自动结束对局）。</summary>
+        
         public static bool NetIsInBattleLevel()
         {
             try
@@ -5150,15 +5150,15 @@ namespace PvzheMod
             catch { return false; }
         }
 
-        /// <summary>M4b：把客机本关**所有波次**的刷怪数量改成 0。
-        /// 客机不再刷任何僵尸（僵尸全部由房主同步过来），但**波次流程本身照常跑** ——
-        /// 进度条、波次旗子、波次计数显示都正常。
-        ///
-        /// ★ 上一版是直接掐掉波次处理（debugWavePaused / waveStart=false / awaitSpawn=false），
-        ///   结果连波次显示一起没了（用户反馈「波次在客机不显示」）。
-        ///   现在改成从"刷什么"下手，不碰波次流程本身。
-        /// 首次清零时会把原值快照下来，NetWaveSpawnsRestore() 可以完整还原。
-        /// 返回是否至少改了一处（无改动 / 读不到都返回 false）。</summary>
+        
+        
+        
+        
+        
+        
+        
+        
+        
         public static bool NetZeroLocalSpawns()
         {
             try
@@ -5171,7 +5171,7 @@ namespace PvzheMod
                 if (wave == null) return false;
                 var cfg = FindPropOrFieldVal(wave, "config");
                 if (cfg == null) return false;
-                var waveArr = FindPropOrFieldVal(cfg, "wave");       // get_wave 属性
+                var waveArr = FindPropOrFieldVal(cfg, "wave");       
                 if (!(waveArr is System.Collections.IEnumerable waveEnum)) return false;
 
                 int changed = 0;
@@ -5190,7 +5190,7 @@ namespace PvzheMod
                             const System.Reflection.BindingFlags BF =
                                 System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
 
-                            // num 是小写 Int32 字段（0.26 实测）；兜底大写 Num / 同名的 double 与属性
+                            
                             var numF = st.GetField("num", BF) ?? st.GetField("Num", BF);
                             if (numF != null)
                             {
@@ -5233,7 +5233,7 @@ namespace PvzheMod
 
         static bool _netWaveZeroed;
 
-        /// <summary>被清零的刷怪项：记住成员与原始数量，退出联机时原样写回。</summary>
+        
         sealed class NetSpawnNum
         {
             public System.Reflection.FieldInfo F;
@@ -5244,8 +5244,8 @@ namespace PvzheMod
         static readonly System.Collections.Generic.Dictionary<object, NetSpawnNum> _netSpawnBackup =
             new System.Collections.Generic.Dictionary<object, NetSpawnNum>();
 
-        /// <summary>把被 NetZeroLocalSpawns 清零的刷怪数量还原回原值。
-        /// 退出联机 / 对局结束时必须调用，否则之后单机玩同一关会一个僵尸都不刷。</summary>
+        
+        
         public static void NetWaveSpawnsRestore()
         {
             try
@@ -5280,27 +5280,27 @@ namespace PvzheMod
             catch { }
         }
 
-        /// <summary>客机本关刷怪是否已清零（面板显示用）。</summary>
+        
         public static bool NetWaveZeroed { get { return _netWaveZeroed; } }
 
         static bool _netNoWaves;
 
-        /// <summary>客机是否处于「不跑自己的波次」状态。</summary>
+        
         public static bool NetNoLocalWavesOn { get { return _netNoWaves; } }
 
-        /// <summary>M4g：客机**完全不跑自己的波次**（僵尸全部由房主同步）。
-        /// 做两件事，且只在开关变化时做一次（不重复扫、不反复写，避免和游戏抢状态）：
-        ///   ① 快照并清零本关所有波次的刷怪数量 → 客机一个僵尸都不会自己刷出来
-        ///   ② Wave feature 的 <c>waveStart</c> / <c>awaitSpawn</c> 置 false → 客机波次不再自己推进
-        ///
-        /// ★ 故意**不碰** <c>CommandManager.debugWavePaused</c>：
-        ///   那个开关会让 <c>WavePhysicsProcess</c> 整段被跳过，而客机的
-        ///   <c>readySetPlantOver</c>（准备门禁唯一信号）很可能就在那段里置位 ——
-        ///   一旦被跳过，客机的准备状态永远是“没选好”，准备门禁直接卡死。
-        /// ★ 不还原 waveStart/awaitSpawn（关卡重载会重建这些对象），只还原刷怪数量。</summary>
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
         public static bool NetNoLocalWaves(bool on)
         {
-            if (on == _netNoWaves) return true;      // 幂等：状态没变什么都不做
+            if (on == _netNoWaves) return true;      
             if (!on)
             {
                 _netNoWaves = false;
@@ -5326,7 +5326,7 @@ namespace PvzheMod
             }
             catch { }
 
-            NetZeroLocalSpawns();                   // 刷怪清零（内部有快照 + 去重）
+            NetZeroLocalSpawns();                   
 
             if (haveWave)
             {
@@ -5336,8 +5336,8 @@ namespace PvzheMod
             return haveWave;
         }
 
-        /// <summary>M4：读一个实体是不是"魅惑/我方"状态（同步时要带过去，否则镜像出来阵营是错的）。
-        /// 只读布尔语义的字段名，不去猜 camp/side 这类数值阵营字段（猜错反而更糟）。</summary>
+        
+        
         public static bool NetGetNodeCharmed(Node2D n)
         {
             try
@@ -5354,10 +5354,10 @@ namespace PvzheMod
             return false;
         }
 
-        /// <summary>M4b：把本机波次号对齐到房主的波次（两边进度/显示一致）。
-        /// ★ 客机会被夹到“倒数第二波”：游戏的胜利判定是“到末波 + 场上无僵尸”，
-        ///   而客机的僵尸全是镜像的（会被打光）→ 一到末波客机就自己弹通关奖杯。
-        ///   通关只应该由房主判定（房主结算后会自动结束对局、双方回主菜单）。</summary>
+        
+        
+        
+        
         public static bool NetSetWaveIndex(int waveIndex)
         {
             try
@@ -5394,7 +5394,7 @@ namespace PvzheMod
 
         static bool _netWaveClampLogged;
 
-        /// <summary>本关总波数（读不到返回 -1）。优先 config.wave 数组长度，兜底 wave 对象上的几个常见总波数字段。</summary>
+        
         static int NetGetWaveTotal(object wave)
         {
             try
@@ -5418,7 +5418,7 @@ namespace PvzheMod
 
 static MethodInfo _netGetSun, _netSetSun;
 
-        /// <summary>联机：当前阳光（-1 = 不在战斗/读取失败）。</summary>
+        
         public static long NetGetSun()
         {
             try
@@ -5432,7 +5432,7 @@ static MethodInfo _netGetSun, _netSetSun;
             catch { return -1; }
         }
 
-        /// <summary>联机：把阳光设为指定值（客机服从房主）。</summary>
+        
         public static bool NetSetSun(long v)
         {
             try
@@ -5448,7 +5448,7 @@ static MethodInfo _netGetSun, _netSetSun;
             catch { return false; }
         }
 
-        /// <summary>联机：是否在战斗中（有 currentControl）。</summary>
+        
         public static bool NetInBattle()
         {
             try
@@ -5459,7 +5459,7 @@ static MethodInfo _netGetSun, _netSetSun;
             catch { return false; }
         }
 
-        /// <summary>联机：当前波次（-1 = 未知）。</summary>
+        
         public static int NetGetWave()
         {
             try
@@ -5477,7 +5477,7 @@ static MethodInfo _netGetSun, _netSetSun;
             catch { return -1; }
         }
 
-        /// <summary>联机：场上僵尸数（-1 = 无缓存）。</summary>
+        
         public static int NetGetZombieCount()
         {
             try { return _zombieCache != null ? _zombieCache.Count : -1; }
@@ -5485,7 +5485,7 @@ static MethodInfo _netGetSun, _netSetSun;
         }
 
         
-/// <summary>联机：这个 key 是不是 user:// 下的关卡文件（每日/在线）。返回它的目录，不是则返回 ""。</summary>
+
         public static string NetUserLevelDir(string key)
         {
             if (string.IsNullOrEmpty(key)) return "";
@@ -5494,10 +5494,10 @@ static MethodInfo _netGetSun, _netSetSun;
             return "";
         }
 
-        /// <summary>联机：key 能不能安全地当文件名用。
-        /// 拦的是真正危险的东西（路径分隔符、Windows 保留字符、`..` 穿越），
-        /// 不是“只放行字母数字” —— 在线关卡文件名里可能有别的合法字符，
-        /// 过严会让推送静默失败（用户表现为“点了开始对局客机完全没反应”）。</summary>
+        
+        
+        
+        
         static bool NetSafeLevelKey(string key)
         {
             if (string.IsNullOrEmpty(key)) return false;
@@ -5514,9 +5514,9 @@ static MethodInfo _netGetSun, _netSetSun;
             return true;
         }
 
-        /// <summary>联机：user:// 关卡文件的完整路径。
-        /// ★ 先按 key 直拼；文件不存在时**扫目录找同名文件**（大小写/后缀差异都能对上）——
-        ///   旧版只放行字母数字减号，文件名里带别的字符就直接返回 "" → 推送静默失败。</summary>
+        
+        
+        
         public static string NetUserLevelPath(string key)
         {
             string dir = NetUserLevelDir(key);
@@ -5541,7 +5541,7 @@ static MethodInfo _netGetSun, _netSetSun;
                 }
             }
             catch { }
-            return direct;   // 文件还不存在（写入时用）
+            return direct;   
         }
 
         public static bool NetHasUserLevelFile(string key)
@@ -5565,7 +5565,7 @@ static MethodInfo _netGetSun, _netSetSun;
             catch { return null; }
         }
 
-        /// <summary>把房主推过来的关卡文件写到本地 user://（目录不存在会自动建）。</summary>
+        
         public static bool NetWriteUserLevelFile(string key, string text)
         {
             try
@@ -5586,7 +5586,7 @@ static MethodInfo _netGetSun, _netSetSun;
             catch (System.Exception ex) { Bootstrap.Log("关卡文件写入异常 " + key + ": " + ex.Message); return false; }
         }
 
-        /// <summary>联机选关：递归收集注册表里的 SaveKey（章节中文名跟随最近的 Name 字段）。</summary>
+        
         static void WalkSaveKeys(Godot.Variant node, string chapter, System.Collections.Generic.List<string[]> outp)
         {
             try
@@ -5631,7 +5631,7 @@ static MethodInfo _netGetSun, _netSetSun;
         }
 
         
-        /// <summary>把反射读到的值安全转 double（避开 AOT 裁剪的 Convert）。</summary>
+        
         static double NetToDouble(object v)
         {
             if (v is double d) return d;
@@ -5643,7 +5643,7 @@ static MethodInfo _netGetSun, _netSetSun;
             if (v is byte b) return b;
             return -1;
         }
-        /// <summary>联机选关：去掉富文本标签（如 [rainbow freq=1 …]）与换行。</summary>
+        
         public static string CleanLevelText(string s)
         {
             if (string.IsNullOrEmpty(s)) return "";
@@ -5677,7 +5677,7 @@ static MethodInfo _netGetSun, _netSetSun;
             catch { }
             return null;
         }
-        /// <summary>联机选关：扫描 user:// 下的关卡 json（每日/在线），取 key + 中文关卡名 + 说明。</summary>
+        
         public static void ListLevelsFromDir(string userDir, System.Collections.Generic.List<string[]> outp)
         {
             try
@@ -5685,8 +5685,8 @@ static MethodInfo _netGetSun, _netSetSun;
                 var da = Godot.DirAccess.Open(userDir);
                 if (da == null)
                 {
-                    // 目录还不存在（新号 / 手机上从没下载过每日-在线关卡）→
-                    // 建出来，这样房主推过来的关卡文件有地方落盘；列表这次还是空的。
+                    
+                    
                     try { Godot.DirAccess.MakeDirRecursiveAbsolute(userDir); } catch { }
                     Bootstrap.Log("选关列表: " + userDir + " 不存在（已尝试创建；需要先在游戏内下载过，或由房主推送）");
                     return;
@@ -5724,8 +5724,8 @@ static MethodInfo _netGetSun, _netSetSun;
             }
             catch (System.Exception ex) { Bootstrap.Log("选关目录异常 " + userDir + ": " + ex.Message); }
         }
-        /// <summary>联机选关：按类型列出关卡（每项：key / 中文显示名 / 备注）。
-        /// type: adv(冒险) fun(娱乐/小游戏) challenge(挑战) puzzle(拼图) survival(生存) daily(每日关卡) online(在线关卡)。</summary>
+        
+        
         public static System.Collections.Generic.List<string[]> ListLevels(string type)
         {
             var outp = new System.Collections.Generic.List<string[]>();
@@ -5751,7 +5751,7 @@ static MethodInfo _netGetSun, _netSetSun;
                 if (!root.ContainsKey(mode)) return outp;
                 WalkSaveKeys(root[mode], "", outp);
 
-                // 章节内编号：显示为「章节名 第N关」
+                
                 var counter = new System.Collections.Generic.Dictionary<string, int>();
                 for (int i = 0; i < outp.Count; i++)
                 {
@@ -5766,8 +5766,8 @@ static MethodInfo _netGetSun, _netSetSun;
             catch (System.Exception ex) { Bootstrap.Log("选关列表异常: " + ex.Message); }
             return outp;
         }
-        // ===== 共享角色缓存：所有需要遍历植物/僵尸的功能共用（每 60 帧刷新一次，避免各自全树遍历+反射——卡顿根因） =====
-        /// <summary>联机：当前关卡标识（saveKey/name/levelId 依次尝试；读不到返回空串）。</summary>
+        
+        
         public static string NetGetLevelKey()
         {
             try
@@ -5788,7 +5788,7 @@ static MethodInfo _netGetSun, _netSetSun;
             return "";
         }
 
-        /// <summary>联机：当前关卡引用（优先资源路径 res:// / uid://，读不到时回退 saveKey）。</summary>
+        
         public static string NetGetLevelRef()
         {
             try
@@ -5808,7 +5808,7 @@ static MethodInfo _netGetSun, _netSetSun;
             return NetGetLevelKey();
         }
 
-        /// <summary>联机：按关卡引用进关（支持 res:// 路径 / uid:// / saveKey 三种形式）。返回是否成功。</summary>
+        
         public static bool EnterLevelBySaveKey(string levelRef)
         {
             try
@@ -5826,7 +5826,7 @@ static MethodInfo _netGetSun, _netSetSun;
                 }
 
                 if (cfg == null) { Bootstrap.Log("联机进关: 找不到关卡配置 " + levelRef); return false; }
-                // 主菜单早期玩法图集未就绪，直接 ChangeScene 会失败 → 排队等就绪
+                
                 if (IsGameplayReady())
                 {
                     EnterLevelWithConfig(cfg, "LoadLevel");
@@ -5844,13 +5844,13 @@ static MethodInfo _netGetSun, _netSetSun;
             catch (System.Exception ex) { Bootstrap.Log("联机进关异常: " + ex.Message); return false; }
         }
 
-        // ---- 待进关（玩法资源未就绪时排队，就绪后自动 ChangeScene）----
+        
         static object _pendingEnterCfg;
         static string _pendingEnterMode = "LoadLevel";
         static bool _pendingLoadStarted;
         static long _pendingTickStart;
 
-        /// <summary>玩法图集是否就绪（主菜单早期可能未就绪，此时直接进关会失败）。</summary>
+        
         static bool IsGameplayReady()
         {
             try
@@ -5867,7 +5867,7 @@ static MethodInfo _netGetSun, _netSetSun;
             catch { return false; }
         }
 
-        /// <summary>每帧：等玩法资源就绪后自动进关（排队中的关卡配置）。</summary>
+        
         static void TickPendingEnter()
         {
             if (_pendingEnterCfg == null) return;
@@ -5895,7 +5895,7 @@ static MethodInfo _netGetSun, _netSetSun;
             }
         }
 
-        /// <summary>回到主菜单（结束对局 / 退出关卡）。</summary>
+        
         public static void BackToMenu()
         {
             try
@@ -5905,8 +5905,8 @@ static MethodInfo _netGetSun, _netSetSun;
                 var smInst = GetSingleton(sm);
                 if (smInst == null) { NetLog.Warn("回主菜单: SceneManager 实例不可用"); return; }
 
-                // ★ 之前只试了一种签名（string,bool），一旦实际签名不同就静默失效。
-                //   现在依次尝试常见形式，并记录到底哪种生效/为何失败。
+                
+                
                 var argTs = new Type[4][];
                 var argVs = new object[4][];
                 argTs[0] = new[] { typeof(string), typeof(bool) };
@@ -5935,7 +5935,7 @@ static MethodInfo _netGetSun, _netSetSun;
                     }
                 }
 
-                // 兜底：直接用场景树切换到主菜单场景
+                
                 var tree = Engine.GetMainLoop() as SceneTree;
                 if (tree != null)
                 {
@@ -5948,7 +5948,7 @@ static MethodInfo _netGetSun, _netSetSun;
             catch (System.Exception ex) { NetLog.Warn("回主菜单异常: " + ex.Message); }
         }
 
-        /// <summary>联机选关：按任意关卡 key 进关（注册表 saveKey / 每日关卡 / 在线关卡）。返回是否成功。</summary>
+        
         public static bool EnterLevelByAnyKey(string key)
         {
             try
@@ -5961,7 +5961,7 @@ static MethodInfo _netGetSun, _netSetSun;
             catch { return false; }
         }
 
-        /// <summary>从本地关卡 json 进关（每日/在线关卡）：构造 TowerDefenseLevelConfig → OnlineLevel 模式进对局。</summary>
+        
         static bool EnterOnlineLevelFile(string path)
         {
             try
@@ -6003,7 +6003,7 @@ static MethodInfo _netGetSun, _netSetSun;
             catch (System.Exception ex) { Bootstrap.Log("联机进关(文件)异常: " + ex.Message); return false; }
         }
 
-        /// <summary>按 uid:// 加载关卡资源（先查 UID 缓存路径，失败再直接 load uid）。</summary>
+        
         static object LoadLevelResourceByUid(string uid)
         {
             try
@@ -6020,7 +6020,7 @@ static MethodInfo _netGetSun, _netSetSun;
             try { return Godot.GD.Load(uid); } catch { return null; }
         }
 
-        /// <summary>按 saveKey 在官方关卡注册表里查关卡资源 uid（Normal → Difficult → Ultimate）。</summary>
+        
         static string FindLevelUidBySaveKey(string saveKey)
         {
             try
@@ -6089,8 +6089,8 @@ static MethodInfo _netGetSun, _netSetSun;
             return "";
         }
 
-        /// <summary>趣味：僵尸变色（彩虹循环）+ 跳舞（左右摇摆）。
-        /// 用缓存列表（30 帧重找一次），每帧持续设置避免被游戏覆盖。</summary>
+        
+        
         static void ApplyZombieFun(Node root)
         {
             try
@@ -6100,13 +6100,13 @@ static MethodInfo _netGetSun, _netSetSun;
                 {
                     _zombieCacheTimer = 0;
                     _zombieCache.Clear();
-                    // 角色挂在 internal 节点（characterRegistry）下，必须从 tree.Root 遍历（和 ESP 一致）！
+                    
                     var tree = root.GetTree();
                     Node start = tree != null && tree.Root != null ? tree.Root : root;
                     WalkZombieFun(start);
                     if (++_zombieFunLogTimer >= 4) { _zombieFunLogTimer = 0; Bootstrap.Log("僵尸趣味: 缓存僵尸=" + _zombieCache.Count); }
                 }
-                // 降频到每 3 帧应用（视觉效果几乎无差，渲染状态切换减少 3 倍 → 防闪屏）
+                
                 if (++_zombieApplyTimer % 3 != 0) return;
                 ulong frame = Engine.GetProcessFrames();
                 for (int i = 0; i < _zombieCache.Count; i++)
@@ -6139,11 +6139,11 @@ static MethodInfo _netGetSun, _netSetSun;
             }
         }
 
-        // ================= 飞贼 / 小丑 组合技（手机版：每次全树遍历，降频 15 帧） =================
+        
 
         static string _jackboxId;
         static bool _jackboxIdLogged;
-        /// <summary>找小丑僵尸（Jackbox）卡 id，用于"飞贼偷取后生成小丑"。</summary>
+        
         static string FindJackboxId()
         {
             if (_jackboxId != null) return _jackboxId;
@@ -6166,15 +6166,15 @@ static MethodInfo _netGetSun, _netSetSun;
         }
 
         static bool _bjBungiLogged, _bjJackLogged, _bjGrabLogged, _bjBombLogged;
-        static bool _bungiAutoGrab;   // 全图生成的飞贼自动抓取标志
-        static System.Collections.Generic.List<Vector2I> _bungiGridQueue = new();   // 待分散的格子队列
-        static int _bungiDiagTimer;   // 飞贼诊断日志节流
+        static bool _bungiAutoGrab;   
+        static System.Collections.Generic.List<Vector2I> _bungiGridQueue = new();   
+        static int _bungiDiagTimer;   
         static int _bjAutoTimer;
         static int _bjTimer;
-        static System.Reflection.MethodInfo _setLogPos;   // TowerDefenseCharacter.SetLogicalGlobalPosition（防移动组件覆盖）
-        static System.Reflection.MethodInfo _getSprite;   // TowerDefenseCharacter.get_sprite()（模型精灵跟随）
-        static System.Reflection.FieldInfo _shadowField;  // TowerDefenseCharacter.shadowSprite（阴影精灵，独立节点）
-        /// <summary>飞贼/小丑组合技主入口（手机版）。飞贼秒偷/无视保护伞/偷后生成小丑、小丑秒炸（瞬移+立即炸）、全场僵尸吸附鼠标。</summary>
+        static System.Reflection.MethodInfo _setLogPos;   
+        static System.Reflection.MethodInfo _getSprite;   
+        static System.Reflection.FieldInfo _shadowField;  
+        
         static void ApplyBungiJackboxCheats(Node root)
         {
             try
@@ -6186,7 +6186,7 @@ static MethodInfo _netGetSun, _netSetSun;
                 if (!_bjFollowLogged) { _bjFollowLogged = true; Bootstrap.Log("吸附: 僵尸缓存=" + _zombieCache.Count + " followMouse=" + followMouse); }
                 bool spawnJack = ModSettings.BungiSpawnJackbox;
                 if (!(fastGrab || noUmbrella || fastBomb || followMouse || spawnJack)) return;
-                if (++_bjTimer % 15 != 0) return;   // 手机版每次全树遍历，降频
+                if (++_bjTimer % 15 != 0) return;   
                 if (root == null || !GodotObject.IsInstanceValid(root)) return;
                 var tree = root.GetTree();
                 Node start = tree != null && tree.Root != null ? tree.Root : root;
@@ -6200,7 +6200,7 @@ static MethodInfo _netGetSun, _netSetSun;
                     try
                     {
                         mouse = zs[0].GetGlobalMousePosition();
-                        // 限制在视口内（防僵尸被吸出屏幕掉下去/消失）
+                        
                         var vr = root.GetViewport().GetVisibleRect().Size;
                         if (vr.X > 0) mouse.X = Mathf.Clamp(mouse.X, 30f, vr.X - 30f);
                         if (vr.Y > 0) mouse.Y = Mathf.Clamp(mouse.Y, 30f, vr.Y - 30f);
@@ -6214,19 +6214,19 @@ static MethodInfo _netGetSun, _netSetSun;
                     var tName = n2.GetType().Name;
                     bool isBungi = tName.IndexOf("Bungi", StringComparison.Ordinal) >= 0;
                     bool isJackbox = tName.IndexOf("Jackbox", StringComparison.Ordinal) >= 0;
-                    // 诊断：首次发现飞贼/小丑（确认类型识别 + 收集）
+                    
                     if (isBungi && !_bjBungiLogged) { _bjBungiLogged = true; Bootstrap.Log("飞贼小丑: 发现飞贼类型=" + tName + " 总僵尸=" + zs.Count); }
                     if (isJackbox && !_bjJackLogged) { _bjJackLogged = true; Bootstrap.Log("飞贼小丑: 发现小丑类型=" + tName + " 总僵尸=" + zs.Count); }
-                    // 全场僵尸吸附到鼠标（秒炸的小丑除外，它要瞬移到目标面前）
+                    
                     if (followMouse && !(isJackbox && fastBomb))
                     {
-                        // 原生逻辑位置（防移动组件拉回）+ 直接设全局位置（含 y，强制跨行吸附）
+                        
                         if (_setLogPos == null)
                             _setLogPos = n2.GetType().GetMethod("SetLogicalGlobalPosition", new Type[] { typeof(Vector2) });
                         var newPos = n2.GlobalPosition.Lerp(mouse, 0.35f);
                         if (_setLogPos != null) _setLogPos.Invoke(n2, new object[] { newPos });
                         n2.GlobalPosition = newPos;
-                        // 模型精灵同步跟随（GroundMoveComponent 单独控制 sprite；ShouldZombieNoMove 已暂停它）
+                        
                         if (_getSprite == null)
                             _getSprite = n2.GetType().GetMethod("get_sprite", Type.EmptyTypes);
                         if (_getSprite != null)
@@ -6234,7 +6234,7 @@ static MethodInfo _netGetSun, _netSetSun;
                             var sp = _getSprite.Invoke(n2, null);
                             if (sp is Godot.Node2D sp2 && GodotObject.IsInstanceValid(sp2)) sp2.GlobalPosition = newPos;
                         }
-                        // 阴影精灵跟随（TowerDefenseCharacter.shadowSprite 独立节点，不设会留在原行）
+                        
                         if (_shadowField == null)
                             _shadowField = n2.GetType().GetField("shadowSprite", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
                         if (_shadowField != null)
@@ -6254,14 +6254,14 @@ static MethodInfo _netGetSun, _netSetSun;
             catch (System.Exception ex) { Bootstrap.Log("飞贼小丑异常: " + ex.Message); }
         }
 
-        /// <summary>全图生成的飞贼自动抓取：分散到不同格子 + 给未抓取的 Bungi 设 waitGrab=true + waitTimer 拉满（立即 ToGrab 抓植物）。
-        /// 没有待抓飞贼后自动关闭标志。</summary>
+        
+        
         static void ApplyBungiAutoGrab(Node root)
         {
             try
             {
                 if (!_bungiAutoGrab) return;
-                if (++_bjAutoTimer % 15 != 0) return;   // 手机版全树遍历开销大，降频
+                if (++_bjAutoTimer % 15 != 0) return;   
                 if (root == null || !GodotObject.IsInstanceValid(root)) return;
                 var tree = root.GetTree();
                 Node start = tree != null && tree.Root != null ? tree.Root : root;
@@ -6275,14 +6275,14 @@ static MethodInfo _netGetSun, _netSetSun;
                     if (z.GetType().Name.IndexOf("Bungi", StringComparison.Ordinal) < 0) continue;
                     var hasPlant = FindFieldVal(z, "hasPlant");
                     if (hasPlant is bool hp && hp) continue;
-                    // 分散到不同格子（僵尸默认从右侧入口生成会聚一起）
+                    
                     if (_bungiGridQueue.Count > 0)
                     {
                         var g = _bungiGridQueue[0];
                         _bungiGridQueue.RemoveAt(0);
                         SpreadBungiToGrid(z, g);
                     }
-                    // 秒偷开关控制：开=立即抓（waitTimer 拉满跳 3 秒等待）；关=不干预（原生 Drop 完成后等 3 秒自然抓取）
+                    
                     if (ModSettings.BungiFastGrab)
                     {
                         SetPropOrField(z, "waitGrab", true);
@@ -6291,7 +6291,7 @@ static MethodInfo _netGetSun, _netSetSun;
                     any = true;
                 }
                 if (!any && _bungiGridQueue.Count == 0) _bungiAutoGrab = false;
-                // 诊断：每 120 帧打印所有在场飞贼状态（确认分散/下落/抓取/升空）
+                
                 if (_bungiAutoGrab && ++_bungiDiagTimer % 120 == 0)
                 {
                     for (int i = 0; i < zs.Count; i++)
@@ -6313,13 +6313,13 @@ static MethodInfo _netGetSun, _netSetSun;
             catch { }
         }
 
-        /// <summary>把飞贼定位到指定格子：设 gridPos（→cell，决定抓取目标 + 下落高度），x/y 用格子坐标。
-        /// 注意：飞贼高度由 z 属性管理（Drop 状态会 set_z(600) 从天而降），不要改 y。</summary>
+        
+        
         static void SpreadBungiToGrid(Node2D z, Vector2I grid)
         {
             try
             {
-                // 设 gridPos → set_gridPos 更新 cell + 渲染层（抓取目标按此格）
+                
                 SetPropOrField(z, "gridPos", grid);
                 if (_getMapCellPlantPos == null && _tdmType != null)
                     _getMapCellPlantPos = _tdmType.GetMethod("GetMapCellPlantPos", new Type[] { typeof(Vector2I) });
@@ -6333,7 +6333,7 @@ static MethodInfo _netGetSun, _netSetSun;
             catch { }
         }
 
-        /// <summary>飞贼偷取：让一个飞贼立即偷走最近植物并飞走。spawnJack=true 时偷完在飞贼位置生成快炸小丑。</summary>
+        
         static void TryBungiGrab(Node2D bungi, bool spawnJack, System.Collections.Generic.List<Node2D> ps)
         {
             try
@@ -6347,7 +6347,7 @@ static MethodInfo _netGetSun, _netSetSun;
                     var p = ps[i];
                     if (p == null || !GodotObject.IsInstanceValid(p)) continue;
                     var tn = p.GetType().Name;
-                    if (tn.IndexOf("Mower", StringComparison.OrdinalIgnoreCase) >= 0 || tn.IndexOf("Car", StringComparison.OrdinalIgnoreCase) >= 0) continue;   // 排除小推车/车辆
+                    if (tn.IndexOf("Mower", StringComparison.OrdinalIgnoreCase) >= 0 || tn.IndexOf("Car", StringComparison.OrdinalIgnoreCase) >= 0) continue;   
                     double d = (p.GlobalPosition - bungi.GlobalPosition).LengthSquared();
                     if (d < best) { best = d; target = p; }
                 }
@@ -6357,9 +6357,9 @@ static MethodInfo _netGetSun, _netSetSun;
                     _bjGrabLogged = true;
                     Bootstrap.Log("飞贼秒偷: 触发 " + bungi.GetType().Name + " 偷 " + target.GetType().Name + " 植物数=" + ps.Count);
                 }
-                // 不再瞬移到最近植物上方（多个飞贼瞬移同一目标会聚到一起）——飞贼抓取目标是自身 gridPos 格的植物，
-                // 全图生成时 ApplyBungiAutoGrab 已把各飞贼分散到不同格子，各自抓自己格的植物即可。
-                // 触发原生抓取：waitGrab=true + waitTimer 拉满 → Drop 完成后 IdleProcessing 立即 ToGrab → 抓取 → 飞走
+                
+                
+                
                 SetPropOrField(bungi, "waitGrab", true);
                 SetPropOrField(bungi, "waitTimer", 3.0);
                 if (spawnJack) SpawnFastJackboxAt(bungi);
@@ -6367,7 +6367,7 @@ static MethodInfo _netGetSun, _netSetSun;
             catch { }
         }
 
-        /// <summary>飞贼偷取后：在飞贼位置生成一个小丑（会立即被秒炸逻辑瞬移+爆炸）。</summary>
+        
         static void SpawnFastJackboxAt(Node2D bungi)
         {
             try
@@ -6384,7 +6384,7 @@ static MethodInfo _netGetSun, _netSetSun;
             catch { }
         }
 
-        /// <summary>小丑秒炸：瞬移到目标面前立即爆炸。敌方小丑→最近植物；被魅惑（我方）→最近僵尸。</summary>
+        
         static void TryJackboxBomb(Node2D jack, System.Collections.Generic.List<Node2D> zs, System.Collections.Generic.List<Node2D> ps)
         {
             try
@@ -6392,7 +6392,7 @@ static MethodInfo _netGetSun, _netSetSun;
                 var over = FindFieldVal(jack, "over");
                 if (over is bool ov && ov) return;
                 string camp = ESP.GetCamp(jack);
-                bool friendly = camp != "Zombie";   // 被魅惑后 _camp 不再是 Zombie → 去炸僵尸
+                bool friendly = camp != "Zombie";   
                 var targets = friendly ? zs : ps;
                 Vector2 jp = jack.GlobalPosition;
                 Node2D target = null;
@@ -6412,7 +6412,7 @@ static MethodInfo _netGetSun, _netSetSun;
                 }
                 if (target != null)
                 {
-                    // 瞬移到目标面前（贴脸，爆炸范围必中）
+                    
                     jack.GlobalPosition = target.GlobalPosition + new Vector2(-20f, 0f);
                 }
                 try
@@ -6426,7 +6426,7 @@ static MethodInfo _netGetSun, _netSetSun;
             catch { }
         }
 
-        /// <summary>飞贼偷取全场（一次性按钮）：让所有在场飞贼各偷走一个最近植物并飞走。</summary>
+        
         public static void BungiGrabAllField()
         {
             int n = 0;
@@ -6454,7 +6454,7 @@ static MethodInfo _netGetSun, _netSetSun;
             catch (System.Exception ex) { Bootstrap.Log("飞贼偷全场异常: " + ex.Message); }
         }
 
-        /// <summary>全图生成飞贼（一次性按钮）：全图刷 Bungi 飞贼（出现后自动抓植物飞走）。返回生成数。</summary>
+        
         public static int SpawnBungiAllField()
         {
             int done = 0;
@@ -6465,7 +6465,7 @@ static MethodInfo _netGetSun, _netSetSun;
                 for (int i = 0; i < ids.Count; i++)
                     if (ids[i] != null && ids[i].IndexOf("Bungi", StringComparison.OrdinalIgnoreCase) >= 0) { bungiId = ids[i]; break; }
                 if (bungiId == null) { Bootstrap.Log("全图生成飞贼: 未找到飞贼 id"); return 0; }
-                // 全图刷飞贼：行列数按当前地图动态获取（超大地图列/行更多，硬编码 8x5 会漏刷/错位）
+                
                 int cols = 8, rows = 5;
                 try
                 {
@@ -6490,7 +6490,7 @@ static MethodInfo _netGetSun, _netSetSun;
                     for (int gx = 1; gx <= cols; gx++)
                         for (int gy = 1; gy <= rows; gy++)
                             _bungiGridQueue.Add(new Vector2I(gx, gy));
-                    _bungiAutoGrab = true;   // 标记：让生成的飞贼自动抓取 + 分散
+                    _bungiAutoGrab = true;   
                 }
                 Bootstrap.Log("全图生成飞贼: " + bungiId + " x" + done + " (地图 " + cols + "x" + rows + ")");
             }
@@ -6498,7 +6498,7 @@ static MethodInfo _netGetSun, _netSetSun;
             return done;
         }
 
-        /// <summary>清除弹坑：删除 "Crater" 组节点（TowerDefenseCrater 注册在该组）。</summary>
+        
         static void ClearCraters(Node root)
         {
             try
@@ -6513,7 +6513,7 @@ static MethodInfo _netGetSun, _netSetSun;
             catch { }
         }
 
-        /// <summary>卡片无冷却：遍历场景树（含 internal），把 TowerDefenseInGamePacketShow 的冷却清除。</summary>
+        
         static void ApplyNoCooldown(Node root)
         {
             int count = 0;
@@ -6536,13 +6536,13 @@ static MethodInfo _netGetSun, _netSetSun;
             }
         }
 
-        /// <summary>杀光当前所有僵尸（跳杀）：遍历 internal 节点找僵尸并移除。</summary>
+        
         public static void KillAllZombies(Node root)
         {
             try
             {
                 if (root == null || !GodotObject.IsInstanceValid(root)) return;
-                // 刷出的僵尸在 tree.Root 的 internal 节点（characterRegistry）下，必须从场景树根遍历！
+                
                 var tree = root.GetTree();
                 Node start = tree != null && tree.Root != null ? tree.Root : root;
                 KillWalk(start);
@@ -6571,13 +6571,13 @@ static MethodInfo _netGetSun, _netSetSun;
             {
                 var t = obj.GetType();
                 if (t == null) return false;
-                // 卡牌冷却：TowerDefenseInGamePacketShow 用 coldDownOpen / coldDownTimer
+                
                 if (t.Name.Contains("PacketShow"))
                 {
                     var p = t.GetProperty("coldDownOpen", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
                     if (p != null && p.PropertyType == typeof(bool) && (bool)p.GetValue(obj))
                     {
-                        // 注意：.NET 9 下 PropertyInfo.SetValue 会 MissingMethodException，必须用 setter Invoke
+                        
                         var setter = p.GetSetMethod(true);
                         if (setter != null) setter.Invoke(obj, new object[] { false });
                     }
@@ -6586,7 +6586,7 @@ static MethodInfo _netGetSun, _netSetSun;
                         tf.SetValue(obj, 0.0);
                     return true;
                 }
-                // 旧逻辑（部分配置/其他组件）
+                
                 var f = t.GetField("overridePacketCooldown", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
                 if (f != null && f.FieldType == typeof(double))
                 {
@@ -6599,7 +6599,7 @@ static MethodInfo _netGetSun, _netSetSun;
             return false;
         }
 
-        /// <summary>无限阳光：把 TowerDefenseManager 的阳光设为 9999。</summary>
+        
         static void ApplySun()
         {
             try
@@ -6615,7 +6615,7 @@ static MethodInfo _netGetSun, _netSetSun;
             catch (System.Exception ex) { Bootstrap.Log("无限阳光异常: " + ex.GetType().Name + ": " + ex.Message); }
         }
 
-        /// <summary>自由加减阳光：把当前阳光 +delta（可为负，最小 0）。返回新阳光数；失败返回 -1。</summary>
+        
         public static long AddSun(long delta)
         {
             try
@@ -6633,7 +6633,7 @@ static MethodInfo _netGetSun, _netSetSun;
             catch (System.Exception ex) { Bootstrap.Log("加减阳光异常: " + ex.Message); return -1; }
         }
 
-        /// <summary>读取当前阳光数（失败返回 -1）。</summary>
+        
         public static long GetSunCount()
         {
             try
@@ -6647,7 +6647,7 @@ static MethodInfo _netGetSun, _netSetSun;
             catch { return -1; }
         }
 
-        /// <summary>通过 AppDomain 找主程序集里的 TowerDefenseManager 实例。</summary>
+        
         static object GetTdmInstance()
         {
             try
@@ -6674,7 +6674,7 @@ static MethodInfo _netGetSun, _netSetSun;
             catch { return null; }
         }
 
-        /// <summary>无限金币：把场景里 CoinBank 的金币设为 10 亿（1000000000）。</summary>
+        
         static void ApplyCoin(Node root)
         {
             try
@@ -6688,26 +6688,26 @@ static MethodInfo _netGetSun, _netSetSun;
                     if (_coinSetNum == null)
                         _coinSetNum = n.GetType().GetMethod("SetNum", new Type[] { typeof(long) });
                     if (_coinSetNum != null)
-                        _coinSetNum.Invoke(n, new object[] { 1000000000L });   // 10 亿
+                        _coinSetNum.Invoke(n, new object[] { 1000000000L });   
                 }
             }
             catch (System.Exception ex) { Bootstrap.Log("无限金币异常: " + ex.GetType().Name + ": " + ex.Message); }
         }
 
-        // ===== 战斗增强：攻速 / 血量 / 无敌 =====
+        
 
         static void ApplyCombatMods(Node root)
         {
             try
             {
-                // 僵尸无法移动关闭时：清空位置锁定（让僵尸恢复自由移动）
+                
                 if (!ModSettings.ZombieNoMove && _zombieLockPos.Count > 0)
                     _zombieLockPos.Clear();
                 var tree = root.GetTree();
                 if (tree == null || tree.Root == null) return;
                 _seenZombiesThisPass.Clear();
                 CombatWalk(tree.Root);
-                // 清理已消失僵尸的锁定记录（防内存泄漏：僵尸死后字典条目永久保留）
+                
                 if (_zombieLockPos.Count > _seenZombiesThisPass.Count)
                 {
                     foreach (var id in new System.Collections.Generic.List<ulong>(_zombieLockPos.Keys))
@@ -6732,30 +6732,30 @@ static MethodInfo _netGetSun, _netSetSun;
                         float aspeed = zombie ? ModSettings.ZombieAttackSpeed : ModSettings.PlantAttackSpeed;
                         float hp = zombie ? ModSettings.ZombieHP : ModSettings.PlantHP;
                         bool inv = zombie ? ModSettings.ZombieInvincible : ModSettings.PlantInvincible;
-                        // 植物射速：无条件调用（内部处理 mult=1 时恢复原值——关闭后必须还原，否则持久改过的 fireInterval 保持高射速）
+                        
                         if (!zombie)
                         {
                             ApplyAttackSpeed(n2, aspeed);
-                            if (ModSettings.ChomperFastSwallow) ApplyChomperFastSwallow(n2);   // 大嘴花秒吞咽
+                            if (ModSettings.ChomperFastSwallow) ApplyChomperFastSwallow(n2);   
                         }
-                        // 僵尸攻速：由 AccelerateTimer（注入 AttackComponent.BatchUpdateValidated 开头）每帧直接加速 timer，
-                        // ApplyZombieAttackSpeed 改 attackInterval 实测未生效且双重加速 → 移除（2026-08-23）
+                        
+                        
                         if (hp != 1.0f || inv) ApplyHP(n2, hp, inv);
-                        // 僵尸无法移动：每帧锁回初始位置（不依赖注入，0.26 也可靠）
+                        
                         if (zombie && ModSettings.ZombieNoMove)
                         {
                             _seenZombiesThisPass.Add(n2.GetInstanceId());
                             ApplyZombieNoMovePos(n2);
                         }
-                        // 魅惑已改为点按式（ModUI 按钮触发 CharmAll/UncharmAll），不在此每帧处理——避免与游戏机制打架导致发抖/抽搐
+                        
                     }
                 }
                 CombatWalk(child);
             }
         }
 
-        /// <summary>僵尸无法移动：每帧把僵尸位置锁回初始（游戏用 GlobalPosition 移动，本地 Position 锁定无效 → 瞬移根源）。
-        /// 首次见到记录全局坐标，之后每帧强制恢复 + 停走路动画；开关关闭时清空锁定。</summary>
+        
+        
         static System.Collections.Generic.Dictionary<ulong, Vector2> _zombieLockPos = new();
         static void ApplyZombieNoMovePos(Node2D z)
         {
@@ -6769,17 +6769,17 @@ static MethodInfo _netGetSun, _netSetSun;
                 }
                 if (z.GlobalPosition != lockPos)
                     z.GlobalPosition = lockPos;
-                PauseSpriteAnim(z);   // 停走路动画（视觉也完全静止）
+                PauseSpriteAnim(z);   
             }
             catch { }
         }
 
-        // ===== 无法攻击 / 无法移动（由 patcher 注入，开关开时游戏方法直接 return） =====
-        /// <summary>植物无法攻击开关（patcher 注入 FireComponent.IdleProcessing 开头调用，true 时 return）。</summary>
+        
+        
         public static bool ShouldPlantNoAttack() { return ModSettings.PlantNoAttack; }
-        /// <summary>僵尸无法攻击开关（patcher 注入 AttackComponent.TryCommitContactTarget 开头调用，true 时 return false）。
-        /// 僵尸攻击通过接触提交目标触发（不走 IdleProcessing），拦这里才能阻止僵尸咬人。
-        /// 带 AttackComponent 实例，判断父角色是僵尸才拦（近战植物也用 AttackComponent）。</summary>
+        
+        
+        
         public static bool ShouldZombieNoAttack(GodotObject comp)
         {
             bool on = ModSettings.ZombieNoAttack;
@@ -6793,8 +6793,8 @@ static MethodInfo _netGetSun, _netSetSun;
                     return false;
                 }
                 bool zombie = ESP.GetCamp((Node2D)p) == "Zombie";
-                // ★ 诊断日志只在开关真的开着时打：以前无条件每 180 次调用打一条，
-                //   十几个僵尸就是每秒好几条 → 手机 logcat / 日志文件被刷爆。
+                
+                
                 if (on && (++_zNoAtkTimer <= 30 || _zNoAtkTimer % 600 == 0))
                     Bootstrap.Log("僵尸攻击: 开关=" + on + " comp=" + comp.GetType().Name + " 父=" + p.GetType().Name + " zombie=" + zombie);
                 return on && zombie;
@@ -6802,8 +6802,8 @@ static MethodInfo _netGetSun, _netSetSun;
             catch (Exception ex) { if (++_zNoAtkTimer <= 30) Bootstrap.Log("僵尸攻击异常: " + ex.Message + " 开关=" + on); return false; }
         }
         static int _zNoAtkTimer;
-        /// <summary>僵尸无法移动开关（patcher 注入 GroundMoveComponent.BatchUpdate / TowerDefenseZombieBalloon.FlyProcessing 开头调用，true 时 return）。
-        /// comp 可能是 GroundMoveComponent（有 parent 字段）或僵尸节点本身（气球 FlyProcessing 的 this），两者都判断父/自身是僵尸才拦。</summary>
+        
+        
         public static bool ShouldZombieNoMove(GodotObject comp)
         {
             bool on = ModSettings.ZombieNoMove || ModSettings.ZombiesFollowMouse;
@@ -6811,13 +6811,13 @@ static MethodInfo _netGetSun, _netSetSun;
             {
                 if (comp == null) { if (++_zNoMoveTimer <= 30) Bootstrap.Log("僵尸移动: comp=null 开关=" + on); return false; }
                 var p = FindFieldVal(comp, "parent");
-                if (p == null) p = comp; // 僵尸节点本身（TowerDefenseZombie 无 parent 字段，回落自身）
+                if (p == null) p = comp; 
                 if (p == null) { if (++_zNoMoveTimer <= 30) Bootstrap.Log("僵尸移动: 无可判断节点 开关=" + on); return false; }
-                // ★ 对战标靶必须站住不动（用户要求：掉没掉都得停住不动）。
-                //   放在开关判定之前：联机时 CheatPolicy 会强制关掉所有修改器开关。
+                
+                
                 if (NetPvp.Active && NetPvp.IsTargetZombie(p)) return true;
                 bool zombie = ESP.GetCamp((Node2D)p) == "Zombie";
-                // ★ 诊断日志只在开关真的开着时打（详见僵尸攻击处说明）
+                
                 if (on && (++_zNoMoveTimer <= 30 || _zNoMoveTimer % 600 == 0))
                     Bootstrap.Log("僵尸移动: 开关=" + on + " comp=" + comp.GetType().Name + " parent=" + (p != null ? p.GetType().Name : "null") + " zombie=" + zombie);
                 return on && zombie;
@@ -6830,7 +6830,7 @@ static MethodInfo _netGetSun, _netSetSun;
         }
         static int _zNoMoveTimer;
 
-        // ===== 禁止攻击显示修复：暂停攻击中的角色动画（不实际攻击但动画还播 → 视觉静止） =====
+        
         static readonly System.Collections.Generic.List<Node2D> _animLockList = new();
         static int _animLockScanTimer;
         static void ApplyNoAttackAnimLock(Node root)
@@ -6877,7 +6877,7 @@ static MethodInfo _netGetSun, _netSetSun;
             }
         }
 
-        /// <summary>暂停角色的 sprite 动画（反射找 sprite 字段，AdobeAnimateSprite 有 pause）。</summary>
+        
         static void PauseSpriteAnim(Node2D node)
         {
             try
@@ -6895,9 +6895,9 @@ static MethodInfo _netGetSun, _netSetSun;
             catch { }
         }
 
-        /// <summary>自动开火（全图锁敌）：让所有植物自动朝全图僵尸开火。
-        /// 方法：放宽每棵植物的 FireComponent 检测配置（射程全图 SetCheckLength + checkAllLine + checkHeight=false + 冷却清零），
-        /// 让游戏原生 IdleProcessing 检测并发射；同时**有僵尸时每 30 帧直接调 Fire() 强制开火**（兜底，不依赖检测）。</summary>
+        
+        
+        
         static System.Collections.Generic.HashSet<ulong> _fireConfigured = new();
         static int _fireCfgTimer;
         static bool _fireDiagNoZombie, _fireDiagFired, _fireDiagErr;
@@ -6910,12 +6910,12 @@ static MethodInfo _netGetSun, _netSetSun;
                 if (tree == null || tree.Root == null) return;
                 if (_fireCompType == null) _fireCompType = FindType("FireComponent");
                 if (_fireCompType == null) return;
-                // 收集场上是否有僵尸（有才强制开火，避免空场刷子弹）
+                
                 bool hasZombie = false;
                 var zombies = new System.Collections.Generic.List<Node2D>();
                 CollectZombies(tree.Root, zombies);
                 hasZombie = zombies.Count > 0;
-                // 每 30 秒清空缓存，让新出现的植物重新配置射程
+                
                 if (++_fireCfgTimer >= 1800) { _fireCfgTimer = 0; _fireConfigured.Clear(); }
                 WalkPlantFire(tree.Root, hasZombie);
             }
@@ -6925,7 +6925,7 @@ static MethodInfo _netGetSun, _netSetSun;
         static readonly System.Collections.Generic.Dictionary<Type, System.Reflection.PropertyInfo> _fireNumProps = new();
         static readonly System.Collections.Generic.Dictionary<Type, System.Reflection.FieldInfo> _fireNumFields = new();
 
-        /// <summary>收集场上所有植物（camp == Plant）。</summary>
+        
         static void CollectPlants(Node node, System.Collections.Generic.List<Node2D> list)
         {
             try
@@ -6942,8 +6942,8 @@ static MethodInfo _netGetSun, _netSetSun;
             catch { }
         }
 
-        /// <summary>炮类一次发射多枚：把场上所有发射植物的 fireNum（发射数量）设为用户配置值。
-        /// 覆盖玉米投手/卷心菜/西瓜/豌豆/喷菇/仙人掌等（原生支持 fireNum 的植物），反射缓存避免每帧开销。</summary>
+        
+        
         static void ApplyCannonMultiShot(Node root)
         {
             try
@@ -6970,7 +6970,7 @@ static MethodInfo _netGetSun, _netSetSun;
                         var cur = pi.GetValue(n2);
                         if (cur is int ci && ci != want)
                         {
-                            // .NET 9/Godot AOT 下 PropertyInfo.SetValue 抛 MissingMethodException，必须用 setter Invoke
+                            
                             var st = pi.GetSetMethod(true);
                             if (st != null) st.Invoke(n2, new object[] { want });
                             else pi.SetValue(n2, want);
@@ -6988,7 +6988,7 @@ static MethodInfo _netGetSun, _netSetSun;
 
         static readonly System.Collections.Generic.Dictionary<Type, System.Collections.Generic.List<System.Reflection.PropertyInfo>> _rangeProps = new();
 
-        /// <summary>全植物全图射程：把场上植物的射程属性（名含 Range/range）设为超大值（9999）。</summary>
+        
         static void ApplyPlantFullRange(Node root)
         {
             try
@@ -7015,7 +7015,7 @@ static MethodInfo _netGetSun, _netSetSun;
                     {
                         try
                         {
-                            // .NET 9/Godot AOT 下 PropertyInfo.SetValue 抛 MissingMethodException，必须用 setter Invoke
+                            
                             var st = p.GetSetMethod(true);
                             if (st == null) continue;
                             if (p.PropertyType == typeof(float)) st.Invoke(n2, new object[] { 9999f });
@@ -7029,7 +7029,7 @@ static MethodInfo _netGetSun, _netSetSun;
             catch { }
         }
 
-        /// <summary>刷全场：所有格子（1-8 列 × 1-5 行）刷满指定类型。type: plant/zombie/prop/grave。</summary>
+        
         public static int SpawnAllField(string type)
         {
             int done = 0;
@@ -7046,7 +7046,7 @@ static MethodInfo _netGetSun, _netSetSun;
                         if (all[i] != null && all[i].IndexOf("Grave", StringComparison.OrdinalIgnoreCase) >= 0) ids.Add(all[i]);
                     if (ids.Count == 0) { Bootstrap.Log("刷墓碑: 未找到墓碑 id，改用僵尸"); ids = GetPacketIds(false); }
                 }
-                else { ids = GetPacketIds(true); }   // prop：刷掉落道具卡
+                else { ids = GetPacketIds(true); }   
                 if (ids == null || ids.Count == 0) { Bootstrap.Log("刷全场" + type + ": 无可用 id"); return 0; }
                 for (int x = 1; x <= 8; x++)
                 {
@@ -7064,7 +7064,7 @@ static MethodInfo _netGetSun, _netSetSun;
             return done;
         }
 
-        /// <summary>刷全场自选卡：用指定卡 id 刷满全场（1-8 列 × 1-5 行）。isZombie=true 刷僵尸（SpawnCharacter），false 刷植物（SpawnPacketToScene）。</summary>
+        
         public static int SpawnAllFieldWith(string id, bool isZombie)
         {
             int done = 0;
@@ -7122,7 +7122,7 @@ static MethodInfo _netGetSun, _netSetSun;
             }
         }
 
-        /// <summary>放宽单棵植物的射击组件（FireComponent）+ 有僵尸时每 30 帧强制开火。</summary>
+        
         static bool _fireDiagLogged;
         static void EnablePlantFullFire(Node2D plant, bool hasZombie)
         {
@@ -7134,7 +7134,7 @@ static MethodInfo _netGetSun, _netSetSun;
                 if (comp == null) comp = FindFieldVal(plant, "fireComponent");
                 if (comp == null)
                 {
-                    // 诊断：一次性打印为什么找不到 FireComponent（定位自动开火失效）
+                    
                     if (!_fireDiagLogged)
                     {
                         _fireDiagLogged = true;
@@ -7151,31 +7151,31 @@ static MethodInfo _netGetSun, _netSetSun;
                         catch { }
                         Bootstrap.Log("全图开火: 无FireComponent 植物=" + plant.GetType().Name + " cm=" + (cm != null) + " 组件=[" + sb + "]");
                     }
-                    return;   // 近战/无射击组件植物跳过
+                    return;   
                 }
                 var ct = comp.GetType();
-                // 无视行限制（checkAllLine = true）
+                
                 var clf = ct.GetField("checkAllLine", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
                 if (clf != null && clf.FieldType == typeof(bool) && !(bool)clf.GetValue(comp)) clf.SetValue(comp, true);
-                // 无视高度限制（checkHeight = false，对空/对地都能打）
+                
                 var chf = ct.GetField("checkHeight", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
                 if (chf != null && chf.FieldType == typeof(bool) && (bool)chf.GetValue(comp)) chf.SetValue(comp, false);
-                // 冷却清零（timer = 0，让 IdleProcessing 每帧都能检测）
+                
                 var tf = ct.GetField("timer", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
                 if (tf != null && tf.FieldType == typeof(float))
                 {
                     float v = (float)tf.GetValue(comp);
                     if (v > 0f) tf.SetValue(comp, 0f);
                 }
-                // 新出现的植物：射程拉满全图（SetCheckLength，一次即可）
+                
                 ulong id = plant.GetInstanceId();
                 if (_fireConfigured.Add(id))
                 {
                     var sl = ct.GetMethod("SetCheckLength", new Type[] { typeof(float) });
-                    if (sl != null) sl.Invoke(comp, new object[] { 2000f });   // 200→2000 真·全图（地图宽远超200）
+                    if (sl != null) sl.Invoke(comp, new object[] { 2000f });   
                     Bootstrap.Log("全图开火已配置: " + plant.GetType().Name);
                 }
-                // 强制开火（兜底）：有僵尸时直接调 Fire() 生成子弹，不依赖游戏检测（保证"开了就开火"）
+                
                 if (hasZombie)
                 {
                     try
@@ -7204,9 +7204,9 @@ static MethodInfo _netGetSun, _netSetSun;
             catch { }
         }
 
-        /// <summary>传送带加速送卡：找传送带功能，把 config.interval 缩短（更快送卡）。
-        /// 开=压缩到 0.3，关=恢复记录的原值（config 是新关卡共享对象，否则关闭后仍生效）。
-        /// 传送带 Process 每帧 timer+=delta，达到 interval 就 Spawn 一张卡。</summary>
+        
+        
+        
         static void ApplyConveyorFast(Node root)
         {
             try
@@ -7221,7 +7221,7 @@ static MethodInfo _netGetSun, _netSetSun;
                 var t = cfg.GetType();
                 var f = t.GetField("interval", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
                 if (f == null) return;
-                // config 对象变化（新关卡）→ 重置原值记录
+                
                 if (!ReferenceEquals(_convCfgRef, cfg)) { _convCfgRef = cfg; _convOrigSet = false; }
                 if (ModSettings.ConveyorFast)
                 {
@@ -7229,7 +7229,7 @@ static MethodInfo _netGetSun, _netSetSun;
                     if (f.FieldType == typeof(double))
                     {
                         double cur = (double)f.GetValue(cfg);
-                        if (cur > 0.3) f.SetValue(cfg, 0.3);   // 送卡间隔缩到 0.3 秒
+                        if (cur > 0.3) f.SetValue(cfg, 0.3);   
                     }
                     else if (f.FieldType == typeof(float))
                     {
@@ -7240,7 +7240,7 @@ static MethodInfo _netGetSun, _netSetSun;
                 }
                 else if (_convOrigSet)
                 {
-                    f.SetValue(cfg, _convOrigVal);   // 恢复原始间隔
+                    f.SetValue(cfg, _convOrigVal);   
                     _convOrigSet = false;
                     Bootstrap.Log("传送带加速已关闭，恢复 interval=" + _convOrigVal);
                 }
@@ -7248,13 +7248,13 @@ static MethodInfo _netGetSun, _netSetSun;
             catch { }
         }
 
-        /// <summary>自动卡槽随机 / 篡改：进关卡后把底部种子卡槽（seed bank）里的卡替换成目标。
-        /// 两种模式：
-        /// ① 篡改模式（TrickEnabled 且目标卡池非空）：卡槽里凡是"不在目标池"的卡都替换成目标池卡
-        ///    （每帧尝试，已符合目标的卡不再重复刷 → 不闪不卡）。传送带送卡 / 种子雨掉卡 / 老虎机掉卡
-        ///    进入卡槽后也会立即变成目标卡。目标池可含僵尸卡（点了种出僵尸）。
-        /// ② 纯随机模式（无目标池）：整槽随机成植物/僵尸（SeedBankRandomZombie）。
-        ///    SeedBankEveryFrame=true → 1 帧 1 刷（极速闪换）；false → 约每秒 6 次。</summary>
+        
+        
+        
+        
+        
+        
+        
         static void AutoRandomizeSeedBank(Node root)
         {
             try
@@ -7280,13 +7280,13 @@ static MethodInfo _netGetSun, _netSetSun;
                 int count = 0;
                 foreach (var _ in en) count++;
                 if (count == 0) { _sbDone = false; _lastSbCount = 0; return; }
-                if (count > _lastSbCount) { _lastSbCount = count; _sbDone = false; }   // 新卡出现 → 重新处理
-                // 篡改模式（有目标池）优先：用用户指定的植物/僵尸池；否则纯随机（植物或僵尸全池）
+                if (count > _lastSbCount) { _lastSbCount = count; _sbDone = false; }   
+                
                 var target = TrickPoolIds();
                 bool useTrick = target.Count > 0;
                 if (!useTrick)
                 {
-                    // 纯随机模式节流：成功后按节奏重刷（SeedBankEveryFrame=true → 1 帧 1 刷）
+                    
                     if (_sbDone)
                     {
                         int gap = ModSettings.SeedBankEveryFrame ? 1 : 10;
@@ -7303,21 +7303,21 @@ static MethodInfo _netGetSun, _netSetSun;
                 foreach (var packetShow in en)
                 {
                     if (packetShow == null || !GodotObject.IsInstanceValid((GodotObject)packetShow)) { failed++; continue; }
-                    // 跳过正在选中/使用的卡（select=true，玩家正在拖/拿的卡不刷新 → 种下的是卡上显示的那张）
+                    
                     try
                     {
                         var sel = FindPropOrFieldVal(packetShow, "select");
                         if (sel is bool sl && sl) continue;
                     }
                     catch { }
-                    // 篡改模式：已符合目标池的卡不重复刷（避免每帧闪）
+                    
                     if (useTrick)
                     {
                         var ck = FindPropOrFieldVal(packetShow, "config");
                         var curKey = ck != null ? FindPropOrFieldVal(ck, "saveKey") as string : null;
                         if (curKey != null && target.Contains(curKey)) continue;
                     }
-                    // 抽一张目标卡：固定模式=第 1 张；随机模式=池内随机
+                    
                     string id = (ModSettings.TrickFixedOnly && useTrick) ? target[0] : target[rnd.Next(target.Count)];
                     var cfg = GetConfig(id);
                     if (cfg == null) { failed++; continue; }
@@ -7333,12 +7333,12 @@ static MethodInfo _netGetSun, _netSetSun;
                     if (init == null) init = FindMethodByPrefix(packetShow.GetType(), "Init", new Type[] { dup.GetType() });
                     if (init == null) { failed++; continue; }
                     init.Invoke(packetShow, FillArgs(init, new object[] { dup, false }));
-                    // 强制刷新显示：重建卡牌贴图 + 刷新预览（Init 的 CreateSprite 可能因 preview 未就绪跳过）
+                    
                     var rp = FindMethodByPrefix(packetShow.GetType(), "RefreshPreview", Type.EmptyTypes);
                     if (rp != null) { try { rp.Invoke(packetShow, null); } catch { } }
                     var ub = FindMethodByPrefix(packetShow.GetType(), "UpdateBackgroundTexture", Type.EmptyTypes);
                     if (ub != null) { try { ub.Invoke(packetShow, null); } catch { } }
-                    // 验证：读回 config.saveKey 确认随机生效
+                    
                     var cfg2 = FindPropOrFieldVal(packetShow, "config");
                     var key = cfg2 != null ? FindPropOrFieldVal(cfg2, "saveKey") as string : null;
                     if (key == id) changed++;
@@ -7350,17 +7350,17 @@ static MethodInfo _netGetSun, _netSetSun;
             catch (System.Exception ex) { Bootstrap.Log("卡槽随机异常: " + ex.Message); }
         }
 
-        // ===== 刷出物篡改引擎：锁定 老虎机(盲盒) / 种子雨 的自动刷出内容为目标卡池 =====
-        // 另：传送带卡槽由 AutoTrickConveyorSlots 每帧覆盖；普通选卡卡槽由 AutoRandomizeSeedBank（篡改模式）覆盖。
-        // 原理：feature 各自持有 .NET List 卡池，游戏按权重随机抽卡产出；我们把池清空后塞入"目标池（各 weight=1）"。
-        // feature 只在关卡初始化时读 levelData 填池，这里每 15 帧重复锁定，关卡切换后也会再次锁定。
+        
+        
+        
+        
 
         static int _trickTimer;
         static int _trickCvTimer;
         static readonly System.Collections.Generic.Dictionary<string, object> _trickFeatRef = new();
         static readonly System.Collections.Generic.Dictionary<string, string> _trickApplied = new();
 
-        /// <summary>解析目标卡池（逗号/空格/分号/竖线/换行/中文标点分隔，去空去重）。空=未设置。</summary>
+        
         static System.Collections.Generic.List<string> TrickPoolIds()
         {
             var r = new System.Collections.Generic.List<string>();
@@ -7373,18 +7373,18 @@ static MethodInfo _netGetSun, _netSetSun;
             return r;
         }
 
-        // 篡改开关语义：总开关 = 全开（否则用户只开总开关会“不生效”）
+        
         static bool TrickBoxOn => ModSettings.TrickEnabled || ModSettings.TrickBox;
         static bool TrickRainOn => ModSettings.TrickEnabled || ModSettings.TrickRain;
         static bool TrickConveyorOn => ModSettings.TrickEnabled || ModSettings.TrickConveyor;
         static bool TrickAnyOn => ModSettings.TrickEnabled || ModSettings.TrickBox || ModSettings.TrickRain || ModSettings.TrickConveyor;
 
-        // 锁池前的原始池快照（键=featKey）——用于重建失败回滚、关闭篡改时还原
+        
         static readonly System.Collections.Generic.Dictionary<string, object> _trickPoolFeat = new();
         static readonly System.Collections.Generic.Dictionary<string, System.Collections.Generic.List<object>> _trickPoolBackup = new();
         static readonly System.Collections.Generic.Dictionary<string, System.Collections.Generic.List<System.Collections.Generic.KeyValuePair<string, object>>> _trickLookupBackup = new();
 
-        /// <summary>还原某机制被篡改前的原始池（关闭篡改 / 重建失败时调用）。</summary>
+        
         static void RestoreTrickPool(string featKey)
         {
             try
@@ -7418,7 +7418,7 @@ static MethodInfo _netGetSun, _netSetSun;
             _trickLookupBackup.Remove(featKey);
         }
 
-        /// <summary>篡改主入口（每 15 帧）：SlotMachine + RainMode 卡池锁定。</summary>
+        
         static void ApplyTrickFeatures(Node root)
         {
             try
@@ -7426,7 +7426,7 @@ static MethodInfo _netGetSun, _netSetSun;
                 bool on = TrickAnyOn;
                 if (!on)
                 {
-                    // 关闭篡改 → 还原之前被锁定的池（避免“关了还生效”/池被清空）
+                    
                     RestoreTrickPool("SlotMachine");
                     RestoreTrickPool("RainMode");
                     _trickFeatRef.Clear(); _trickApplied.Clear(); return;
@@ -7436,12 +7436,12 @@ static MethodInfo _netGetSun, _netSetSun;
                 {
                     RestoreTrickPool("SlotMachine");
                     RestoreTrickPool("RainMode");
-                    _trickFeatRef.Clear(); _trickApplied.Clear(); return;   // 未设目标卡 → 不篡改
+                    _trickFeatRef.Clear(); _trickApplied.Clear(); return;   
                 }
                 var tdm = GetTdmInstance();
                 if (tdm == null || _tdmType == null) return;
                 object control = GetBattleControl(tdm);
-                if (control == null) return;   // 不在战斗
+                if (control == null) return;   
                 string sig = string.Join(",", ids) + (ModSettings.TrickFixedOnly ? "|F" : "|R");
                 if (TrickBoxOn) TrickLockPool(control, "SlotMachine", ids, sig, true);
                 if (TrickRainOn) TrickLockPool(control, "RainMode", ids, sig, false);
@@ -7449,7 +7449,7 @@ static MethodInfo _netGetSun, _netSetSun;
             catch { }
         }
 
-        /// <summary>读 TowerDefenseManager.currentControl（战斗 control，未开战为 null）。</summary>
+        
         static object GetBattleControl(object tdm)
         {
             try
@@ -7461,7 +7461,7 @@ static MethodInfo _netGetSun, _netSetSun;
             catch { return null; }
         }
 
-        /// <summary>从战斗 control 读 feature（featureDictionary 公共字典）。</summary>
+        
         static object GetControlFeature(object control, string key)
         {
             try
@@ -7481,13 +7481,13 @@ static MethodInfo _netGetSun, _netSetSun;
             return null;
         }
 
-        /// <summary>锁定 feature 的运行时卡池为目标池。slotMachine=true → 老虎机 _slotItems；否则种子雨 _packetList。</summary>
+        
         static void TrickLockPool(object control, string featKey, System.Collections.Generic.List<string> ids, string sig, bool slotMachine)
         {
             try
             {
                 object feat = GetControlFeature(control, featKey);
-                if (feat == null) return;   // 本关无此机制
+                if (feat == null) return;   
                 if (_trickFeatRef.TryGetValue(featKey, out var lf) && ReferenceEquals(lf, feat)
                     && _trickApplied.TryGetValue(featKey, out var ls) && ls == sig) return;
                 string poolField = slotMachine ? "_slotItems" : "_packetList";
@@ -7498,7 +7498,7 @@ static MethodInfo _netGetSun, _netSetSun;
                 var add = list.GetType().GetMethod("Add");
                 Type elemType = add != null && add.GetParameters().Length == 1 ? add.GetParameters()[0].ParameterType : null;
                 if (elemType == null) { Bootstrap.Log("篡改: " + featKey + " 取不到元素类型"); return; }
-                // 首次/feature 变化时先快照原池（失败可回滚、关闭可还原）
+                
                 if (!_trickPoolFeat.TryGetValue(featKey, out var pf) || !ReferenceEquals(pf, feat))
                 {
                     _trickPoolFeat[featKey] = feat;
@@ -7543,7 +7543,7 @@ static MethodInfo _netGetSun, _netSetSun;
                 }
                 else
                 {
-                    // 一张都没造出来 → 回滚原池；绝不能留空池（否则盲盒/种子雨开不出东西）
+                    
                     RestoreTrickPool(featKey);
                     Bootstrap.Log("篡改: " + featKey + " 重建失败（0 张），已回滚原池");
                 }
@@ -7551,7 +7551,7 @@ static MethodInfo _netGetSun, _netSetSun;
             catch { }
         }
 
-        /// <summary>构造老虎机 SlotItem（私有嵌套类 SlotRewardType.Packet=0）。</summary>
+        
         static object MakeSlotItem(Type elemType, string id)
         {
             try
@@ -7571,7 +7571,7 @@ static MethodInfo _netGetSun, _netSetSun;
             catch { return null; }
         }
 
-        /// <summary>构造种子雨掉落卡配置（name=目标卡，weight=1，不限场上数量）。</summary>
+        
         static object MakeRainPacket(Type elemType, string id)
         {
             try
@@ -7588,7 +7588,7 @@ static MethodInfo _netGetSun, _netSetSun;
             catch { return null; }
         }
 
-        /// <summary>传送带卡槽篡改（TrickConveyor + 目标池）：快速刷新，把传送带管理器的每张卡替换成目标池卡。</summary>
+        
         static void AutoTrickConveyorSlots(Node root)
         {
             try
@@ -7616,7 +7616,7 @@ static MethodInfo _netGetSun, _netSetSun;
                     try
                     {
                         if (child == null || !GodotObject.IsInstanceValid(child as GodotObject)) continue;
-                        // 正在被拿的卡跳过（拿到手上的照种）
+                        
                         try { var sel = FindPropOrFieldVal(child, "select"); if (sel is bool sl && sl) continue; } catch { }
                         var ck = FindPropOrFieldVal(child, "config");
                         var cur = ck != null ? FindPropOrFieldVal(ck, "saveKey") as string : null;
@@ -7630,7 +7630,7 @@ static MethodInfo _netGetSun, _netSetSun;
             catch { }
         }
 
-        /// <summary>把单个卡槽/传送带卡（TowerDefenseInGamePacketShow）替换成指定 id：重 Init + 刷新显示。</summary>
+        
         static void ReplacePacketShowContent(object packetShow, string id)
         {
             try
@@ -7658,9 +7658,9 @@ static MethodInfo _netGetSun, _netSetSun;
         }
 
 
-        /// <summary>礼盒盲盒拦截（patcher 注入 PresentBox/Green 的 Explode 开头）：
-        /// 篡改（总开关或盲盒子开关）且目标池非空 → 礼盒爆炸直接开出目标池卡
-        /// （植物原位种 / 僵尸原位生成），返回 true 跳过原随机开盒；否则 false 走原逻辑。</summary>
+        
+        
+        
         public static bool OnPresentBoxExplode(object box)
         {
             try
@@ -7674,7 +7674,7 @@ static MethodInfo _netGetSun, _netSetSun;
                 var cell = FindPropOrFieldVal(box, "cell");
                 var gp = FindPropOrFieldVal(box, "gridPos");
                 if (cell == null || !(gp is Vector2I g)) return false;
-                // 让出礼盒占格
+                
                 try
                 {
                     System.Reflection.MethodInfo rm = null;
@@ -7701,7 +7701,7 @@ static MethodInfo _netGetSun, _netSetSun;
                     if (p1 != null) p1.Invoke(dup, FillArgs(p1, new object[] { g, true, true }));
                     else { var p0 = FindMethodByPrefix(dup.GetType(), "Plant", new Type[] { typeof(Vector2I) }); if (p0 != null) p0.Invoke(dup, new object[] { g }); }
                 }
-                // 礼盒自身移除（已让格，原 Explode 被跳过不会自己消失）
+                
                 try { if (box is Godot.Node n0) n0.QueueFree(); } catch { }
                 Bootstrap.Log("篡改: 礼盒开出 " + id + " @" + g);
                 return true;
@@ -7709,8 +7709,8 @@ static MethodInfo _netGetSun, _netSetSun;
             catch { return false; }
         }
 
-        /// <summary>「种下随机给卡」类植物篡改（patcher 注入 BYWZ(备用物质)/幸运三叶草/花园套装/升级豆/路灯菇/魔法豆 的 Explode 开头）：
-        /// 篡改开（总开关或盲盒）且目标池非空 → 从目标池取一张卡直接给玩家，返回 true 跳过原随机掉卡；否则 false 走原逻辑。</summary>
+        
+        
         public static bool OnRandomPacketPlantExplode(object plant)
         {
             try
@@ -7722,7 +7722,7 @@ static MethodInfo _netGetSun, _netSetSun;
                 var cfg = GetConfig(id);
                 if (cfg == null) { Bootstrap.Log("篡改: 抽卡植物目标卡无效 " + id + "，走原逻辑"); return false; }
                 string tn = plant != null ? plant.GetType().Name : "";
-                // 幸运三叶草原逻辑是“直接进卡槽”；战备物资/升级豆/花园套装/路灯菇/魔法豆原本是“掉一张卡在地上”
+                
                 bool toSlot = tn.IndexOf("LuckyBlover", StringComparison.OrdinalIgnoreCase) >= 0;
                 if (toSlot)
                 {
@@ -7737,7 +7737,7 @@ static MethodInfo _netGetSun, _netSetSun;
                 }
                 else
                 {
-                    // 掉一张目标卡（保持“掉在地上的卡牌”原表现，不扣阳光）
+                    
                     System.Reflection.MethodInfo sp = null;
                     foreach (var m in plant.GetType().GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance))
                         if (m.Name == "SpawnPacket" && m.GetParameters().Length == 7) { sp = m; break; }
@@ -7752,7 +7752,7 @@ static MethodInfo _netGetSun, _netSetSun;
             catch { return false; }
         }
 
-        /// <summary>取角色逻辑坐标（GetLogicalGlobalPosition 优先，兜底 Node2D.GlobalPosition）。</summary>
+        
         static Godot.Vector2 GetLogicalPos(object n)
         {
             try
@@ -7765,7 +7765,7 @@ static MethodInfo _netGetSun, _netSetSun;
             return Godot.Vector2.Zero;
         }
 
-        /// <summary>随机环境诊断：报告当前场景 Vase 罐子数量和卡槽卡数量（每 10 秒一次，仅在随机开关开启时）。</summary>
+        
         static void RandomEnvDiag(Node root)
         {
             try
@@ -7797,8 +7797,8 @@ static MethodInfo _netGetSun, _netSetSun;
             catch { }
         }
 
-        /// <summary>自动罐子随机：进罐子关卡随机一次内容并显示（GetNodesInGroup 查找，不遍历整棵树）。
-        /// 砸罐子时由 OnVaseAboutToBreak（DestroySet 注入）每次砸前重新随机，保证每次砸都随机。</summary>
+        
+        
         static void AutoRandomizeVases(Node root)
         {
             try
@@ -7808,7 +7808,7 @@ static MethodInfo _netGetSun, _netSetSun;
                 Godot.Collections.Array<Node> vases = tree.GetNodesInGroup("Vase");
                 int count = vases.Count;
                 if (count == 0) { _vaseDone = false; _lastVaseCount = 0; return; }
-                if (count > _lastVaseCount) { _lastVaseCount = count; _vaseDone = false; }   // 新罐子出现 → 重新随机全部
+                if (count > _lastVaseCount) { _lastVaseCount = count; _vaseDone = false; }   
                 if (_vaseDone) return;
                 RandomizeVases(root, true, vases);
                 _vaseDone = true;
@@ -7820,7 +7820,7 @@ static MethodInfo _netGetSun, _netSetSun;
         static System.Collections.Generic.List<string> _vasePool;
         static Random _rndVase = new Random();
 
-        /// <summary>构建罐子随机池：植物+僵尸 ID（排除名字含 Vase 的卡，避免砸出“新罐子”）。只构建一次。</summary>
+        
         static void EnsureVasePool()
         {
             if (_vasePool != null && _vasePool.Count > 0) return;
@@ -7829,7 +7829,7 @@ static MethodInfo _netGetSun, _netSetSun;
             foreach (var id in GetPacketIds(false)) if (id != null && !id.Contains("Vase")) _vasePool.Add(id);
         }
 
-        /// <summary>随机单个罐子的内容：直接设置 packetConfig/packetName（绕过 SetContent 的 Alive/Active 条件）。</summary>
+        
         static void RandomizeOneVase(Node vaseNode)
         {
             if (vaseNode == null || !GodotObject.IsInstanceValid(vaseNode)) return;
@@ -7850,15 +7850,15 @@ static MethodInfo _netGetSun, _netSetSun;
             SetPropOrField(vaseNode, "packetName", id);
         }
 
-        /// <summary>砸罐子瞬间回调（由 patcher 注入 VaseContentComponent.DestroySet 开头）：
-        /// 每次砸罐子前重新随机该罐子内容 → 每次砸都随机（无名版随机罐子效果）。</summary>
+        
+        
         public static void OnVaseAboutToBreak(object comp)
         {
             try
             {
                 if (!ModSettings.VaseRandom) return;
                 if (comp == null) return;
-                var vase = FindFieldVal(comp, "parent");   // VaseContentComponent.parent = TowerDefenseVase
+                var vase = FindFieldVal(comp, "parent");   
                 if (vase == null) return;
                 RandomizeOneVase(vase as Node);
             }
@@ -7868,7 +7868,7 @@ static MethodInfo _netGetSun, _netSetSun;
         static System.Collections.Generic.List<string> _packetPool;
         static Random _rndPacket = new Random();
 
-        /// <summary>构建卡牌随机池：纯植物 ID（卡槽只能种植物，僵尸放进去种不了）。只构建一次。</summary>
+        
         static void EnsurePacketPool()
         {
             if (_packetPool != null && _packetPool.Count > 0) return;
@@ -7876,7 +7876,7 @@ static MethodInfo _netGetSun, _netSetSun;
             foreach (var id in GetPacketIds(true)) if (id != null) _packetPool.Add(id);
         }
 
-        /// <summary>随机单张卡的内容：Init 换成随机植物（卡牌内东西随机——每次种都随机）。</summary>
+        
         static void RandomizeOnePacket(object packetShow)
         {
             try
@@ -7903,19 +7903,19 @@ static MethodInfo _netGetSun, _netSetSun;
             catch { }
         }
 
-        /// <summary>种植瞬间回调（由 patcher 注入 TowerDefenseInGamePacketShow.Plant 开头，在种一列之前）：
-        /// ①三叶草吹飞所有僵尸（种 Blover 时清空场上僵尸）；②每次种卡前把卡内容随机成随机植物。</summary>
+        
+        
         public static void OnPacketAboutToPlant(object packetShow)
         {
             try
             {
-                // 三叶草吹飞：种 Blover 时清空场上所有僵尸（原版三叶草效果）
+                
                 if (ModSettings.BloverClearAll && packetShow != null && GodotObject.IsInstanceValid((GodotObject)packetShow))
                 {
                     try
                     {
-                        // 0.26 PacketShow 没有 packetName/packetId 字段（那是 0.25.5 结构）！
-                        // 卡 id 在 config.saveKey（Blover / LuckyBlover 都含 "Blover"）
+                        
+                        
                         string pn = null;
                         var cfg = FindPropOrFieldVal(packetShow, "config");
                         if (cfg != null)
@@ -7940,18 +7940,18 @@ static MethodInfo _netGetSun, _netSetSun;
                 }
                 if (!ModSettings.SeedBankRandom) return;
                 if (packetShow == null) return;
-                // 种植固定：随机卡槽只在卡槽层面随机（AutoRandomizeSeedBank 每帧刷新 + 跳过选中卡），
-                // 种植瞬间不再把当前卡随机掉——种下的就是卡上显示的那张（用户反馈：种下的植物也会随机）
-                // RandomizeOnePacket(packetShow);   ← 已移除，种固定
+                
+                
+                
             }
             catch { }
         }
 
-        /// <summary>罐子内物品随机——在原来的罐子基础上随机改变罐子里的东西：
-        /// 不重新放置罐子，直接设置罐子 packetConfig/packetName 为随机植物/僵尸
-        /// （砸开时游戏用 packetConfig 生成内容；绕过 SetContent 的 Alive/Active 条件）。
-        /// forceShow=true 时刷新并显示罐子顶部卡牌（透视）。
-        /// vases 可传入已收集的罐子列表（null 时内部用 GetNodesInGroup 查找）。</summary>
+        
+        
+        
+        
+        
         public static void RandomizeVases(Node root, bool forceShow = false, Godot.Collections.Array<Node> vases = null)
         {
             try
@@ -7985,12 +7985,12 @@ static MethodInfo _netGetSun, _netSetSun;
                     SetPropOrField(vaseNode, "packetName", id);
                     if (forceShow)
                     {
-                        // 刷新顶部卡牌显示 + 显示出来（透视，不用暂停）
+                        
                         var refresh = FindMethodByPrefix(vaseNode.GetType(), "RefreshPacketShowFromConfig", Type.EmptyTypes);
                         if (refresh != null) { try { refresh.Invoke(vaseNode, null); } catch { } }
                         SetPropOrField(vaseNode, "showPacket", true);
                     }
-                    // 验证：读回 packetName 确认设置成功
+                    
                     var verify = FindPropOrFieldVal(vaseNode, "packetName") as string;
                     if (verify == id) changed++;
                     else failed++;
@@ -8000,8 +8000,8 @@ static MethodInfo _netGetSun, _netSetSun;
             catch (System.Exception ex) { Bootstrap.Log("罐子随机异常: " + ex.Message); }
         }
 
-        /// <summary>种子雨加速掉落：找种子雨功能，把 config.interval 缩短（更快掉种子卡）。
-        /// 开=压缩到 0.3，关=恢复原值。RainMode.Process 每帧 timer+=delta，达到 interval 就 Spawn 一张卡。</summary>
+        
+        
         static void ApplyRainFast(Node root)
         {
             try
@@ -8033,7 +8033,7 @@ static MethodInfo _netGetSun, _netSetSun;
                 }
                 else if (_rainOrigSet)
                 {
-                    f.SetValue(cfg, _rainOrigVal);   // 恢复原始间隔
+                    f.SetValue(cfg, _rainOrigVal);   
                     _rainOrigSet = false;
                     Bootstrap.Log("种子雨加速已关闭，恢复 interval=" + _rainOrigVal);
                 }
@@ -8041,7 +8041,7 @@ static MethodInfo _netGetSun, _netSetSun;
             catch { }
         }
 
-        /// <summary>点按式：魅惑全场指定阵营角色（一次性加 Hypnoses buff，不每帧操作）。</summary>
+        
         public static void CharmAll(Node root, string camp)
         {
             try
@@ -8063,11 +8063,11 @@ static MethodInfo _netGetSun, _netSetSun;
                 {
                     if (child is Node2D n2 && GodotObject.IsInstanceValid(n2) && ESP.GetCamp(n2) == camp)
                     {
-                        // 清魅惑免疫位（海妖/僵王/带头盔等），否则 Hypnoses 免疫直接 return 不生效
+                        
                         ClearHypnosisImmune(n2);
                         bool add = !BuffHas(n2, "Hypnoses");
                         if (add) { InvokeHypnoses(n2); n++; }
-                        // 免疫被绕过后的兜底：强制 hypnoses=true + 清攻击目标 + 僵尸改阵营
+                        
                         SetCharmFlagAndClearTarget(n2);
                         if (IsTypeOf(n2, "TowerDefenseZombie")) SetCampEnum(n2, "PLANT");
                     }
@@ -8077,7 +8077,7 @@ static MethodInfo _netGetSun, _netSetSun;
             }
         }
 
-        /// <summary>点按式：还原全场魅惑（一次性删 Hypnoses buff）。</summary>
+        
         public static void UncharmAll(Node root)
         {
             try
@@ -8099,7 +8099,7 @@ static MethodInfo _netGetSun, _netSetSun;
                 {
                     if (child is Node2D n2 && GodotObject.IsInstanceValid(n2) && BuffHas(n2, "Hypnoses"))
                     {
-                        InvokeHypnoses(n2);   // Hypnoses() 有 buff 删、无 buff 加
+                        InvokeHypnoses(n2);   
                         n++;
                     }
                 }
@@ -8108,7 +8108,7 @@ static MethodInfo _netGetSun, _netSetSun;
             }
         }
 
-        /// <summary>检查角色是否带有指定 buff（反射调用 BuffGet）。</summary>
+        
         static bool BuffHas(Node2D n, string buffName)
         {
             try
@@ -8124,8 +8124,8 @@ static MethodInfo _netGetSun, _netSetSun;
             return false;
         }
 
-        /// <summary>调用游戏 TowerDefenseCharacter.Hypnoses()：无 buff 添加（触发魅惑外观/音频），有 buff 删除（还原）。
-        /// 反射传默认参数 time=-1, canFliter=true, config=null。</summary>
+        
+        
         static void InvokeHypnoses(Node2D n)
         {
             try
@@ -8137,7 +8137,7 @@ static MethodInfo _netGetSun, _netSetSun;
             catch (System.Exception ex) { if (!_asLogged) { _asLogged = true; Bootstrap.Log("魅惑buff异常: " + ex.Message); } }
         }
 
-        /// <summary>魅惑：设置 TowerDefenseCharacterInstance.hypnoses = true。</summary>
+        
         static void ApplyCharm(Node2D n)
         {
             try
@@ -8155,12 +8155,12 @@ static MethodInfo _netGetSun, _netSetSun;
             catch { }
         }
 
-        /// <summary>攻速：AttackComponent.attackInterval = attackIntervalBase / 倍率（攻击后 timer 取 attackInterval）。
-        /// 获取组件用 _runtimeByInstanceId 字典遍历（无参 GetRuntime 只查资源组件，找不到攻击组件）。</summary>
+        
+        
         static readonly System.Collections.Generic.Dictionary<ulong, double> _zombieAtkOrig = new();
         static bool _zombieAtkLogged;
-        /// <summary>僵尸攻速：直接改 AttackComponent.attackIntervalBase/attackInterval = 原值/倍率（原值缓存防累积除法）。
-        /// 攻击后 Refresh() 用 attackInterval 重置 timer，改它即改攻速；不依赖组件 dispatch（AccelerateTimer 对僵尸不可靠）。</summary>
+        
+        
         static void ApplyZombieAttackSpeed(Node2D n, float mult)
         {
             try
@@ -8175,7 +8175,7 @@ static MethodInfo _netGetSun, _netSetSun;
                 var intField = t.GetField("attackInterval", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
                 if (baseField == null || intField == null || baseField.FieldType != typeof(double) || intField.FieldType != typeof(double)) return;
                 ulong id = n.GetInstanceId();
-                // 关闭（mult=1）：恢复原值（之前持久改过必须还原，否则关掉还是高速）
+                
                 if (Math.Abs(mult - 1.0f) < 0.001f)
                 {
                     if (_zombieAtkOrig.TryGetValue(id, out double o0))
@@ -8195,7 +8195,7 @@ static MethodInfo _netGetSun, _netSetSun;
                 if (!_zombieAtkOrig.TryGetValue(id, out orig)) { orig = curB > 0.0 ? curB : curI; _zombieAtkOrig[id] = orig; }
                 else
                 {
-                    // 游戏若重置了 attackIntervalBase（关卡配置/读档），同步原值，避免累积除法
+                    
                     double expected = orig / mult;
                     if (Math.Abs(curB - expected) > 0.001 && Math.Abs(curB - orig) > 0.001) { orig = curB; _zombieAtkOrig[id] = orig; }
                 }
@@ -8206,7 +8206,7 @@ static MethodInfo _netGetSun, _netSetSun;
             catch (System.Exception ex) { if (!_zombieAtkLogged) { _zombieAtkLogged = true; Bootstrap.Log("僵尸攻速异常: " + ex.Message); } }
         }
 
-        /// <summary>植物射速缓存：fire=射速原值，offset=发射随机偏移原值，anime=攻击动画时间缩放原值。</summary>
+        
         sealed class PlantFireState
         {
             public double fire;
@@ -8218,23 +8218,23 @@ static MethodInfo _netGetSun, _netSetSun;
         }
         static readonly System.Collections.Generic.Dictionary<ulong, PlantFireState> _plantFireOrig = new();
         static bool _plantFireLogged;
-        static bool _fcDiag;   // FireComponent 查找诊断
-        /// <summary>植物射速：真正控制射速的是 FireComponent.fireInterval (Single)（timer 倒计时到它触发射击）。
-        /// 同时兼容植物节点 fireInterval (Double)（部分机制可能读它）——双写保险。原值缓存 _plantFireOrig 恢复用。
-        /// 无间隔关键：Refresh 发射后 timer = fireInterval + RandRange(-|fireIntervalOffset|, +|fireIntervalOffset|)，
-        /// 所以 fireIntervalOffset 必须清零；攻击动画时长是间隔下限，fireAnimeTimeScale 须放大。
-        /// 僵尸攻速由 AccelerateTimer（注入 AttackComponent.BatchUpdateValidated）负责。</summary>
+        static bool _fcDiag;   
+        
+        
+        
+        
+        
         static void ApplyAttackSpeed(Node2D n, float mult)
         {
             try
             {
                 if (mult <= 0.01f) mult = 0.01f;
-                // ★ 2026-11-12：射速改用 patcher 注入 FireComponent.PhysicsProcessValidated（AccelerateFireTimer）
-                //   每帧实时加速 timer —— 旧方案「持久改 fireInterval」在 0.32 上无效，且会和注入重复加速。
-                //   这里只保留「还原旧版本残留改动」这一个职责：没有残留就直接返回。
+                
+                
+                
                 if (_plantFireOrig.Count == 0) return;
                 ulong id = n.GetInstanceId();
-                // FireComponent（真正射速 Single）
+                
                 object comp = FindPlantFireComponent(n);
                 System.Reflection.FieldInfo fi = null, fb = null, fo = null, fa = null, fr = null, fx = null, fd = null;
                 if (comp != null)
@@ -8249,7 +8249,7 @@ static MethodInfo _netGetSun, _netSetSun;
                     fx = t.GetField("checkIntervalMax", bf);
                     fd = t.GetField("fireDirect", bf);
                 }
-                // 植物节点 fireInterval (Double) 兜底
+                
                 var nfp = n.GetType().GetProperty("fireInterval", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
                 bool hasF = fi != null && fi.FieldType == typeof(float);
                 bool hasD = nfp != null && nfp.PropertyType == typeof(double);
@@ -8273,7 +8273,7 @@ static MethodInfo _netGetSun, _netSetSun;
                     st.fireDirect = hasG ? (bool)fd.GetValue(comp) : false;
                     _plantFireOrig[id] = st;
                 }
-                // 关闭（mult=1）：恢复原值
+                
                 if (Math.Abs(mult - 1.0f) < 0.001f)
                 {
                     if (hasF) { fi.SetValue(comp, (float)st.fire); if (fb != null && fb.FieldType == typeof(float)) fb.SetValue(comp, (float)st.fire); }
@@ -8286,7 +8286,7 @@ static MethodInfo _netGetSun, _netSetSun;
                     _plantFireOrig.Remove(id);
                     return;
                 }
-                // 游戏若重置了 fireInterval（关卡配置/读档），同步原值，避免累积除法
+                
                 {
                     double expected = st.fire / mult;
                     if (Math.Abs(cur - expected) > 0.001 && Math.Abs(cur - st.fire) > 0.001) st.fire = cur;
@@ -8295,7 +8295,7 @@ static MethodInfo _netGetSun, _netSetSun;
                 bool changed = false;
                 if (hasF && Math.Abs((float)fi.GetValue(comp) - (float)target) > 0.001f) { fi.SetValue(comp, (float)target); if (fb != null && fb.FieldType == typeof(float)) fb.SetValue(comp, (float)target); changed = true; }
                 if (hasD && Math.Abs((double)nfp.GetValue(n) - target) > 0.001) { SetFireIntervalVal(n, nfp, target); changed = true; }
-                // 无间隔关键：随机偏移清零 + 攻击动画加速（mult 倍速）+ 恢复动画清零 + 检测间隔清零
+                
                 if (hasO && Math.Abs((float)fo.GetValue(comp)) > 0.0001f) { fo.SetValue(comp, 0f); changed = true; }
                 if (hasA)
                 {
@@ -8304,14 +8304,14 @@ static MethodInfo _netGetSun, _netSetSun;
                 }
                 if (hasR && Math.Abs((float)fr.GetValue(comp)) > 0.0001f) { fr.SetValue(comp, 0f); changed = true; }
                 if (hasX && (int)fx.GetValue(comp) != 0) { fx.SetValue(comp, 0); changed = true; }
-                // 禁用动画：fireDirect=true 直接发射不播攻击动画（官方机制，喷泉豌豆即此）
+                
                 if (hasG && !(bool)fd.GetValue(comp)) { fd.SetValue(comp, true); changed = true; }
                 if (changed && !_plantFireLogged) { _plantFireLogged = true; Bootstrap.Log("植物射速: " + n.GetType().Name + " fireInterval " + cur.ToString("0.00") + "->" + target.ToString("0.00") + " offset=" + (hasO ? st.offset.ToString("0.00") : "n/a") + " mult=" + mult + " 源=" + (hasF ? "FireComponent" : "") + (hasD ? "+节点" : "")); }
             }
             catch (System.Exception ex) { if (!_asLogged) { _asLogged = true; Bootstrap.Log("攻速异常: " + ex.Message); } }
         }
 
-        /// <summary>找植物的 FireComponent：①componentManager._runtimeByInstanceId 字典 ②fireComponent/_fireComponent 字段 ③子节点遍历。找不到打印一次诊断。</summary>
+        
         static object FindPlantFireComponent(Node2D n)
         {
             try
@@ -8323,7 +8323,7 @@ static MethodInfo _netGetSun, _netSetSun;
                 {
                     var c = FindAttackComponent(cm, _fireCompType);
                     if (c != null) return c;
-                    // 0.32：组件可能有多个实例池，_runtimeByInstanceId 之外的列表也要扫
+                    
                     c = FindComponentByTypeName(cm, "FireComponent");
                     if (c != null) return c;
                 }
@@ -8349,7 +8349,7 @@ static MethodInfo _netGetSun, _netSetSun;
             return null;
         }
 
-        /// <summary>递归查找所有后代节点的 FireComponent（组件可能嵌套在子节点下）。</summary>
+        
         static object FindFireComponentRec(Node node)
         {
             try
@@ -8366,7 +8366,7 @@ static MethodInfo _netGetSun, _netSetSun;
             return null;
         }
 
-        /// <summary>设置 fireInterval 属性（.NET 9 下 PropertyInfo.SetValue 抛 MissingMethodException，必须用 setter Invoke）。</summary>
+        
         static void SetFireIntervalVal(object n, System.Reflection.PropertyInfo fp, double val)
         {
             try
@@ -8379,7 +8379,7 @@ static MethodInfo _netGetSun, _netSetSun;
         }
 
         static bool _chompLogged;
-        /// <summary>大嘴花秒吞咽：把 ChomperComponent.chewTimer 顶到 &gt;= currentChewTime，强制立即完成咀嚼进入吞咽。</summary>
+        
         static void ApplyChomperFastSwallow(Node2D n)
         {
             try
@@ -8396,12 +8396,12 @@ static MethodInfo _netGetSun, _netSetSun;
                 if (chewT == null || curT == null) return;
                 float cur = (float)curT.GetValue(comp);
                 float now = (float)chewT.GetValue(comp);
-                if (now < cur) chewT.SetValue(comp, cur + 1f);   // 强制完成咀嚼 → 立即吞咽
+                if (now < cur) chewT.SetValue(comp, cur + 1f);   
             }
             catch (System.Exception ex) { if (!_chompLogged) { _chompLogged = true; Bootstrap.Log("大嘴花异常: " + ex.Message); } }
         }
 
-        /// <summary>从 ComponentManager 反射获取指定组件实例：优先遍历 _runtimeByInstanceId 字典，其次无参 GetRuntime&lt;T&gt;。</summary>
+        
         static object FindAttackComponent(object cm, Type attackType)
         {
             try
@@ -8426,8 +8426,8 @@ static MethodInfo _netGetSun, _netSetSun;
             return null;
         }
 
-        /// <summary>按类型名在 ComponentManager 的各个容器里找组件实例（0.32 组件池可能不在 _runtimeByInstanceId 里）。
-        /// 覆盖：_runtimeByInstanceId / componentDictionary / componentList / _componentSet / _attachments 等。</summary>
+        
+        
         static object FindComponentByTypeName(object cm, string typeName)
         {
             try
@@ -8464,7 +8464,7 @@ static MethodInfo _netGetSun, _netSetSun;
             catch { return false; }
         }
 
-        /// <summary>血量倍率：instance.hitpointScale 倍率。无敌由 IL 补丁（伤害归零）负责，这里不再顶血。</summary>
+        
         static void ApplyHP(Node2D n, float mult, bool invincible)
         {
             try
@@ -8486,12 +8486,12 @@ static MethodInfo _netGetSun, _netSetSun;
                         }
                     }
                 }
-                // 无敌由 IL 补丁（ScaleDamageInstance/IsDamageBlockedInstance 返回 0）负责，不顶血避免血条显示 10 亿
+                
             }
             catch (System.Exception ex) { if (!_hpLogged) { _hpLogged = true; Bootstrap.Log("血量异常: " + ex.Message); } }
         }
 
-        /// <summary>沿基类链反射取字段值。</summary>
+        
         static object FindFieldVal(object obj, string name)
         {
             try
@@ -8508,7 +8508,7 @@ static MethodInfo _netGetSun, _netSetSun;
             return null;
         }
 
-        // ===== 刷怪/刷卡：枚举所有植物/僵尸 ID + 三种刷出方式 =====
+        
 
         static MethodInfo _getBankData;
         static MethodInfo _getPlantList;
@@ -8519,7 +8519,7 @@ static MethodInfo _netGetSun, _netSetSun;
         static MethodInfo _getMapCellPlantPos;
         static MethodInfo _plant;
 
-        /// <summary>枚举所有植物或僵尸 ID（TowerDefensePacketBankData.GetPlantList/GetZombieList）。</summary>
+        
         public static System.Collections.Generic.List<string> GetPacketIds(bool plant)
         {
             var list = new System.Collections.Generic.List<string>();
@@ -8541,14 +8541,14 @@ static MethodInfo _netGetSun, _netSetSun;
                 }
                 else
                 {
-                    // 僵尸：遍历所有卡包收集 GetZombieList()（不依赖固定卡包名，"GeneralZombie" 可能不是卡包 key 导致返回 null）
+                    
                     if (_rmType == null) _rmType = FindType("ResourceManager");
                     object rmInst = null;
                     if (_rmType != null)
                     {
                         try
                         {
-                            // 坑：Instance 是 public static 字段（不是属性）——GetProperty 会返回 null 导致僵尸列表为 0
+                            
                             var fld = _rmType.GetField("Instance", BindingFlags.Public | BindingFlags.Static);
                             if (fld != null) rmInst = fld.GetValue(null);
                             if (rmInst == null)
@@ -8589,7 +8589,7 @@ static MethodInfo _netGetSun, _netSetSun;
                         }
                     }
                 }
-                // 用 IEnumerable 遍历（合并后 Godot.Collections.Array<string> 类型用 as 转换会失败，导致列表为 0）
+                
                 if (result is System.Collections.IEnumerable en)
                 {
                     foreach (var item in en)
@@ -8605,9 +8605,9 @@ static MethodInfo _netGetSun, _netSetSun;
             return list;
         }
 
-        /// <summary>添加到物品栏：TowerDefenseManager.AddPacket(packetName)。
-        /// charm=true 时卡槽里的卡带魅惑（种下自动反转阵营）：AddPacket 内部会 Duplicate config（复制 overrideHypnoses），
-        /// 所以临时设共享 config.overrideHypnoses=true → AddPacket → 恢复即可（卡槽副本已持有 true）。</summary>
+        
+        
+        
         public static bool AddPacketToInventory(string id, bool charm = false)
         {
             try
@@ -8615,7 +8615,7 @@ static MethodInfo _netGetSun, _netSetSun;
                 var tdm = GetTdmInstance();
                 if (tdm == null) return false;
                 if (_addPacket == null)
-                    _addPacket = tdm.GetType().GetMethod("AddPacket");   // AddPacket 只有 1 个重载（可选参），GetMethod 按名即可
+                    _addPacket = tdm.GetType().GetMethod("AddPacket");   
                 if (_addPacket == null) return false;
                 if (charm)
                 {
@@ -8624,7 +8624,7 @@ static MethodInfo _netGetSun, _netSetSun;
                     {
                         SetConfigHypnoses(cfg, true);
                         _addPacket.Invoke(tdm, new object[] { id, null });
-                        SetConfigHypnoses(cfg, false);   // 恢复共享 config；卡槽里的 Duplicate 副本已复制 true
+                        SetConfigHypnoses(cfg, false);   
                         return true;
                     }
                 }
@@ -8634,9 +8634,9 @@ static MethodInfo _netGetSun, _netSetSun;
             catch { return false; }
         }
 
-        /// <summary>刷出卡牌掉落：SpawnPacket(config, 格子世界坐标, aliveTime, isFall)。
-        /// charm=true 时掉落的卡带魅惑：SpawnPacket 里掉落卡牌持有传入的 config 引用（不 Duplicate），
-        /// 所以用一份 Duplicate 副本（overrideHypnoses=true）传给 SpawnPacket，不影响共享 config。</summary>
+        
+        
+        
         public static bool SpawnPacketToScene(string id, Vector2I gridPos, bool charm = false)
         {
             try
@@ -8645,7 +8645,7 @@ static MethodInfo _netGetSun, _netSetSun;
                 if (tdm == null || _tdmType == null) { Bootstrap.Log("刷卡牌失败: 无 TDM 实例"); return false; }
                 var cfg = GetConfig(id);
                 if (cfg == null) { Bootstrap.Log("刷卡牌失败: GetConfig(" + id + ") 为空"); return false; }
-                // 每次生成用独立 config 副本（共享 config 内部状态可能导致"刷全场只刷一个"）
+                
                 try
                 {
                     var dm = cfg.GetType().GetMethod("Duplicate", new Type[] { typeof(bool) });
@@ -8674,7 +8674,7 @@ static MethodInfo _netGetSun, _netSetSun;
             catch (System.Exception ex) { Bootstrap.Log("刷卡牌异常: " + ex.Message); return false; }
         }
 
-        /// <summary>设置 config.overrideHypnoses（魅惑标记，GetHypnoses() 返回它）。</summary>
+        
         static void SetConfigHypnoses(object cfg, bool val)
         {
             try
@@ -8685,7 +8685,7 @@ static MethodInfo _netGetSun, _netSetSun;
             catch { }
         }
 
-        /// <summary>Duplicate 一份 config（Resource.Duplicate(true)），失败返回 null。</summary>
+        
         static object DuplicateConfig(object cfg)
         {
             try
@@ -8697,17 +8697,17 @@ static MethodInfo _netGetSun, _netSetSun;
             return null;
         }
 
-        /// <summary>刷出实物：TowerDefensePacketConfig.Plant(gridPos, playAudio, noLimit, ...)。
-        /// charm=true 时刷出魅惑阵营：设置 config.overrideHypnoses=true 后 Plant——Plant 的 deferred 初始化
-        /// （&lt;Plant&gt;b__0）里 if(GetHypnoses()) 会自动调用 character.Hypnoses() 做完整的魅惑处理
-        /// （反转 camp + 转向 + 清 target），比手动改 camp 可靠（手动改在角色未初始化时拿不到正确 camp）。</summary>
+        
+        
+        
+        
         public static bool SpawnCharacter(string id, Vector2I gridPos, bool charm = false)
         {
             try
             {
                 var cfg = GetConfig(id);
                 if (cfg == null) { Bootstrap.Log("刷实物失败: GetConfig(" + id + ") 为空"); return false; }
-                // 每次种植用独立 config 副本（共享 config 内部状态会导致"刷全场自选只刷一个"——Plant 可能记录已种位置/状态）
+                
                 try
                 {
                     var dm = cfg.GetType().GetMethod("Duplicate", new Type[] { typeof(bool) });
@@ -8717,7 +8717,7 @@ static MethodInfo _netGetSun, _netSetSun;
                 if (_plant == null)
                     _plant = FindMethodByPrefix(cfg.GetType(), "Plant", new Type[] { typeof(Vector2I), typeof(bool), typeof(bool) });
                 if (_plant == null) { Bootstrap.Log("刷实物失败: 找不到 Plant 方法"); return false; }
-                // 魅惑：临时设 overrideHypnoses=true，让原生 Plant 流程自动 Hypnoses（正确处理初始化时序）
+                
                 object origHypnoses = null;
                 bool hypnosesSet = false;
                 if (charm)
@@ -8748,7 +8748,7 @@ static MethodInfo _netGetSun, _netSetSun;
                 if (charm)
                 {
                     Bootstrap.Log("刷实物魅惑: " + id + " overrideHypnoses=" + hypnosesSet + " ret=" + (ret != null ? ret.GetType().Name : "null"));
-                    // 兜底：若角色已就绪（非 deferred 场景），直接调 Hypnoses 补一次
+                    
                     if (ret is Node2D n2 && GodotObject.IsInstanceValid(n2))
                     {
                         try
@@ -8768,8 +8768,8 @@ static MethodInfo _netGetSun, _netSetSun;
             catch (System.Exception ex) { Bootstrap.Log("刷实物异常: " + ex.Message); return false; }
         }
 
-        /// <summary>铲子铲植物 hook：由 patcher 注入到 TowerDefenseCellInstance.Shovel 开头。
-        /// ShovelCherry 开时，在随机一个僵尸脚下生成樱桃炸弹（每次铲植物触发）。</summary>
+        
+        
         public static void OnCellShovel(object cell)
         {
             try
@@ -8780,7 +8780,7 @@ static MethodInfo _netGetSun, _netSetSun;
                 Node2D zombie = PickRandomZombie();
                 if (zombie == null)
                 {
-                    // 兜底：临时从场景树里找一个僵尸
+                    
                     try
                     {
                         if (cell is Node co)
@@ -8804,11 +8804,11 @@ static MethodInfo _netGetSun, _netSetSun;
 
         static string _cherryId;
         static bool _cherryIdLogged;
-        /// <summary>从植物列表里找樱桃炸弹卡 ID（CherryBomb / 各种樱桃）。</summary>
+        
         static string FindCherryId()
         {
             if (_cherryId != null) return _cherryId;
-            _cherryId = "CherryBomb";   // 默认樱桃炸弹（游戏目录 res://Asset/.../CherryBomb/）
+            _cherryId = "CherryBomb";   
             try
             {
                 var ids = GetPacketIds(true);
@@ -8821,7 +8821,7 @@ static MethodInfo _netGetSun, _netSetSun;
             return _cherryId;
         }
 
-        /// <summary>从共享僵尸缓存随机挑一个活着的僵尸（缓存 60 帧刷新）。</summary>
+        
         static Node2D PickRandomZombie()
         {
             try
@@ -8837,7 +8837,7 @@ static MethodInfo _netGetSun, _netSetSun;
             return null;
         }
 
-        /// <summary>遍历树找一个僵尸（兜底）。</summary>
+        
         static Node2D FindAnyZombie(Node node)
         {
             foreach (var child in node.GetChildren(true))
@@ -8867,7 +8867,7 @@ static MethodInfo _netGetSun, _netSetSun;
             catch { return null; }
         }
 
-        /// <summary>按方法名 + 参数前缀匹配查找方法（处理可选参数导致 GetMethod 精确匹配失败）。</summary>
+        
         static System.Reflection.MethodInfo FindMethodByPrefix(Type t, string name, Type[] prefixTypes)
         {
             try
@@ -8887,9 +8887,9 @@ static MethodInfo _netGetSun, _netSetSun;
             return null;
         }
 
-        /// <summary>精确匹配方法（参数个数+类型完全一致，跳过泛型重载，含非 public）。
-        /// 用途：GetMethod(name, types) 在泛型+非泛型重载并存时抛 AmbiguousMatchException（如 GetFeature(StringName) vs GetFeature&lt;T&gt;(StringName)），
-        /// 且默认 BindingFlags 找不到 internal 方法（如 BulletField.TryChangeBulletDataInPlace）。</summary>
+        
+        
+        
         static System.Reflection.MethodInfo FindMethodExact(Type t, string name, Type[] paramTypes)
         {
             try
@@ -8897,7 +8897,7 @@ static MethodInfo _netGetSun, _netSetSun;
                 foreach (var mi in t.GetMethods(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Static))
                 {
                     if (mi.Name != name) continue;
-                    if (mi.IsGenericMethodDefinition) continue;   // 跳过泛型重载（GetFeature<T> 等）
+                    if (mi.IsGenericMethodDefinition) continue;   
                     var ps = mi.GetParameters();
                     if (ps.Length != paramTypes.Length) continue;
                     bool ok = true;
@@ -8910,7 +8910,7 @@ static MethodInfo _netGetSun, _netSetSun;
             return null;
         }
 
-        /// <summary>用头部实参填充完整参数列表（可选参数用默认值）。</summary>
+        
         static object[] FillArgs(System.Reflection.MethodInfo mi, object[] head)
         {
             var ps = mi.GetParameters();
@@ -8923,7 +8923,7 @@ static MethodInfo _netGetSun, _netSetSun;
             return args;
         }
 
-        // ===== 生成货币 / 一键启动小推车 =====
+        
 
         static MethodInfo _coinCreate;
         static MethodInfo _ybCreate;
@@ -8934,9 +8934,9 @@ static MethodInfo _netGetSun, _netSetSun;
         static MethodInfo _foic;
         static MethodInfo _getCharNode;
 
-        /// <summary>无限水晶：把 KeyValue["CrystalNum"] 设为 10 亿（在线关卡兑换货币）。
-        /// 水晶 = 通关 OnlineLevel 数，由 GameSaveManager.RefreshCrystalNum 在 Load/SetUserCurrent 时重算，
-        /// 所以这里定时检查，被重算回真实值就再设回 10 亿并保存。</summary>
+        
+        
+        
         static void ApplyCrystalInfinite()
         {
             try
@@ -8958,7 +8958,7 @@ static MethodInfo _netGetSun, _netSetSun;
                     else if (v is int iv) cur = iv;
                 }
                 catch { }
-                if (cur >= 1000000000L) return;   // 已够，不重复写档
+                if (cur >= 1000000000L) return;   
                 var setKv = gsmType.GetMethod("SetKeyValue", new Type[] { typeof(string), typeof(Godot.Variant) });
                 if (setKv == null) return;
                 setKv.Invoke(inst, new object[] { "CrystalNum", Godot.Variant.From(1000000000L) });
@@ -8974,15 +8974,15 @@ static MethodInfo _netGetSun, _netSetSun;
             catch (System.Exception ex) { Bootstrap.Log("无限水晶异常: " + ex.Message); }
         }
 
-        /// <summary>生成指定货币到关卡中部：type=Silver银币 / Gold金币 / Diamond钻石，num 数量。
-        /// 用 FallingObjectItemCreate 直接指定对象类型（CoinCreate 的 num 是面值，会按比例拆分成不同币种）。</summary>
+        
+        
         public static void CreateCurrency(string type, int num)
         {
             try
             {
                 var tdm = GetTdmInstance();
                 if (tdm == null || _tdmType == null) { Bootstrap.Log("货币失败: 无 TowerDefenseManager 实例（需在关卡内）"); return; }
-                // 必须在真实战斗场景内才能刷——主菜单/选关界面点按钮会触发游戏资源加载主线程死锁 → 卡死
+                
                 var curCtrlF = _tdmType.GetField("currentControl", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
                 var curCtrl = curCtrlF != null ? curCtrlF.GetValue(tdm) : null;
                 if (curCtrl == null)
@@ -8997,7 +8997,7 @@ static MethodInfo _netGetSun, _netSetSun;
                 if (curCtrl == null) { Bootstrap.Log("货币失败: 当前不在关卡内（请进入关卡再刷钱袋/奖杯/货币）"); return; }
                 if (num <= 0) num = 1;
                 if (num > 200) num = 200;
-                // ObjectManagerConfig.OBJECT 枚举类型
+                
                 if (_objectEnumType == null)
                 {
                     var objCfg = FindType("ObjectManagerConfig");
@@ -9008,7 +9008,7 @@ static MethodInfo _netGetSun, _netSetSun;
                 object enumVal;
                 try { enumVal = System.Enum.Parse(_objectEnumType, enumName); }
                 catch { Bootstrap.Log("货币失败: 枚举 " + enumName + " 不存在"); return; }
-                // FallingObjectItemCreate(ObjectManagerConfig.OBJECT, Vector2, double, Vector2, double)
+                
                 if (_foic == null)
                     _foic = tdm.GetType().GetMethod("FallingObjectItemCreate", new Type[] { _objectEnumType, typeof(Vector2), typeof(double), typeof(Vector2), typeof(double) });
                 if (_foic == null) { Bootstrap.Log("货币失败: 找不到 FallingObjectItemCreate"); return; }
@@ -9037,8 +9037,8 @@ static MethodInfo _netGetSun, _netSetSun;
             catch (System.Exception ex) { Bootstrap.Log("货币异常: " + ex.Message); }
         }
 
-        /// <summary>生成游戏原生奖杯/钱袋本体（Award 系统场景）：sceneGetter = get_TOWER_DEFENSE_AWARD_TROPHY(奖杯) / ..._PURSE(钱袋)。
-        /// 直接 Instantiate + 挂场景树根（任何场景都显示，不再依赖 GetCharacterNode/currentControl）。</summary>
+        
+        
         public static void SpawnAward(string sceneGetter, string tag)
         {
             try
@@ -9054,7 +9054,7 @@ static MethodInfo _netGetSun, _netSetSun;
                 if (scene == null) { Bootstrap.Log("奖杯失败: 场景为空 " + sceneGetter); return; }
                 var node = scene.Instantiate();
                 if (node == null) { Bootstrap.Log("奖杯失败: Instantiate 失败"); return; }
-                // 父节点：优先当前激活场景（局内=战斗场景，Award 局内一定显示），兜底 GetCharacterNode/场景树根
+                
                 Node parent = null;
                 var st = Godot.Engine.GetMainLoop() as SceneTree;
                 if (st != null && st.CurrentScene != null && GodotObject.IsInstanceValid(st.CurrentScene))
@@ -9085,7 +9085,7 @@ static MethodInfo _netGetSun, _netSetSun;
             catch (System.Exception ex) { Bootstrap.Log("奖杯/钱袋异常: " + ex.Message); }
         }
 
-        /// <summary>一键启动所有小推车（割草机）：遍历 GetMower() 调用 Run()。</summary>
+        
         public static int LaunchAllMowers()
         {
             int count = 0;
@@ -9110,8 +9110,8 @@ static MethodInfo _netGetSun, _netSetSun;
             return count;
         }
 
-        /// <summary>彻底移除全部小推车：从场景树遍历删（游戏自带 RemoveAllMowers 只删 mowerLine 里引用的小推车，
-        /// 启动后的小推车已从 mowerLine 移除、删不到），再清空 mowerFeature.mowerLine 引用避免 RestoreAllMowers 跳过重建。</summary>
+        
+        
         public static void RemoveAllMowers(Node root)
         {
             try
@@ -9121,7 +9121,7 @@ static MethodInfo _netGetSun, _netSetSun;
                 Node start = tree != null && tree.Root != null ? tree.Root : root;
                 int n = 0;
                 RemoveMowerWalk(start, ref n);
-                // 清空 mowerFeature.mowerLine 引用
+                
                 try
                 {
                     var tdm = GetTdmInstance();
@@ -9164,8 +9164,8 @@ static MethodInfo _netGetSun, _netSetSun;
             }
         }
 
-        /// <summary>恢复全部小推车（自研，确定重建）：删掉场上小推车 + 清空 mowerLine + 按使用行 CreateMower 重建。
-        /// 官方 RestoreAllMowers 只在 mowerLine[row] 无效时重建——小推车启动/用掉后引用仍有效 → 不重建 → 用户"恢复没用"。</summary>
+        
+        
         public static void RestoreAllMowers()
         {
             int done = 0;
@@ -9175,21 +9175,21 @@ static MethodInfo _netGetSun, _netSetSun;
                 if (tdm == null || _tdmType == null) { Bootstrap.Log("恢复小推车: 无 TDM"); return; }
                 object cc = FindFieldVal(tdm, "currentControl");
                 if (cc == null) { Bootstrap.Log("恢复小推车: 无当前关卡"); return; }
-                // GetFeature 有泛型 GetFeature<T> 重载，GetMethod 会 AmbiguousMatchException —— 必须用 FindMethodExact
+                
                 var gf = FindMethodExact(cc.GetType(), "GetFeature", new Type[] { typeof(Godot.StringName) });
                 var mf = gf != null ? gf.Invoke(cc, new object[] { new Godot.StringName("Mower") }) : null;
                 if (mf == null) { Bootstrap.Log("恢复小推车: 无 Mower feature"); return; }
-                // 1) 删掉场上已有小推车（防重复）
+                
                 var root = _lastRoot;
                 if (root != null && GodotObject.IsInstanceValid(root))
                 {
                     int n = 0;
                     RemoveMowerWalk(root, ref n);
                 }
-                // 2) 清空 mowerLine 引用（强制重建——Godot Array<T> 可能不实现非泛型 IList，需通用清空）
+                
                 var ml = FindPropOrFieldVal(mf, "mowerLine");
                 ClearMowerLine(ml);
-                // 3) 按使用行重建
+                
                 var createM = FindMethodByPrefix(mf.GetType(), "CreateMower", new Type[] { typeof(int), typeof(int) });
                 if (createM == null) { Bootstrap.Log("恢复小推车: 找不到 CreateMower"); return; }
                 int gridNum = 5;
@@ -9221,7 +9221,7 @@ static MethodInfo _netGetSun, _netSetSun;
             catch (System.Exception ex) { Bootstrap.Log("恢复小推车异常: " + ex.Message); }
         }
 
-        /// <summary>通用清空集合元素为 null（Godot Array&lt;T&gt; 可能不实现非泛型 IList）。</summary>
+        
         static void ClearMowerLine(object ml)
         {
             try
@@ -9256,8 +9256,8 @@ static MethodInfo _netGetSun, _netSetSun;
             return -1;
         }
 
-        /// <summary>诊断小推车/僵尸状态：打印每辆小推车的 run/hitbox/canStart/camp 和僵尸 camp/die，
-        /// 用于定位"僵尸无视小推车"（小推车不杀僵尸）是哪一环断了。</summary>
+        
+        
         public static void DiagnoseMowers(Node root)
         {
             try
@@ -9327,7 +9327,7 @@ static MethodInfo _netGetSun, _netSetSun;
             }
         }
 
-        // ===== IL 补丁回调：由 patcher 注入到游戏方法里调用（不依赖每帧反射遍历） =====
+        
 
         static bool _ilAttackLogged;
         static bool _ilScaleLogged;
@@ -9346,11 +9346,11 @@ static MethodInfo _netGetSun, _netSetSun;
         {
             if (_probeDone) return;
             _probeDone = true;
-            // 手机版无 D:\ 路径——写用户目录便于诊断注入是否触发（写失败静默忽略）
+            
             try { System.IO.File.WriteAllText(@"mod\il_probe.txt", "IL callbacks executed\r\n"); } catch { }
         }
 
-        /// <summary>攻速：被注入到 AttackComponent.Refresh，把 attackInterval 按阵营倍率缩放。</summary>
+        
         public static double ScaleAttackInterval(object comp, double interval)
         {
             Probe();
@@ -9380,7 +9380,7 @@ static MethodInfo _netGetSun, _netSetSun;
             return interval;
         }
 
-        /// <summary>伤害缩放：被注入到 HurtComponent 的 float 伤害方法，按阵营做无敌/血量倍率。</summary>
+        
         public static float ScaleDamageFloat(object hurtComp, float num)
         {
             Probe();
@@ -9398,7 +9398,7 @@ static MethodInfo _netGetSun, _netSetSun;
                     if (camp == "Plant")
                     {
                         if (ModSettings.PlantInvincible) return 0f;
-                        // 血量倍率由 hitpointScale 实现（hitpoints 真正翻倍），伤害保持原值——不再除以倍率（否则伤害显示只剩 1~2 点）
+                        
                     }
                     if (camp == "Zombie")
                     {
@@ -9415,7 +9415,7 @@ static MethodInfo _netGetSun, _netSetSun;
             return num;
         }
 
-        /// <summary>无敌屏蔽：被注入到 HurtComponent 的攻击配置类伤害方法（如僵尸咬），无敌时返回 true 直接 0 伤害。</summary>
+        
         public static bool IsDamageBlocked(object hurtComp)
         {
             Probe();
@@ -9438,17 +9438,17 @@ static MethodInfo _netGetSun, _netSetSun;
             return false;
         }
 
-        // ===== 可靠版 IL 回调（简单 call 模式注入，patcher 用这些） =====
+        
 
-        /// <summary>无冷却判断：由 patcher 注入到 TowerDefenseInGamePacketShow.set_coldDownOpen 开头。
-        /// value=true（开启冷却）且 NoCooldown 开关开时返回 true（跳过设置，卡牌不进入冷却）。</summary>
+        
+        
         public static bool ShouldSkipCooldownSet(bool value)
         {
             return value && ModSettings.NoCooldown;
         }
 
-        /// <summary>无冷却强制清除：由 patcher 注入到卡牌 _PhysicsProcess / ApplyCachedRuntimeAvailability 开头。
-        /// NoCooldown 开时立即关闭已开启的冷却（解决"开局已冷却、开开关后仍在冷却"）。</summary>
+        
+        
         public static void ForcePacketUsable(object packet)
         {
             try
@@ -9461,7 +9461,7 @@ static MethodInfo _netGetSun, _netSetSun;
                     var po = t.GetProperty("coldDownOpen", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
                     if (po != null && po.PropertyType == typeof(bool) && (bool)po.GetValue(packet))
                     {
-                        // .NET 9 下 PropertyInfo.SetValue 会 MissingMethodException，必须用 setter Invoke
+                        
                         var setter = po.GetSetMethod(true);
                         if (setter != null) setter.Invoke(packet, new object[] { false });
                     }
@@ -9474,10 +9474,10 @@ static MethodInfo _netGetSun, _netSetSun;
                 }
                 if (ModSettings.IgnorePurple)
                 {
-                    // 紫卡解锁：只 _lock=false（卡牌不锁定）。
-                    // 注意：不能强制 _cachedRuntimeAvailability=true——那是游戏每帧按阳光+前置植物算的，
-                    // 强制会与游戏状态打架导致"卡牌显示亮但点击拿不起来/种植失败"。
-                    // 前置植物由 HasRequiredPlantCover 注入恒 true 解决，阳光靠无限阳光/正常攒。
+                    
+                    
+                    
+                    
                     var lf = t.GetField("_lock", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
                     if (lf != null && lf.FieldType == typeof(bool) && (bool)lf.GetValue(packet))
                         lf.SetValue(packet, false);
@@ -9486,11 +9486,11 @@ static MethodInfo _netGetSun, _netSetSun;
             catch { }
         }
 
-        /// <summary>魅惑：由 patcher 注入到 TowerDefenseCharacter.BatchProcessUpdate 开头。
-        /// 攻击敌我判断用 camp！所以魅惑 = 反转 camp（植物→ZOMBIE，僵尸→PLANT）；
-        /// 用 instanceId 集合记录已反转的角色，关闭开关时自动还原。</summary>
+        
+        
+        
         static readonly System.Collections.Generic.HashSet<ulong> _charmedSet = new System.Collections.Generic.HashSet<ulong>();
-        static readonly System.Collections.Generic.Dictionary<ulong, float> _charmFacing = new System.Collections.Generic.Dictionary<ulong, float>();   // 魅惑目标朝向符号（1=朝右 -1=朝左），持续保持防游戏改回
+        static readonly System.Collections.Generic.Dictionary<ulong, float> _charmFacing = new System.Collections.Generic.Dictionary<ulong, float>();   
         static bool _charmDiagLogged;
         static bool _charmCallLogged;
         static int _charmDiagTimer;
@@ -9515,7 +9515,7 @@ static MethodInfo _netGetSun, _netSetSun;
         static int _forceLvTimer;
         static bool _forceLevelApplied;
         static object _forceLvControlRef;
-        static string _forceSceneName;   // 场景变化检测（control 可能复用，引用重置不可靠）
+        static string _forceSceneName;   
         static int _forceRainTimer;
         static int _redLineTimer;
         static bool _redLineLogged;
@@ -9529,7 +9529,7 @@ static MethodInfo _netGetSun, _netSetSun;
         static int _sbTimer;
         static bool _sbDone;
         static int _lastSbCount;
-        static int _sbRetryTimer;   // 成功后定时重新随机（保持卡槽一直随机状态）
+        static int _sbRetryTimer;   
         static int _rndDiagTimer;
 
         public static void ApplyCharmPatch(object character)
@@ -9537,7 +9537,7 @@ static MethodInfo _netGetSun, _netSetSun;
             Probe();
             try
             {
-                // 诊断：入口绝对日志（确认 ApplyCharmPatch 是否被调用 + character 类型）
+                
                 if (!_charmCallLogged)
                 {
                     _charmCallLogged = true;
@@ -9551,7 +9551,7 @@ static MethodInfo _netGetSun, _netSetSun;
                 ulong id = ((GodotObject)inst).GetInstanceId();
                 bool isPlant = IsTypeOf(n2, "TowerDefensePlant");
                 bool isZombie = IsTypeOf(n2, "TowerDefenseZombie");
-                // 诊断：每 300 帧打印类型识别结果（排查魅惑不生效：isPlant/isZombie 可能都 false）
+                
                 if (!_charmDiagLogged || ++_charmDiagTimer >= 300)
                 {
                     if (_charmDiagTimer >= 300) _charmDiagTimer = 0;
@@ -9563,15 +9563,15 @@ static MethodInfo _netGetSun, _netSetSun;
                 bool already = _charmedSet.Contains(id);
                 if (wantCharm && !already)
                 {
-                    // 用游戏原生 Hypnoses()（buff 全权处理转向/移动/攻击方向）——手动 SetCampEnum 只改属性，
-                    // 游戏移动组件不认 camp → "魅惑僵尸还是往家走"（2026-08-21 用户反馈，改回 Hypnoses 方案）
+                    
+                    
                     try
                     {
-                        ClearHypnosisImmune(n2);   // 清魅惑免疫位（海妖/僵王等），否则 Hypnoses 不生效
+                        ClearHypnosisImmune(n2);   
                         if (!BuffHas(n2, "Hypnoses")) InvokeHypnoses(n2);
-                        // 僵王/Boss 可能免疫 Hypnoses：额外强制 instance.hypnoses + 清攻击目标，保证魅惑生效
+                        
                         SetCharmFlagAndClearTarget(n2);
-                        // 所有僵尸（含僵王/车类Zamboni/钻石等）：Hypnoses 免疫时强制改阵营为植物方，确保魅惑生效
+                        
                         if (IsTypeOf(n2, "TowerDefenseZombie")) SetCampEnum(n2, "PLANT");
                         _charmedSet.Add(id);
                         if (!_charmLogged) { _charmLogged = true; Bootstrap.Log("魅惑已生效(Hypnoses): " + n2.GetType().Name); }
@@ -9580,14 +9580,14 @@ static MethodInfo _netGetSun, _netSetSun;
                 }
                 else if (wantCharm && already)
                 {
-                    // 持续保持 buff（游戏可能自动移除魅惑状态）；僵王额外强制魅惑标志
+                    
                     try { ClearHypnosisImmune(n2); if (!BuffHas(n2, "Hypnoses")) InvokeHypnoses(n2); SetCharmFlagAndClearTarget(n2); if (IsTypeOf(n2, "TowerDefenseZombie")) SetCampEnum(n2, "PLANT"); } catch { }
                 }
                 else if (!wantCharm && already)
                 {
                     try
                     {
-                        if (BuffHas(n2, "Hypnoses")) InvokeHypnoses(n2);   // Hypnoses() 有 buff 删、无 buff 加
+                        if (BuffHas(n2, "Hypnoses")) InvokeHypnoses(n2);   
                         _charmedSet.Remove(id);
                         _charmFacing.Remove(id);
                         Bootstrap.Log("魅惑已还原: " + n2.GetType().Name);
@@ -9598,7 +9598,7 @@ static MethodInfo _netGetSun, _netSetSun;
             catch (System.Exception ex) { if (!_charmLogged) { _charmLogged = true; Bootstrap.Log("魅惑异常: " + ex.Message); } }
         }
 
-        /// <summary>反射判断节点是否继承自指定类型名。</summary>
+        
         static bool IsTypeOf(Node2D n, string typeName)
         {
             try
@@ -9610,7 +9610,7 @@ static MethodInfo _netGetSun, _netSetSun;
             catch { return false; }
         }
 
-        /// <summary>设置 camp 属性为指定枚举名（PLANT/ZOMBIE）。</summary>
+        
         static bool SetCampEnum(Node2D n, string enumName)
         {
             try
@@ -9631,7 +9631,7 @@ static MethodInfo _netGetSun, _netSetSun;
             catch { return false; }
         }
 
-        /// <summary>沿基类链反射取字段 FieldInfo（可写值）。</summary>
+        
         static System.Reflection.FieldInfo FindFieldInfo(object obj, string name)
         {
             try
@@ -9648,8 +9648,8 @@ static MethodInfo _netGetSun, _netSetSun;
             return null;
         }
 
-        /// <summary>清除魅惑免疫位：instance.unUseBuffFlags 的 bit 8。海妖/僵王等免疫魅惑的僵尸设置了该位，
-        /// HypnosesComponent.Hypnoses 检查到 (unUseBuffFlags & 8)!=0 直接 return 不添加 buff → 必须清掉才能魅惑。</summary>
+        
+        
         static void ClearHypnosisImmune(Node2D n)
         {
             try
@@ -9668,7 +9668,7 @@ static MethodInfo _netGetSun, _netSetSun;
             catch { }
         }
 
-        /// <summary>魅惑修复：设 instance.hypnoses=true（真正魅惑标志）+ 清 attackComponent.target（重新寻敌）。</summary>
+        
         static void SetCharmFlagAndClearTarget(Node2D n)
         {
             try
@@ -9692,7 +9692,7 @@ static MethodInfo _netGetSun, _netSetSun;
             catch { }
         }
 
-        /// <summary>炮类无冷却：玉米加农炮/南瓜炮等 CannonComponent 装填清零（restTime/剩余计时/_canFire）。</summary>
+        
         static void ApplyCannonNoCooldown(Node root)
         {
             int count = 0;
@@ -9721,11 +9721,11 @@ static MethodInfo _netGetSun, _netSetSun;
             {
                 var t = obj.GetType();
                 var bf = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance;
-                // ★ 2026-11-12 修复「开了无冷却炮就打不出去」：
-                //   旧实现会调 StopRestTimer() 并把 _restTimerRunning 置 false —— TickRestTimer 第一行
-                //   就是 if(!_restTimerRunning) return，Timeout("Rest") 永不触发 → 炮永久卡在 Rest 状态
-                //   （点不动、打不出）。现在只清剩余时间，让 TickRestTimer 自己走官方
-                //   remaining<=0 → running=false → Timeout("Rest") → Charge → canFire=true 的退出路径。
+                
+                
+                
+                
+                
                 var cc = FindFieldVal(obj, "_cannonComponent");
                 if (cc == null) cc = FindFieldVal(obj, "cannonComponent");
                 if (cc == null)
@@ -9746,7 +9746,7 @@ static MethodInfo _netGetSun, _netSetSun;
             return false;
         }
 
-        /// <summary>无视僵尸进家：持续重置失败流程（TowerDefenseZombieWon.LevelFail 的表现层），僵尸进家不判失败。</summary>
+        
         static void ApplyIgnoreHouse(Node root)
         {
             try
@@ -9812,10 +9812,10 @@ static MethodInfo _netGetSun, _netSetSun;
             }
         }
 
-        /// <summary>僵尸碰到警戒线不失败：把 TowerDefenseBattleFeatureWarningLine._triggered 持续设为 true。
-        /// 原理：OnWarningLineTriggered 开头 if(_triggered) return——预置 true 后触发直接短路，不调 GameFail；
-        /// 且 Process 也 if(_triggered) return，不再检测僵尸。
-        /// 注意：feature 是 Resource（不在场景树里）——必须通过树里的 WarningLine 节点（它有 public feature 字段）拿到实例。</summary>
+        
+        
+        
+        
         static void ApplyIgnoreWarningLine(Node root)
         {
             try
@@ -9833,7 +9833,7 @@ static MethodInfo _netGetSun, _netSetSun;
             {
                 try
                 {
-                    // 树里的节点是 WarningLine（检测线）；feature 是 Resource 不在树里，从 WarningLine.feature 字段拿
+                    
                     if (child.GetType().Name == "WarningLine")
                     {
                         var t = child.GetType();
@@ -9849,10 +9849,10 @@ static MethodInfo _netGetSun, _netSetSun;
                                 if (!_warningLineLogged) { _warningLineLogged = true; Bootstrap.Log("无视警戒线: 已预置 _triggered (feature=" + ft.Name + ")"); }
                             }
                         }
-                        // 兜底：也把 WarningLine 节点自身 ProcessMode 置 Disabled（彻底停止检测/触发）
+                        
                         try
                         {
-                            if (ModSettings.IgnoreWarningLine) child.Set("process_mode", 3);   // Disabled
+                            if (ModSettings.IgnoreWarningLine) child.Set("process_mode", 3);   
                         }
                         catch { }
                     }
@@ -9862,7 +9862,7 @@ static MethodInfo _netGetSun, _netSetSun;
             }
         }
 
-        /// <summary>强制种子雨（运行时模拟）：每 3 秒在地图随机格子刷一张随机植物卡掉落——不依赖关卡初始化时序，必定生效。</summary>
+        
         static void ApplyForceRainRuntime(Node root)
         {
             try
@@ -9877,10 +9877,10 @@ static MethodInfo _netGetSun, _netSetSun;
             catch (System.Exception ex) { Bootstrap.Log("强制种子雨异常: " + ex.Message); }
         }
 
-        /// <summary>强制关卡功能（每关一次）：在关卡 feature 创建前（_battleGraphReady=false 窗口）向 levelConfig 注入：
-        /// - ForceFog：featureData["Fog"] + fogManager(open=true) → 关卡加载时生成迷雾
-        /// - CanChooseAll：NewConfig 直接改 featureData（OldConfig 走 getter 注入，此处也顺手兜底）
-        /// 注意：老格式 OldLevelInit 会先 ExportToFeatureProcess() 重建 featureData，所以必须同时设字段（fogManager/_packetBankMethod）。</summary>
+        
+        
+        
+        
         static void ApplyForceLevelFeatures(Node root)
         {
             try
@@ -9895,10 +9895,10 @@ static MethodInfo _netGetSun, _netSetSun;
                     if (cp != null) control = cp.GetValue(null);
                 }
                 catch { }
-                if (control == null) return;   // 战斗还没开始
-                // 关卡切换检测：control 变化（旧 control 销毁/新关卡）→ 重置注入标志
+                if (control == null) return;   
+                
                 if (!ReferenceEquals(_forceLvControlRef, control)) { _forceLvControlRef = control; _forceLevelApplied = false; }
-                // 场景变化检测（control 可能复用 → 引用重置不可靠）：CurrentScene 类型变化时重置
+                
                 try
                 {
                     var cs = root != null && root.GetTree() != null ? root.GetTree().CurrentScene : null;
@@ -9914,14 +9914,14 @@ static MethodInfo _netGetSun, _netSetSun;
                 var readyF = ct.GetField("_battleGraphReady", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
                 if (readyF == null) return;
                 bool ready = (bool)readyF.GetValue(control);
-                if (ready) return;   // 已过 feature 窗口：本帧不注入，不放弃（等新场景/control 重置后再试）
+                if (ready) return;   
                 var lc = FindPropOrFieldVal(control, "levelConfig");
                 if (lc == null) return;
                 var fd = FindPropOrFieldVal(lc, "featureData");
                 if (!(fd is System.Collections.IDictionary fdDict)) return;
                 bool isOld = lc.GetType().Name == "TowerDefenseLevelConfig";
 
-                // ---- 强制迷雾 ----
+                
                 if (ModSettings.ForceFog && !fdDict.Contains("Fog"))
                 {
                     object fogMgr = null;
@@ -9941,9 +9941,9 @@ static MethodInfo _netGetSun, _netSetSun;
                         TrySetField(fogMgr, "open", true);
                         TrySetField(fogMgr, "beginColumn", 5);
                         TrySetField(fogMgr, "extraColumns", 10);
-                        // 老格式：设 fogManager 字段，ExportToFeatureProcess 会自动生成 featureData["Fog"]
+                        
                         if (isOld) TrySetField(lc, "fogManager", fogMgr);
-                        // 直接写 featureData（新格式用）
+                        
                         try
                         {
                             var ex = fogMgr.GetType().GetMethod("Export", Type.EmptyTypes);
@@ -9959,10 +9959,10 @@ static MethodInfo _netGetSun, _netSetSun;
                     Bootstrap.Log("强制迷雾: 已注入 Fog featureData");
                 }
 
-                // ---- 强制选卡（CanChooseAll）----
+                
                 if (ModSettings.CanChooseAll)
                 {
-                    // 移除传送带/种子雨模式，改选卡
+                    
                     fdDict.Remove("ConveyorBelt");
                     fdDict.Remove("RainMode");
                     if (isOld)
@@ -9996,10 +9996,10 @@ static MethodInfo _netGetSun, _netSetSun;
                     }
                 }
 
-                // ---- 强制手套（GloveMode：注入 featureData["Glove"]，游戏正常初始化加载原生 GloveManager 场景）----
-                // 原理：featureData["Glove"] 存在 → 游戏 NewLevelInit 正常 AddFeature + GameInit + GameStart（全程游戏驱动，async 正确 await）
-                // → Init 加载 GLOVE_MANAGER 场景 + InitializeManager 初始化按钮 + 创建 GlovePickTool。
-                // 注意：不要手动 AddFeature/GameInit/GameStart（与游戏自身流程冲突会重复创建/初始化失败）
+                
+                
+                
+                
                 if (ModSettings.GloveMode)
                 {
                     if (!fdDict.Contains("Glove"))
@@ -10007,7 +10007,7 @@ static MethodInfo _netGetSun, _netSetSun;
                         fdDict["Glove"] = new Godot.Collections.Dictionary();
                         Bootstrap.Log("强制手套: 已注入 Glove featureData（原生手套）");
                     }
-                    // 老格式兜底：写存档标记（游戏读存档路径也能识别手套已开启）
+                    
                     try
                     {
                         var gsmType = FindType("GameSaveManager");
@@ -10030,9 +10030,9 @@ static MethodInfo _netGetSun, _netSetSun;
             catch (System.Exception ex) { Bootstrap.Log("强制关卡功能异常: " + ex.Message); }
         }
 
-        /// <summary>无视红线：红线（警戒线）区域也能种植物/僵尸——把树里的 WarningLine 检测节点 ProcessMode 置 Disabled
-        /// （红线区域不再限制/触发），并把 mapFeature.stripeRow 设为 -1（ProcessPacketPick 里 stripeRow==-1 时跳过红线种植限制，
-        /// 植物/僵尸在红线两边都能种；红线视觉由 WarningLine 节点负责，不受影响）。</summary>
+        
+        
+        
         static void ApplyIgnoreRedLine(Node root)
         {
             try
@@ -10040,7 +10040,7 @@ static MethodInfo _netGetSun, _netSetSun;
                 var tree = root.GetTree();
                 Node start = tree != null && tree.Root != null ? tree.Root : root;
                 RedLineWalk(start);
-                // 关键：mapFeature.stripeRow = -1 → 种植时红线判断（stripeRow != -1 才生效）整体跳过
+                
                 var tdm = GetTdmInstance();
                 if (tdm == null || _tdmType == null) return;
                 try
@@ -10074,7 +10074,7 @@ static MethodInfo _netGetSun, _netSetSun;
                 {
                     if (child.GetType().Name == "WarningLine")
                     {
-                        try { child.Set("process_mode", 3); } catch { }   // Disabled：红线检测区域完全失效
+                        try { child.Set("process_mode", 3); } catch { }   
                     }
                 }
                 catch { }
@@ -10082,7 +10082,7 @@ static MethodInfo _netGetSun, _netSetSun;
             }
         }
 
-        /// <summary>沿基类链找字段。</summary>
+        
         static System.Reflection.FieldInfo FindFieldRec(System.Type t, string name)
         {
             while (t != null && t != typeof(object))
@@ -10094,7 +10094,7 @@ static MethodInfo _netGetSun, _netSetSun;
             return null;
         }
 
-        /// <summary>沿基类链设置字段值。</summary>
+        
         static void TrySetField(object obj, string name, object val)
         {
             try
@@ -10105,15 +10105,15 @@ static MethodInfo _netGetSun, _netSetSun;
             catch { }
         }
 
-        /// <summary>趣味 Q弹模式：植物+僵尸有节奏地向下压扁 / 向上拉伸（只 Y 轴，左右不变）。果冻模式：+X 左右摇摆抽搐。
-        /// 用 Q弹专用缓存（每 30 帧刷新一次），每帧直接设置 Scale——避免每帧全树遍历导致的卡顿/瞬间暂停。</summary>
+        
+        
         static bool _squashDiag;
         static void ApplyPlantSquash(Node root)
         {
             try
             {
                 if (root == null || !GodotObject.IsInstanceValid(root)) return;
-                // 每 30 帧或缓存空时刷新角色列表（一次遍历，避免每帧遍历卡顿）
+                
                 if (_squashCache.Count == 0 || ++_squashRefreshTimer >= 30)
                 {
                     _squashRefreshTimer = 0;
@@ -10134,7 +10134,7 @@ static MethodInfo _netGetSun, _netSetSun;
                 }
                 ulong frame = Engine.GetProcessFrames();
                 bool jelly = ModSettings.JellyMode;
-                // Q弹：Y 压缩（X 保持原值）；果冻：Y 压缩 + X 左右摇摆（更快频率，抽搐感）
+                
                 float period = jelly ? 12 : 30;
                 float ph = (float)((frame % period) / (double)period) * Mathf.Pi * 2f;
                 float sy = 1f - 0.5f * Mathf.Sin(ph);
@@ -10147,13 +10147,13 @@ static MethodInfo _netGetSun, _netSetSun;
                     }
                     if (jelly)
                     {
-                        // 果冻：X 也摇摆（左右扭动）+ Y 压缩（更抽搐）
+                        
                         float sx = 1f + 0.35f * Mathf.Sin(ph * 2f);
                         n2.Scale = new Vector2(sx, sy);
                     }
                     else
                     {
-                        n2.Scale = new Vector2(n2.Scale.X, sy);   // X 保持，只改 Y
+                        n2.Scale = new Vector2(n2.Scale.X, sy);   
                     }
                 }
             }
@@ -10178,14 +10178,14 @@ static MethodInfo _netGetSun, _netSetSun;
             }
         }
 
-        /// <summary>攻速（独立逻辑）：由 patcher 注入到 AttackComponent.BatchUpdateValidated 开头，每帧直接控制 timer。
-        /// timer 到 0 即触发攻击——倍率>1 每帧额外减 timer（加速），倍率<1 额外加（减速），纯倍率生效。</summary>
+        
+        
         public static void AccelerateTimer(object comp, double delta)
         {
             Probe();
             try
             {
-                // 诊断：每 120 帧确认 AccelerateTimer 持续被调用
+                
                 if (++_accelCallCount >= 120)
                 {
                     _accelCallCount = 0;
@@ -10195,8 +10195,8 @@ static MethodInfo _netGetSun, _netSetSun;
                 if (parent is Node2D n2)
                 {
                     var camp = ESP.GetCamp(n2);
-                    // 植物/僵尸攻速都由 AccelerateTimer 每帧直接加速 timer（patcher 已注入 BatchUpdateValidated 开头，每帧触发可靠）。
-                    // 僵尸不再跳过：改 attackInterval 的 ApplyZombieAttackSpeed 实测未生效（patcher 注释确认），且会双重加速。
+                    
+                    
                     double mult;
                     if (camp == "Plant") mult = ModSettings.PlantAttackSpeed;
                     else if (camp == "Zombie") mult = ModSettings.ZombieAttackSpeed;
@@ -10233,10 +10233,10 @@ static MethodInfo _netGetSun, _netSetSun;
             catch { }
         }
 
-        /// <summary>植物射速：由 patcher 注入到 FireComponent.PhysicsProcessValidated 开头。
-        /// timer 是射击间隔倒计时（timer&lt;=0 才在 IdleProcessing 开火，Refresh 时重置为 fireInterval）。
-        /// 每帧按倍率额外增减 timer —— 与僵尸攻速 AccelerateTimer 同一套思路，纯倍率、不持久改字段。
-        /// ★ FireComponent.timer 是 Single：必须按 float 写，SetFieldVal(double) 会类型不匹配抛异常被吞。</summary>
+        
+        
+        
+        
         public static void AccelerateFireTimer(object comp, double delta)
         {
             try
@@ -10256,10 +10256,10 @@ static MethodInfo _netGetSun, _netSetSun;
             catch { }
         }
 
-        /// <summary>炮类无冷却：由 patcher 注入到 CannonComponent.TickRestTimer 开头。
-        /// 只清剩余时间（含暂停态的剩余），保留 _restTimerRunning —— TickRestTimer 会走官方
-        /// 「remaining&lt;=0 → running=false → Timeout("Rest") → Charge 状态 → canFire=true」路径，
-        /// 绝不会把炮卡在 Rest（旧实现直接改字段，时机不对就永久不能用）。</summary>
+        
+        
+        
+        
         public static void CannonNoCooldownTick(object comp)
         {
             try
@@ -10275,13 +10275,13 @@ static MethodInfo _netGetSun, _netSetSun;
             catch { }
         }
 
-        /// <summary>攻速：由 patcher 以简单 call 模式注入到 AttackComponent.Refresh / BatchUpdateValidated 开头。</summary>
+        
         public static void ApplyAttackSpeedPatch(object comp)
         {
             Probe();
             try
             {
-                if (++_attackTick % 3 != 0) return;   // 每 3 帧处理一次（更快生效，仍节流性能）
+                if (++_attackTick % 3 != 0) return;   
                 var parent = FindFieldVal(comp, "parent");
                 if (parent is Node2D n2)
                 {
@@ -10314,7 +10314,7 @@ static MethodInfo _netGetSun, _netSetSun;
             catch (System.Exception ex) { if (!_ilAttackLogged) { _ilAttackLogged = true; Bootstrap.Log("IL攻速异常: " + ex.Message); } }
         }
 
-        /// <summary>伤害缩放（实例层）：由 patcher 注入到 TowerDefenseCharacterInstance 的 double 伤害方法开头。</summary>
+        
         public static double ScaleDamageInstance(object inst, double num)
         {
             Probe();
@@ -10325,7 +10325,7 @@ static MethodInfo _netGetSun, _netSetSun;
                 if (character is Node2D n2)
                 {
                     var camp = ESP.GetCamp(n2);
-                    // 血量倍率由 hitpointScale 实现（hitpoints 真正翻倍），伤害保持原值——不再除以倍率（否则伤害显示只剩 1~2 点）
+                    
                     if (camp == "Plant" && ModSettings.PlantInvincible) result = 0.0;
                     if (camp == "Zombie" && ModSettings.ZombieInvincible) result = 0.0;
                     if (!_ilScaleLogged || ++_ilScaleLogTimer >= 120)
@@ -10340,7 +10340,7 @@ static MethodInfo _netGetSun, _netSetSun;
             return result;
         }
 
-        /// <summary>无敌屏蔽（实例层）：由 patcher 注入到 TowerDefenseCharacterInstance 的攻击配置类伤害方法开头。</summary>
+        
         public static bool IsDamageBlockedInstance(object inst)
         {
             Probe();
@@ -10396,16 +10396,16 @@ static MethodInfo _netGetSun, _netSetSun;
         }
 
 
-        // ================= 以下为 2026-09-14 从电脑版同步过来的对战相关成员 =================
+        
 
-        /// <summary>给 NetPvp 用的类型查找（FindType 是私有）。</summary></summary></summary>
+        
         public static Type NetFindType(string name) { return FindType(name); }
 
-        /// <summary>场景树根（给 NetPvp 的扫描用）。</summary>
+        
         public static Node NetTreeRoot() { try { return GetTreeRoot(); } catch { return null; } }
 
-        /// <summary>角色节点容器（TowerDefenseManager.GetCharacterNode，静态）。
-        /// 源码依据：AddWarningColumn 就是把新建的 WarningLine 挂到这下面并用它的坐标系定位。</summary>
+        
+        
         public static Node NetCharacterNode()
         {
             try
@@ -10417,18 +10417,18 @@ static MethodInfo _netGetSun, _netSetSun;
             catch { return null; }
         }
 
-        /// <summary>当前战斗 control 节点（找不到返回 null）。
-        /// 自绘分界线用它当容器 —— 它就在草坪的坐标系里。
-        /// 上一版找不到草坪节点就回退成 root，而 root 是屏幕坐标系，
-        /// 拿草坪坐标去画就在屏幕外，所以日志里那条“容器=root（可能看不见）”就是看不见的原因。</summary>
+        
+        
+        
+        
         public static Node NetBattleControlNode()
         {
             try
             {
-                // ★ 用本项目里**已经在用**的写法：
-                //     var root = GetTreeRoot(); FindNodeByTypeName(root, "TowerDefenseControlNew")
-                //   （ForceWinAll / 诊断那几处都是这么拿 control 的，一直好用。）
-                //   我之前试的 CurrentControl 属性返回 null、GetBattleControl 也不对，白折腾。
+                
+                
+                
+                
                 var root = GetTreeRoot();
                 if (root == null) return null;
                 return FindNodeByTypeName(root, "TowerDefenseControlNew");
@@ -10436,7 +10436,7 @@ static MethodInfo _netGetSun, _netSetSun;
             catch { return null; }
         }
 
-        /// <summary>本关地图列数（TowerDefenseManager.GetMapGridNum().X）。拿不到返回 0。</summary>
+        
         public static int NetMapGridNumX()
         {
             try
@@ -10450,9 +10450,9 @@ static MethodInfo _netGetSun, _netSetSun;
             return 0;
         }
 
-        /// <summary>按节点类型名删掉场景里的所有小推车（兑底方案）。
-        /// CommandManager.RemoveAllMowers() 在某些时候不生效，这里直接把
-        /// TowerDefenseMowerDefault / TowerDefenseMowerSun 等节点 QueueFree。</summary>
+        
+        
+        
         public static int NetKillMowerNodes()
         {
             int n = 0;
@@ -10481,7 +10481,7 @@ static MethodInfo _netGetSun, _netSetSun;
                     if (tn.StartsWith("TowerDefenseMower", StringComparison.Ordinal))
                     {
                         try { c.QueueFree(); n++; } catch { }
-                        continue;   // 整个子树一起掉
+                        continue;   
                     }
                     n += KillMowerWalk(c, depth + 1);
                 }
@@ -10490,7 +10490,7 @@ static MethodInfo _netGetSun, _netSetSun;
             return n;
         }
 
-        /// <summary>取一个 battle feature（先拿卡槽 feature 当入口，再 GetFeature(name)）。</summary>
+        
         public static object NetGetFeature(string name)
         {
             try
@@ -10498,7 +10498,7 @@ static MethodInfo _netGetSun, _netSetSun;
                 var ctrl = NetBattleControlNode();
                 if (ctrl == null) return null;
 
-                // 主路径：control.featureDictionary（本项目取 feature 一直用这个）
+                
                 var fd = FindFieldInfo(ctrl, "featureDictionary");
                 var v = fd != null ? fd.GetValue(ctrl) : null;
                 if (v is System.Collections.IDictionary dict)
@@ -10513,9 +10513,9 @@ static MethodInfo _netGetSun, _netSetSun;
                     }
                 }
 
-                // 兜底：GetFeature —— 它是接口 IBattleEventNetworkContext 上的，
-                //   若类里是**显式接口实现**，方法名会是 "命名空间.IBattleEventNetworkContext.GetFeature"，
-                //   直接 GetMethod("GetFeature") 是找不到的（上一版就死在道，日志“找不到 GetFeature”）。
+                
+                
+                
                 var ms = ctrl.GetType().GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
                 for (int i = 0; i < ms.Length; i++)
                 {
@@ -10531,17 +10531,17 @@ static MethodInfo _netGetSun, _netSetSun;
             return null;
         }
 
-        /// <summary>用**游戏自己的接口**在指定列加一条警戒线（分界线）。
-        ///
-        /// ★ 反编译 TowerDefenseBattleFeatureWarningLine.AddWarningColumn 得到的事实：
-        ///   警戒线是**按需创建**的（WarningLineScene.Instantiate → AddChild 到
-        ///   TowerDefenseManager.GetCharacterNode() → 用 GetMapCellPos(column+1,1) 定位，
-        ///   并把 Sprite 纵向缩放拉到整条草坪）。
-        ///   关卡默认场景里**根本没有这个节点** —— 这就是我 FindWarningLine 一直找不到、
-        ///   红线一直不显示的原因：不该去“找”，而应该让游戏去“建”。
-        ///
-        /// 加完后把 _triggered 置 true：Process 与 OnWarningLineTriggered 开头都有
-        /// if(_triggered) return，置 true 后这条线只剩展示作用，僵尸越线不会判负。</summary>
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
         public static bool PvpAddWarningColumn(int column, out string err)
         {
             err = "";
@@ -10559,14 +10559,14 @@ static MethodInfo _netGetSun, _netSetSun;
             catch (Exception ex) { err = ex.GetType().Name + " " + ex.Message; return false; }
         }
 
-        /// <summary>每帧把警戒线置为不触发（游戏只在自己加载时重置它）。</summary>
+        
         public static void PvpKeepWarningLineInert()
         {
             try { if (_pvpWarnFeature != null) PvpWriteField(_pvpWarnFeature, "_triggered", true); }
             catch { }
         }
 
-        /// <summary>删掉本关所有小推车（游戏自带接口：CommandManager.RemoveAllMowers）。</summary>
+        
         public static bool PvpRemoveAllMowers(out string err)
         {
             err = "";
@@ -10591,19 +10591,19 @@ static MethodInfo _netGetSun, _netSetSun;
             catch (Exception ex) { err = ex.GetType().Name + " " + ex.Message; return false; }
         }
 
-        /// <summary>对战模式的僵尸方：让游戏自己认为处于 IZM（我是僵尸）模式。
-        ///
-        /// ★ 依据（反编译 TowerDefenseBattleFeaturePacketBank.SetPacketBankData 原文）：
-        ///     packetBankData = _data; RebuildPacketAvailabilityIndex(); PacketClear();
-        ///     if (TowerDefenseManager.Instance.IsIZMMode() || IsIZM2Mode()) CategoryChoose("Zombie");
-        ///     else CategoryChoose("White", reFresh: true);
-        ///   游戏**自己会选分类**，判据就是这个 IsIZMMode()。
-        ///   我们之前在外面反复调 SetPacketBankData/CategoryChoose，但这个开关没打开，
-        ///   所以每次都落到 else 分支选 "White"（植物分类）—— 僵尸分类自然是空的。
-        ///   “僵尸方”在游戏里的表达方式就是 IZM 模式，按它来而不是绕它。
-        ///
-        /// ★ 注意：IZM 会在多处被判定，可能附带其它行为。先用日志观察，
-        ///   若出现关卡流程异常，换成“只对卡槽 feature 生效”的局部方案。</summary>
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
         public static bool ShouldForceIzMMode()
         {
             try
@@ -10638,7 +10638,7 @@ static MethodInfo _netGetSun, _netSetSun;
                 var gm = _tdmType.GetMethod("GetPacketBankFeature", Type.EmptyTypes);
                 if (gm == null) { _pvpTrayDone = true; Bootstrap.Log("卡槽: 找不到 GetPacketBankFeature"); Bootstrap.FlushLog(); return; }
                 object bank = gm.Invoke(tdm, null);
-                if (bank == null) return;   // 卡槽 feature 还没建好，下次再试
+                if (bank == null) return;   
 
                 var bt = bank.GetType();
                 var ids = NetPvp.ZombieTrayIds();
@@ -10646,12 +10646,12 @@ static MethodInfo _netGetSun, _netSetSun;
                 for (int i = 0; i < ids.Count; i++)
                 {
                     var cc = GetConfig(ids[i]);
-                    // Godot 的 Array.Add 只收 Variant，配置是 GodotObject 派生（隐式转换到 Variant）
+                    
                     if (cc is Godot.GodotObject go) arr.Add(go);
                 }
                 if (arr.Count == 0) { _pvpTrayDone = true; Bootstrap.Log("卡槽: 僵尸卡配置全为空"); Bootstrap.FlushLog(); return; }
 
-                // PacketBankInit 会按关卡数据重建卡槽，所以必须先建再灌
+                
                 try { bt.GetMethod("PacketBankInit", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance)?.Invoke(bank, null); } catch { }
 
                 var plc = bt.GetMethod("PacketListChoose", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
@@ -10664,7 +10664,7 @@ static MethodInfo _netGetSun, _netSetSun;
                     return;
                 }
 
-                // 退化路径：老的 SetVirtualizedPackets（实测能调用成功但界面不跟随）
+                
                 var svp = bt.GetMethod("SetVirtualizedPackets", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
                 if (svp == null) { _pvpTrayDone = true; Bootstrap.Log("卡槽: " + bt.Name + " 上既没有 PacketListChoose 也没有 SetVirtualizedPackets"); Bootstrap.FlushLog(); return; }
                 svp.Invoke(bank, new object[] { arr });
@@ -10687,15 +10687,15 @@ static MethodInfo _netGetSun, _netSetSun;
                 var gm = _tdmType.GetMethod("GetPacketBankFeature", Type.EmptyTypes);
                 if (gm == null) { _pvpTrayV3Done = true; Bootstrap.Log("卡槽V3: 找不到 GetPacketBankFeature"); Bootstrap.FlushLog(); return; }
                 object bank = gm.Invoke(tdm, null);
-                if (bank == null) return;   // feature 还没建好，下次再试
+                if (bank == null) return;   
                 var bt = bank.GetType();
 
-                // ① 拿 SeedBank feature（卡槽模式与卡包名都在它 config 上）
+                
                 object seed = null;
                 try
                 {
-                    // ★ 改用 NetGetFeature（control.featureDictionary，项目里已经在用的取法）。
-                    //   原来走 bank.GetType().GetMethod("GetFeature") —— 日志就是死在“找不到 GetFeature”。
+                    
+                    
                     seed = NetGetFeature("SeedBank");
                     if (seed == null)
                     {
@@ -10717,14 +10717,14 @@ static MethodInfo _netGetSun, _netSetSun;
                 object scfg = PvpReadField(seed, "config");
                 if (scfg == null) { _pvpTrayV3Done = true; Bootstrap.Log("卡槽V3: SeedBank.config 为空"); Bootstrap.FlushLog(); return; }
 
-                // ② 选一个真的含僵尸卡的卡包
+                
                 string bankName = PvpBestZombieBankName();
                 if (string.IsNullOrEmpty(bankName)) { _pvpTrayV3Done = true; Bootstrap.Log("卡槽V3: 找不到含僵尸卡的卡包"); Bootstrap.FlushLog(); return; }
 
-                // ★★ packetBankType 在 **PacketBank feature 自己的 config** 上，
-                //    不是在 SeedBank.config 上（PacketBankInit 里写的是 config.packetBankType，
-                //    那个 config 是 feature 自己的成员）。上一版写到 seed.config 上 —— 对象错了，
-                //    所以字段写了也没用，僵尸分类仍是空的。
+                
+                
+                
+                
                 object fcfg = PvpReadField(bank, "config");
                 if (fcfg == null) { _pvpTrayV3Done = true; Bootstrap.Log("卡槽V3: 拿不到 PacketBank.config"); Bootstrap.FlushLog(); return; }
                 string oldName = PvpReadField(fcfg, "packetBankType") as string;
@@ -10736,13 +10736,13 @@ static MethodInfo _netGetSun, _netSetSun;
                     return;
                 }
 
-                // ③ 直接调 PacketBankInit —— 它会自己读 packetBankType 并完成
-                //    SetPacketBankData + CategoryChoose（IZM 时选 Zombie）。
+                
+                
                 var pbi = bt.GetMethod("PacketBankInit", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
                 if (pbi == null) { _pvpTrayV3Done = true; Bootstrap.Log("卡槽V3: 找不到 PacketBankInit"); Bootstrap.FlushLog(); return; }
                 pbi.Invoke(bank, null);
 
-                // ④ 兜底：再显式设一次数据并切分类（顺序与源码一致）
+                
                 try
                 {
                     var gbd = _tdmType.GetMethod("GetPacketBankData", new Type[] { typeof(string) });
@@ -10769,21 +10769,21 @@ static MethodInfo _netGetSun, _netSetSun;
             catch (Exception ex) { _pvpTrayV3Done = true; Bootstrap.Log("卡槽V3异常: " + ex.GetType().Name + " " + ex.Message); Bootstrap.FlushLog(); }
         }
 
-        /// <summary>把关卡配置里「某对象下的条目数组」填成指定名字列表。
-        ///
-        /// 条目形状取自 docs/level-format-analysis.md：
-        ///   PreSpawn.Packet   → { "Name": "ZombieTarget", ... }
-        ///   PacketBank.Packet → { "PacketName": "ZombieNormal", ... }
-        /// 两个名字都试，哪个能写进去用哪个。
-        /// ★ 这是在用**游戏自己的**生成/卡槽机制，而不是我反射调 Plant 硬生成 ——
-        ///   后者实测返回 true 但实体会掉地（场景扫描恒为僵尸数=0）。</summary>
+        
+        
+        
+        
+        
+        
+        
+        
         static bool PvpFillEntryArray(object owner, string objField, string objField2, string arrField, string[] names, out string err)
         {
             err = "";
             try
             {
                 object target = owner;
-                // 先找到「装着数组的那个对象」：字段本身是数组就直接用，否则取它的值再找数组字段
+                
                 var of = FindFieldInfo(owner, objField) ?? FindFieldInfo(owner, objField2);
                 if (of == null) { err = "找不到字段 " + objField + "/" + objField2; return false; }
                 if (!of.FieldType.IsArray)
@@ -10817,8 +10817,8 @@ static MethodInfo _netGetSun, _netSetSun;
             catch (Exception ex) { err = ex.GetType().Name + " " + ex.Message; return false; }
         }
 
-        /// <summary>在所有卡包里挑一个僵尸卡最多的（返回包名）。
-        /// 和 GetPacketIds(false) 用的是同一条已验证路径（TOWERDEFENSE_PACKETBANKS + GetZombieList）。</summary>
+        
+        
         public static string PvpBestZombieBankName()
         {
             if (_pvpBestBankTried) return _pvpBestBank;
@@ -10861,10 +10861,10 @@ static MethodInfo _netGetSun, _netSetSun;
             return _pvpBestBank;
         }
 
-        /// <summary>这张卡是不是僵尸卡。对战模式「植物方只能选植物、僵尸方只能选僵尸」的判据。
-        ///
-        /// 为什么要硬拦而不是只在选卡界面隐藏：隐藏挡不住「已经带在卡槽里的卡」
-        /// 和中途换阵营的情况，真正公平的做法是让这张卡无论怎么来的都用不了。</summary>
+        
+        
+        
+        
         public static bool IsZombieCardId(string id)
         {
             if (string.IsNullOrEmpty(id)) return false;
@@ -10874,7 +10874,7 @@ static MethodInfo _netGetSun, _netSetSun;
                 if (set == null)
                 {
                     set = new System.Collections.Generic.HashSet<string>(StringComparer.Ordinal);
-                    var ids = GetPacketIds(false);   // false = 僵尸卡包
+                    var ids = GetPacketIds(false);   
                     for (int i = 0; i < ids.Count; i++)
                     {
                         string s = ids[i];
@@ -10889,16 +10889,16 @@ static MethodInfo _netGetSun, _netSetSun;
                 return false;
             }
             catch { }
-            // 兜底：卡包表读不到时按前缀判（本作僵尸卡 id 都是 Zombie 开头）
+            
             return id.StartsWith("Zombie", StringComparison.Ordinal);
         }
 
-        /// <summary>联机/对战：格子 → 世界坐标（正向映射）。
-        /// 用游戏自己的 <c>TowerDefenseManager.GetMapCellPlantPos(Vector2I)</c>，与刷卡牌/货币同一条路径。
-        /// 拿不到时返回 (-1e7,-1e7)。
-        ///
-        /// ★ 有了它就别再用"扫世界坐标反推格子"那套：反推要扫一大片、谓词还不单调
-        ///   （草坪外返回非法值，和"在右半场"同为 false），脆得很。</summary>
+        
+        
+        
+        
+        
+        
         public static Vector2 NetGridToWorld(Vector2I grid)
         {
             try
@@ -10914,10 +10914,10 @@ static MethodInfo _netGetSun, _netSetSun;
             return new Vector2(-1e7f, -1e7f);
         }
 
-        /// <summary>格子 → 世界坐标。★ 用 TowerDefenseManager.GetMapCellPos ——
-        /// 源码里 AddWarningColumn 就是这么定位的：
-        ///   wl.GlobalPosition = instance.GetMapCellPos(new Vector2I(column + 1, 1)) + new Vector2(-10f, 0f);
-        /// （之前试的 GetMapCellPlantPos 恒返回 0，是另一个方法。）</summary>
+        
+        
+        
+        
         public static Vector2 NetMapCellPos(Vector2I grid)
         {
             try
@@ -10932,8 +10932,8 @@ static MethodInfo _netGetSun, _netSetSun;
             return new Vector2(-1e7f, -1e7f);
         }
 
-        /// <summary>草坪尺寸：格子尺寸 × 列数（源码里警戒线 sprite 的长度就是这么算的：
-        /// GetMapGridSize().X * GetMapGridNum().X - 20f）。</summary>
+        
+        
         public static float NetLawnLength()
         {
             try

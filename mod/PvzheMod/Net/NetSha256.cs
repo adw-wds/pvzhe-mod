@@ -1,12 +1,12 @@
 using System;
 using System.Text;
 
-/// <summary>
-/// 纯托管 SHA-256 / HMAC-SHA256 / HKDF-SHA256。
-/// ★ 严禁改成 System.Security.Cryptography：手机版是 Godot Mono AOT，
-///   BCL 密码学类型会被裁剪/依赖原生库而不可用（见 NetCrypto.cs 同款约定）。
-/// 正确性由 RFC 4231 / RFC 5869 测试向量保证（relay/PvzheCryptoTests）。
-/// </summary>
+
+
+
+
+
+
 public static class NetSha256
 {
     static readonly uint[] K = new uint[64]
@@ -23,7 +23,7 @@ public static class NetSha256
 
     static uint Rotr(uint x, int n) => (x >> n) | (x << (32 - n));
 
-    /// <summary>SHA-256，输出 32 字节。</summary>
+    
     public static byte[] Hash(byte[] data)
     {
         uint h0 = 0x6a09e667, h1 = 0xbb67ae85, h2 = 0x3c6ef372, h3 = 0xa54ff53a;
@@ -32,7 +32,7 @@ public static class NetSha256
         int len = data != null ? data.Length : 0;
         long bitLen = (long)len * 8L;
 
-        // 填充：1 个 0x80 + 若干 0 + 8 字节大端长度，使总长为 64 的倍数
+        
         int rem = len & 63;
         int padLen = rem < 56 ? (56 - rem) : (120 - rem);
         var buf = new byte[len + padLen + 8];
@@ -83,7 +83,7 @@ public static class NetSha256
         return outb;
     }
 
-    /// <summary>HMAC-SHA256，输出 32 字节。</summary>
+    
     public static byte[] Hmac(byte[] key, byte[] data)
     {
         byte[] k = key;
@@ -111,22 +111,22 @@ public static class NetSha256
         return Hash(outer);
     }
 
-    /// <summary>
-    /// HMAC-SHA256（字符串 key 版）。
-    /// ★ 绝对不要与 byte[] 版做成重载：注入器按「类型名.方法名」映射复制方法体，
-    ///   同名重载会配错指令流 → 坏 IL（call 操作数变 null/指向别的指令）。
-    /// </summary>
+    
+    
+    
+    
+    
     public static byte[] HmacStr(string key, byte[] data)
         => Hmac(Encoding.UTF8.GetBytes(key ?? ""), data);
 
-    /// <summary>HKDF-SHA256（info 为字符串版）。★ 同样禁止与 byte[] 版构成重载，见 HmacStr 注释。</summary>
+    
     public static byte[] HkdfStr(byte[] ikm, byte[] salt, string info, int outLen)
         => Hkdf(ikm, salt, Encoding.UTF8.GetBytes(info ?? ""), outLen);
 
-    /// <summary>
-    /// HKDF-SHA256（RFC 5869 extract-then-expand）。
-    /// salt 为空时按 RFC 用 32 字节全 0；info 用于用途隔离（domain separation）。
-    /// </summary>
+    
+    
+    
+    
     public static byte[] Hkdf(byte[] ikm, byte[] salt, byte[] infoB, int outLen)
     {
         if (outLen <= 0 || outLen > 255 * 32) throw new ArgumentOutOfRangeException(nameof(outLen));
@@ -154,7 +154,7 @@ public static class NetSha256
         return outb;
     }
 
-    /// <summary>常量时间比较（防时序侧信道）。</summary>
+    
     public static bool FixedEquals(byte[] a, byte[] b)
     {
         if (a == null || b == null || a.Length != b.Length) return false;
@@ -163,7 +163,7 @@ public static class NetSha256
         return diff == 0;
     }
 
-    /// <summary>字节数组转小写 hex（日志/指纹显示用）。</summary>
+    
     public static string Hex(byte[] b)
     {
         if (b == null) return "";
@@ -172,7 +172,7 @@ public static class NetSha256
         return sb.ToString();
     }
 
-    /// <summary>hex 字符串转字节（测试向量用；长度非法返回 null）。</summary>
+    
     public static byte[] FromHex(string s)
     {
         if (s == null) return null;

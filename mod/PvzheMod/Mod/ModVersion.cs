@@ -2,7 +2,7 @@ using System;
 
 namespace PvzheMod.Mod;
 
-/// <summary>版本号：点分数字，比较时右侧补 0（1.0 == 1.0.0）。零 Godot 依赖。</summary>
+
 public sealed class ModVersion : IComparable<ModVersion>
 {
     public int[] Parts { get; }
@@ -40,11 +40,11 @@ public sealed class ModVersion : IComparable<ModVersion>
     public override string ToString() => string.Join(".", Parts);
 }
 
-/// <summary>版本约束：支持 "&gt;=x.y[.z]"、"&lt;=x.y[.z]"、"=x.y.z"、空或 "*"（任意）。</summary>
+
 public sealed class ModVersionConstraint
 {
     public bool IsAny { get; }
-    private readonly int _op;          // 0=any 1=&gt;= 2=&lt;= 3==
+    private readonly int _op;          
     private readonly ModVersion _target;
 
     private ModVersionConstraint(bool any, int op, ModVersion target)
@@ -72,7 +72,7 @@ public sealed class ModVersionConstraint
     public bool Satisfies(ModVersion v)
     {
         if (IsAny) return true;
-        if (v == null) return false;      // 未知版本无法满足具体约束
+        if (v == null) return false;      
         var c = v.CompareTo(_target);
         switch (_op)
         {

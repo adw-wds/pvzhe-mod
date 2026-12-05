@@ -7,11 +7,11 @@ using Godot;
 
 namespace PvzheMod
 {
-    /// <summary>
-    /// 实体属性调节：枚举当前场上所有植物/僵尸实例，动态反射每个实例的所有可改字段
-    /// （血量/攻速/伤害/射程/大小/状态/组件等，覆盖基类+子类全部），可读可写。
-    /// 由外置修改器通过 /entities /eprops /eset 使用。复用 GameCheats 的场上角色缓存。
-    /// </summary>
+    
+    
+    
+    
+    
     public static class EntityTools
     {
         static readonly BindingFlags Flags = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance;
@@ -22,13 +22,13 @@ namespace PvzheMod
                    t == typeof(string) || t == typeof(uint) || t == typeof(long) || t == typeof(byte) || t == typeof(short);
         }
 
-        // 只收集游戏自身（非 Godot/System 命名空间）声明的字段，避免 Node/Control 内部字段刷屏。
-        // 注意：本游戏全部类型位于全局命名空间（Namespace 为空），必须视为游戏类型。
+        
+        
         static bool IsGameType(Type t)
         {
             if (t == null) return false;
             string ns = t.Namespace;
-            if (string.IsNullOrEmpty(ns)) return true;          // 全局命名空间 → 游戏类型
+            if (string.IsNullOrEmpty(ns)) return true;          
             if (ns.StartsWith("Godot")) return false;
             if (ns.StartsWith("System")) return false;
             return true;
@@ -48,10 +48,10 @@ namespace PvzheMod
             return t.Name;
         }
 
-        /// <summary>遍历场上所有实体（植物+僵尸缓存），返回 {id,name,camp,x,y} 的 JSON 数组。</summary>
+        
         public static string EnumerateJson()
         {
-            // 先强制刷新缓存：否则所有功能全关时缓存永不更新，列表刷不到实体
+            
             GameCheats.ForceRefreshRoleCache();
             var sb = new StringBuilder("[");
             bool first = true;
@@ -87,7 +87,7 @@ namespace PvzheMod
             return first;
         }
 
-        /// <summary>按 instanceId 在场上缓存中查找实体。</summary>
+        
         static Node2D FindById(ulong id)
         {
             foreach (var n in GameCheats.GetPlantCache())
@@ -97,7 +97,7 @@ namespace PvzheMod
             return null;
         }
 
-        // ===== 实体语义字段（真实可调键 → 中文提示名）：改动直接落到真实对象（instance/FireComponent/transformPoint/config）=====
+        
         static readonly (string Key, string Label)[] _plantSem = { ("hp","血量"), ("hitpointScale","血量倍率"), ("attack","攻速秒"), ("scale","大小"), ("cost","阳光"), ("cooldown","冷却秒") };
         static readonly (string Key, string Label)[] _zombieSem = { ("hp","血量"), ("hitpointScale","血量倍率"), ("scale","大小") };
 
@@ -127,14 +127,14 @@ namespace PvzheMod
             catch { }
         }
 
-        /// <summary>反射读取实体所有可改字段 → JSON：[{f,name,t,value,v,...}]。前置真实可调语义字段（hp/scale/...）。</summary>
+        
         public static string GetPropsJson(ulong id)
         {
             var n = FindById(id);
             if (n == null) return "{\"err\":\"not-found\"}";
             var sb = new StringBuilder("[");
             bool first = true;
-            EmitSemantics(sb, n, ref first);   // 前置：真实可调项（其余裸字段多为无效配置缓存，改了不生效）
+            EmitSemantics(sb, n, ref first);   
             var t = n.GetType();
             while (IsGameType(t))
             {
@@ -156,22 +156,22 @@ namespace PvzheMod
             return sb.ToString();
         }
 
-        /// <summary>设置实体字段。语义键（hp/scale/attack/cost/cooldown/hitpointScale）路由到真实对象
-        /// （instance/FireComponent/transformPoint/config，否则改了不生效）；其余按裸字段沿继承链查找（保守兼容）。
-        /// 返回 "ok" 或 "err:原因"。</summary>
+        
+        
+        
         public static string SetProp(ulong id, string field, string val)
         {
             var n = FindById(id);
             if (n == null) return "err:实体不存在";
             if (string.IsNullOrEmpty(field)) return "err:缺少字段名";
-            // ① 语义键 → 真实对象路由
+            
             if (field == "hp" || field == "hitpointScale" || field == "scale" || field == "attack" || field == "cost" || field == "cooldown")
             {
                 double dv;
                 if (!double.TryParse(val, NumberStyles.Float, CultureInfo.InvariantCulture, out dv)) return "err:数值无效 " + val;
                 return GameCheats.WriteEntityReal(n, field, dv);
             }
-            // ② 裸字段沿继承链（保守：命中节点自身声明的字段才改）
+            
             var t = n.GetType();
             while (IsGameType(t))
             {
@@ -220,9 +220,9 @@ namespace PvzheMod
             return s.Replace("\\", "\\\\").Replace("\"", "\\\"");
         }
 
-        // ===== 类型全局覆盖：固定列表选类型 → 调节该类所有实例（可关，移除时恢复原始值） =====
-        static readonly Dictionary<string, Dictionary<string, double>> _gOver = new(StringComparer.Ordinal);  // type,prop → 覆盖值
-        static readonly Dictionary<string, double> _gOrig = new(StringComparer.Ordinal);                       // type\u0000prop → 原始值
+        
+        static readonly Dictionary<string, Dictionary<string, double>> _gOver = new(StringComparer.Ordinal);  
+        static readonly Dictionary<string, double> _gOrig = new(StringComparer.Ordinal);                       
 
         public static string SetGlobalOverride(string type, string prop, double val)
         {
@@ -297,10 +297,10 @@ namespace PvzheMod
         {
             try
             {
-                // ⓪ 语义键 → 真实对象（instance/FireComponent/transformPoint/config），否则全局覆盖改了不生效
+                
                 if (prop == "hp" || prop == "scale" || prop == "cost" || prop == "cooldown" || prop == "hitpointScale")
                 { GameCheats.WriteEntityReal(n, prop, val); return; }
-                // ① 精确字段名：任意字段直接按名设置（每个类型的专属字段走这里）
+                
                 var f = FindField(n, prop);
                 if (f != null)
                 {
@@ -308,7 +308,7 @@ namespace PvzheMod
                     else SetFieldNum(f, n, val);
                     return;
                 }
-                // ② 兜底：常用别名（大小/无敌/血量/伤害/攻速/射程/速度/价格/冷却/阳光）
+                
                 switch (prop)
                 {
                     case "scale": n.Scale = new Vector2((float)val, (float)val); break;
@@ -361,20 +361,20 @@ namespace PvzheMod
         {
             try
             {
-                // ⓪ 语义键 → 真实对象当前值（供全局覆盖记录原始值，恢复时还原真实值）
+                
                 if (prop == "hp" || prop == "scale" || prop == "cost" || prop == "cooldown" || prop == "hitpointScale")
                 {
                     double rv;
                     if (GameCheats.ReadEntityReal(n, prop, out rv)) return rv;
                 }
-                // ① 精确字段名：任意字段直接读值
+                
                 var f = FindField(n, prop);
                 if (f != null)
                 {
                     if (f.FieldType == typeof(bool)) return (bool)f.GetValue(n) ? 1 : 0;
                     return Convert.ToDouble(f.GetValue(n), CultureInfo.InvariantCulture);
                 }
-                // ② 兜底：常用别名
+                
                 switch (prop)
                 {
                     case "scale": return n.Scale.X;
@@ -432,7 +432,7 @@ namespace PvzheMod
                 if (n != null && GodotObject.IsInstanceValid(n)) yield return n;
         }
 
-        // ===== 类型专属字段：动态反射该类型（如 TowerDefensePlantSunFlower）的所有可改字段 =====
+        
         public static string GetTypePropsJson(string type)
         {
             var t = FindTypeInGame(type);
@@ -440,7 +440,7 @@ namespace PvzheMod
             Bootstrap.Log("GetTypePropsJson(" + type + "): 命中 " + t.FullName + " @" + t.Assembly.GetName().Name);
             var sb = new StringBuilder("[");
             bool first = true;
-            // 只收集该类型自身声明的简单字段（真正的“专属字段”），不再沿基类链收集公共字段
+            
             foreach (var f in t.GetFields(Flags | BindingFlags.DeclaredOnly))
             {
                 if (!IsSimple(f.FieldType)) continue;
@@ -454,7 +454,7 @@ namespace PvzheMod
             return sb.ToString();
         }
 
-        // ===== 固定类型列表：反射游戏程序集所有植物/僵尸类型，不依赖卡牌数据加载（主菜单也有完整列表） =====
+        
         public static string GetTypeListJson()
         {
             var sb = new StringBuilder("[");
@@ -486,7 +486,7 @@ namespace PvzheMod
             return sb.ToString();
         }
 
-        // ===== 卡牌/角色配置层：改 TowerDefensePacketConfig / TowerDefenseCharacterConfig 字段 → 影响该类新生成 =====
+        
         static object GetConfigObj(string id)
         {
             try { return GameCheats.GetConfigPublic(id); } catch { return null; }
@@ -507,7 +507,7 @@ namespace PvzheMod
             catch { return null; }
         }
 
-        /// <summary>反射卡牌配置对象所有可改字段（packet 卡牌层 + char 角色底层）→ JSON。</summary>
+        
         public static string GetPacketConfigPropsJson(string id)
         {
             var cfg = GetConfigObj(id);
@@ -578,7 +578,7 @@ namespace PvzheMod
                 if (tail.StartsWith("Plant", StringComparison.Ordinal)) tail = tail.Substring(5);
                 else if (tail.StartsWith("Zombie", StringComparison.Ordinal)) tail = tail.Substring(6);
                 string[] cands = { "TowerDefense" + type, "TowerDefensePlant" + tail, "TowerDefenseZombie" + tail, type };
-                // ① 按候选名在所有程序集 GetType（不限定程序集名，避免主程序集名不一致时找不到）
+                
                 foreach (var asm in AppDomain.CurrentDomain.GetAssemblies())
                 {
                     foreach (var c in cands)
@@ -586,7 +586,7 @@ namespace PvzheMod
                         try { var mt = asm.GetType(c); if (mt != null) return mt; } catch { }
                     }
                 }
-                // ② 兜底：遍历全部程序集的类型，按名称包含匹配
+                
                 foreach (var asm in AppDomain.CurrentDomain.GetAssemblies())
                 {
                     Type[] types;

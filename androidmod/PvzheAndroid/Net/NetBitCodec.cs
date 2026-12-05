@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.Text;
 
-/// <summary>极简二进制写入器（小端）。纯 System，不引用 Godot——便于被中继工程与单测工程共享。</summary>
+
 public class BitWriter
 {
     readonly List<byte> _buf = new List<byte>(256);
@@ -31,7 +31,7 @@ public class BitWriter
     public byte[] ToArray() => _buf.ToArray();
 }
 
-/// <summary>极简二进制读取器（小端），越界安全（返回 0 / 空）。</summary>
+
 public class BitReader
 {
     readonly byte[] _buf;

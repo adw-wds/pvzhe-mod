@@ -8,7 +8,7 @@ using System.Windows.Media;
 
 namespace PvzheRemote
 {
-    /// <summary>0.33 禅境花园页面（外置修改器）。</summary>
+    
     public partial class MainWindow
     {
         TextBlock _gardenStatus = null!;
@@ -25,7 +25,7 @@ namespace PvzheRemote
             ContentPanel.Children.Clear();
             var page = new StackPanel();
 
-            // ===== 顶部说明 + 状态 =====
+            
             var head = MakePanel();
             var headSp = new StackPanel();
             headSp.Children.Add(MakeText("花园 · 禅境花园（0.33）", 16, FontWeights.Bold, (Brush)FindResource("AccentBrush")));
@@ -36,7 +36,7 @@ namespace PvzheRemote
             head.Child = headSp;
             page.Children.Add(head);
 
-            // ===== 一键功能 =====
+            
             var one = MakePanel();
             var oneSp = new StackPanel();
             oneSp.Children.Add(MakeText("一键功能", 14, FontWeights.Bold, (Brush)FindResource("AccentBrush")));
@@ -63,7 +63,7 @@ namespace PvzheRemote
             one.Child = oneSp;
             page.Children.Add(one);
 
-            // ===== 自定义刷出 =====
+            
             var custom = MakePanel();
             var customSp = new StackPanel();
             customSp.Children.Add(MakeText("自定义刷出植物", 14, FontWeights.Bold, (Brush)FindResource("AccentBrush")));
@@ -106,7 +106,7 @@ namespace PvzheRemote
             custom.Child = customSp;
             page.Children.Add(custom);
 
-            // ===== 当前花园植物（改成长状态） =====
+            
             var cur = MakePanel();
             var curSp = new StackPanel();
             curSp.Children.Add(MakeText("当前花园植物（改成长状态 / 开心 / 删除）", 14, FontWeights.Bold, (Brush)FindResource("AccentBrush")));
@@ -115,7 +115,7 @@ namespace PvzheRemote
             cur.Child = curSp;
             page.Children.Add(cur);
 
-            // ===== 花园植物图鉴（一件件刷出） =====
+            
             var cat = MakePanel();
             var catSp = new StackPanel();
             catSp.Children.Add(MakeText("花园植物图鉴（一件件刷出）", 14, FontWeights.Bold, (Brush)FindResource("AccentBrush")));

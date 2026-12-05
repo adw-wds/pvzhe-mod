@@ -6,7 +6,7 @@ using System.Text.Json;
 
 namespace PvzheRemote;
 
-/// <summary>脚本目录与元数据读写（代码存 scripts/*.csx，元数据存 scripts/scripts.json）。</summary>
+
 public static class ScriptStore
 {
     public static string Dir { get; private set; } = "";
@@ -44,7 +44,7 @@ public static class ScriptStore
 
     public static void WriteCode(ScriptDef d, string code) { try { File.WriteAllText(FullPath(d), code); } catch { } }
 
-    /// <summary>新建脚本：生成唯一文件名与模板，返回 ScriptDef（已加入 List，未保存）。</summary>
+    
     public static ScriptDef Create(string name, string cat)
     {
         var baseName = string.IsNullOrWhiteSpace(name) ? "新脚本" : name.Trim();

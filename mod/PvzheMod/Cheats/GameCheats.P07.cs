@@ -6,7 +6,7 @@ namespace PvzheMod
 {
     public static partial class GameCheats
     {
-        // ===== 图标分帧导出（游戏内渲染卡牌图标截图，每帧 2 张）=====
+        
         class IconJob
         {
             public Godot.SubViewport vp;
@@ -30,7 +30,7 @@ namespace PvzheMod
         public static int GetIconExportTotal() { return _iconQueue == null ? 0 : _iconQueue.Count; }
         public static string GetIconDir() { return GetLevelMakerDir() + "\\icons"; }
 
-        /// <summary>卡图导出状态（WPF 刷物页直接读这个目录里的 &lt;id&gt;.png）。</summary>
+        
         public static string GetIconInfoJson()
         {
             string dir = GetIconDir();
@@ -39,7 +39,7 @@ namespace PvzheMod
             {
                 if (System.IO.Directory.Exists(dir))
                 {
-                    // ★ 合并进主程序集后，带通配符的 GetFiles(2 参) 会 MissingMethod（.NET9），只能用 1 参重载自己过滤
+                    
                     var files = System.IO.Directory.GetFiles(dir);
                     for (int i = 0; i < files.Length; i++)
                         if (files[i].EndsWith(".png", StringComparison.OrdinalIgnoreCase)) count++;
@@ -78,7 +78,7 @@ namespace PvzheMod
             try
             {
                 var tree = root != null ? root.GetTree() : null;
-                // 处理已渲染 >=3 帧的 job（截图保存 + 释放）
+                
                 for (int i = _iconJobs.Count - 1; i >= 0; i--)
                 {
                     var job = _iconJobs[i];
@@ -98,7 +98,7 @@ namespace PvzheMod
                         _iconJobs.RemoveAt(i);
                     }
                 }
-                // 创建新 job（每帧 2 张）
+                
                 if (tree != null)
                 {
                     for (int k = 0; k < 2 && _iconIdx < _iconQueue.Count; k++)
@@ -123,8 +123,8 @@ namespace PvzheMod
             if (cfg == null) { _iconFail("cfg==null", id); return; }
             var t = FindType("TowerDefenseManager");
             if (t == null) { _iconFail("no TowerDefenseManager", id); return; }
-            // ★ 真实签名（mdump 取证）: static AdobeAnimateSprite GetPacketSprite(TowerDefensePacketConfig, Boolean)
-            //   之前按 (cfg.GetType()) 单参查找永远匹配不到 → 694 张全是 "no GetPacketSprite"，一张都没导出。
+            
+            
             System.Reflection.MethodInfo m = FindMethodExact(t, "GetPacketSprite", new Type[] { cfg.GetType(), typeof(bool) });
             if (m == null)
             {
@@ -140,10 +140,10 @@ namespace PvzheMod
             try { sprite = m.Invoke(null, new object[] { cfg, false }); } catch (System.Exception ex) { _iconFail("invoke:" + ex.Message, id); return; }
             if (!(sprite is Godot.Node2D n2)) { _iconFail("sprite=" + (sprite == null ? "null" : sprite.GetType().Name), id); return; }
             _iconOk++;
-            // 卡牌图标渲染配置：SubViewport 离屏截图必须 CPU pose 渲染（卡牌节点同款配置）
+            
             try
             {
-                // 播放卡牌图标动画剪辑（packetAnimeClip=BodyIdle），否则 sprite 空白
+                
                 var clip = FindPropOrFieldVal(cfg, "packetAnimeClip");
                 if (clip is string cs && !string.IsNullOrEmpty(cs))
                 {
@@ -152,7 +152,7 @@ namespace PvzheMod
                 }
                 var sc = FindPropOrFieldVal(cfg, "packetAnimeScale");
                 var flip = FindPropOrFieldVal(cfg, "packetFlip");
-                // ★ 卡槽里的小图（~44px）截出来太小，放大 2 倍再截，导出图才够清晰
+                
                 if (sc is Godot.Vector2 sv) n2.Scale = sv * 2f;
                 if (flip is bool fb && fb) n2.Scale = new Godot.Vector2(-n2.Scale.X, n2.Scale.Y);
                 SetPropOrField(n2, "forceCpuPoseRender", true);
@@ -161,7 +161,7 @@ namespace PvzheMod
                 SetPropOrField(n2, "ProcessMode", Godot.Node.ProcessModeEnum.Always);
             }
             catch { }
-            // SubViewport 离屏渲染截图（大一点，裁剪后居中）
+            
             var vp = new Godot.SubViewport();
             vp.Size = new Godot.Vector2I(256, 256);
             vp.RenderTargetUpdateMode = Godot.SubViewport.UpdateMode.Always;
@@ -172,7 +172,7 @@ namespace PvzheMod
             _iconJobs.Add(new IconJob { vp = vp, path = iconsDir + "\\" + SafeFileId(id) + ".png", frame = 0 });
         }
 
-        /// <summary>把卡 id 转成安全文件名（避免 / : * 等字符导致写盘失败）。</summary>
+        
         public static string SafeFileId(string id)
         {
             if (string.IsNullOrEmpty(id)) return "_";
@@ -186,7 +186,7 @@ namespace PvzheMod
             return sb.ToString();
         }
 
-        /// <summary>图标截图：裁剪到非透明内容并居中到 160×160 透明画布。</summary>
+        
         static void SaveIconCentered(Godot.Image img, string path)
         {
             try
@@ -195,7 +195,7 @@ namespace PvzheMod
                 Godot.Image src = img;
                 if (used.Size.X >= 2 && used.Size.Y >= 2) src = img.GetRegion(used);
                 int cw = src.GetWidth(), ch = src.GetHeight();
-                // ★ 统一缩放到 150 以内（小的也要放大），否则卡图在 UI 里只有指甲盖大
+                
                 if (cw > 1 && ch > 1)
                 {
                     float sc = 150f / Mathf.Max(cw, ch);
@@ -219,7 +219,7 @@ namespace PvzheMod
             }
         }
 
-        /// <summary>取卡显示名，若为翻译 key 则用游戏翻译系统转中文（供导出图鉴数据）。</summary>
+        
         public static string GetPacketDisplayNameZh(string id)
         {
             try
@@ -236,7 +236,7 @@ namespace PvzheMod
             catch { return id; }
         }
 
-        /// <summary>单张卡导出 JSON（id/中文名/卡层属性 cost/cooldown）。</summary>
+        
         static string DumpCardJson(string id, bool plant)
         {
             try
@@ -250,7 +250,7 @@ namespace PvzheMod
                     if (v is int ci && ci >= 0) cost = ci; else if (v is double cd2 && cd2 >= 0) cost = cd2; else if (v is float cf2 && cf2 >= 0) cost = cf2;
                     var w = FindPropOrFieldVal(cfg, "overridePacketCooldown");
                     if (w is double cdv && cdv >= 0) cd = cdv; else if (w is float cfv && cfv >= 0) cd = cfv; else if (w is int civ && civ >= 0) cd = civ;
-                    // 角色配置兜底（override 未设置时用角色真实属性）
+                    
                     var cc = FindPropOrFieldVal(cfg, "characterConfig");
                     if (cost < 0 && cc != null)
                     {
@@ -270,7 +270,7 @@ namespace PvzheMod
             catch { return "{ \"id\": \"" + EscapeJson(id) + "\", \"name\": \"" + EscapeJson(id) + "\", \"cost\": 0, \"cooldown\": 0 }"; }
         }
 
-        /// <summary>Godot FileAccess 读取所有行（规避 AOT 裁剪导致 System.IO.File.ReadAllLines 不可用）。</summary>
+        
         static string[] ReadLinesGodot(string path)
         {
             try
@@ -300,21 +300,21 @@ namespace PvzheMod
             catch { return false; }
         }
 
-        /// <summary>手写找最后分隔符（AOT 下 System.String.LastIndexOfAny 被裁剪不可用）。</summary>
+        
         static int LastSlashIdx(string s)
         {
             int idx = -1;
             for (int i = 0; i < s.Length; i++) if (s[i] == '\\' || s[i] == '/') idx = i;
             return idx;
         }
-        /// <summary>手写找最后字符（AOT 保险，避免 LastIndexOf(char) 被裁）。</summary>
+        
         static int LastCharIdx(string s, char c)
         {
             int idx = -1;
             for (int i = 0; i < s.Length; i++) if (s[i] == c) idx = i;
             return idx;
         }
-        /// <summary>把路径统一为反斜杠（Godot DirAccess 对混合斜杠可能打不开目录）。</summary>
+        
         static string ReplaceChars(string s, char from, char to)
         {
             if (string.IsNullOrEmpty(s)) return s;
@@ -323,7 +323,7 @@ namespace PvzheMod
             return sb.ToString();
         }
 
-        /// <summary>取文件名（去目录去扩展名）。</summary>
+        
         public static string FileNameNoExt(string path)
         {
             try
@@ -337,7 +337,7 @@ namespace PvzheMod
         }
 
         static string _levelsDir;
-        /// <summary>关卡库目录（游戏 exe 目录/levels/）。</summary>
+        
         static string GetLevelsDir()
         {
             try
@@ -355,7 +355,7 @@ namespace PvzheMod
             catch { return null; }
         }
 
-        /// <summary>列出关卡库（levels/*.pvzlevel）绝对路径，供「关卡栏」显示。</summary>
+        
         public static System.Collections.Generic.List<string> ListCustomLevels()
         {
             var list = new System.Collections.Generic.List<string>();
@@ -378,7 +378,7 @@ namespace PvzheMod
             return list;
         }
 
-        /// <summary>复制关卡文件到关卡库（levels/），供「关卡栏」显示。</summary>
+        
         public static bool ImportLevelToLibrary(string srcPath)
         {
             try

@@ -6,12 +6,12 @@ namespace PvzheMod
 {
     public static partial class GameCheats
     {
-        // ===== 在线玩家自制关卡：搜关（走游戏 InternetServerManager + 官方 api.pvzhe.com） =====
+        
         static Godot.HttpRequest _osReq;
         static string _onlineResultText = "";
         static long _onlineResultTime;
 
-        /// <summary>确保已订阅 InternetServerManager.OnOnlineLevelGet，把搜索结果缓存为文本。</summary>
+        
         static void EnsureOnlineSubscribed()
         {
             if (_osReq != null) return;
@@ -85,7 +85,7 @@ namespace PvzheMod
             return sb.ToString();
         }
 
-        /// <summary>发起在线搜关（keyword 为空=全部；page>=1）。结果异步经缓存，用 OnlineSearchResult() 取。</summary>
+        
         public static string OnlineSearch(string keyword, int page)
         {
             try
@@ -102,7 +102,7 @@ namespace PvzheMod
             catch (System.Exception ex) { return "err:" + ex.Message; }
         }
 
-        /// <summary>返回最近一次在线搜关结果的文本（空=还没有结果）。</summary>
+        
         public static string OnlineSearchResult()
         {
             if (_onlineResultTime == 0) return "(还没有发起过搜关)";

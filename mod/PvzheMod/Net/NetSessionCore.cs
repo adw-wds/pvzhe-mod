@@ -1,9 +1,9 @@
-/// <summary>联机会话状态（纯逻辑，可单测）。</summary>
+
 public enum NetState { Offline, Lobby, Signaling, Direct, Relay, Playing, Reconnecting, Ended }
 
 public static class NetSessionCore
 {
-    /// <summary>状态转换白名单，避免非法跳转（例如 Offline 直接 Playing）。</summary>
+    
     public static bool CanTransition(NetState from, NetState to)
     {
         switch (from)
@@ -20,10 +20,10 @@ public static class NetSessionCore
         }
     }
 
-    /// <summary>信令阶段直连超时：有中继则回落中继，否则结束会话。</summary>
+    
     public static NetState NextOnDirectTimeout(NetState cur, bool relayAvailable)
         => relayAvailable ? NetState.Relay : NetState.Ended;
 
-    /// <summary>直连建立成功。</summary>
+    
     public static NetState NextOnDirectEstablished(NetState cur) => NetState.Direct;
 }

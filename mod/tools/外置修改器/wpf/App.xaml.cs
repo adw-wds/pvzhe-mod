@@ -6,14 +6,14 @@ using System.Windows.Threading;
 
 namespace PvzheRemote;
 
-/// <summary>
-/// Interaction logic for App.xaml
-/// </summary>
+
+
+
 public partial class App : Application
 {
     protected override void OnStartup(StartupEventArgs e)
     {
-        // 崩溃日志（诊断用）
+        
         DispatcherUnhandledException += (s, args) =>
         {
             try

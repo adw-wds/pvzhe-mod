@@ -5,10 +5,10 @@ using System.Windows;
 
 namespace PvzheRemote;
 
-/// <summary>
-/// 全局 Tab：当游戏在前台时按 Tab，把修改器提到最顶层并激活。
-/// 只在游戏进程前台时拦截，其他程序里的 Tab 不受影响。
-/// </summary>
+
+
+
+
 internal static class TabTopmostHook
 {
     const int WH_KEYBOARD_LL = 13;
@@ -40,7 +40,7 @@ internal static class TabTopmostHook
         public IntPtr dwExtraInfo;
     }
 
-    static readonly HookProc _proc = Callback;   // 必须保持强引用，否则 GC 后 hook 崩溃
+    static readonly HookProc _proc = Callback;   
     static IntPtr _hook = IntPtr.Zero;
     static Window? _win;
 
@@ -83,7 +83,7 @@ internal static class TabTopmostHook
                             }
                             catch { }
                         }));
-                        return (IntPtr)1;   // 吞掉 Tab，避免游戏里切到别的控件
+                        return (IntPtr)1;   
                     }
                 }
             }

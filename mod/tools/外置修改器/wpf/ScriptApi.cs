@@ -3,7 +3,7 @@ using System.Threading.Tasks;
 
 namespace PvzheRemote;
 
-/// <summary>脚本全局对象：封装对游戏 MOD 的 HTTP 调用（玩家脚本可直接 await）。</summary>
+
 public class ScriptApi
 {
     public async Task<string?> CallAsync(string path)

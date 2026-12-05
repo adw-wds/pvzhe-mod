@@ -1,6 +1,6 @@
-// 杂交版外置修改器 · C++ / ImGui 版
-// 作者：小晓Air
-// 黑底 + 蓝色选择框；协议与 C#/Rust 版一致（127.0.0.1:28999，串行请求）。
+
+
+
 #define _CRT_SECURE_NO_WARNINGS
 #include <windows.h>
 #include <commdlg.h>
@@ -32,8 +32,8 @@
 
 static const char* APP_VERSION = "26.12.3";
 
-// ---------------------------------------------------------------- 主题
-// 直角、无描边、平面色块：顶部蓝 / 分类粉 / 内容深蓝
+
+
 namespace th {
 constexpr ImU32 Text      = IM_COL32(234, 240, 248, 255);
 constexpr ImU32 TextDim   = IM_COL32(146, 163, 186, 255);
@@ -50,12 +50,12 @@ constexpr ImU32 RowHover  = IM_COL32(26, 56, 100, 255);
 constexpr ImU32 Root      = IM_COL32(8, 16, 30, 255);
 constexpr ImU32 Green     = IM_COL32(120, 255, 170, 255);
 constexpr ImU32 Grey      = IM_COL32(196, 206, 220, 120);
-}  // namespace th
+}  
 
 namespace mx {
 constexpr float HeaderH   = 60.f;
 constexpr float CatH      = 44.f;
-constexpr float CatCap    = 340.f;   // 展开区最高，超出滚动
+constexpr float CatCap    = 340.f;   
 constexpr float RowH      = 56.f;
 constexpr float PadX      = 14.f;
 constexpr float CtlSwitch = 40.f;
@@ -63,9 +63,9 @@ constexpr float CtlSlider = 118.f;
 constexpr float CtlCombo  = 118.f;
 constexpr float CtlBtn    = 64.f;
 constexpr float BtnH      = 28.f;
-}  // namespace mx
+}  
 
-// ---------------------------------------------------------------- D3D11
+
 static ID3D11Device* g_dev = nullptr;
 static ID3D11DeviceContext* g_ctx = nullptr;
 static IDXGISwapChain* g_swap = nullptr;
@@ -110,7 +110,7 @@ static LRESULT WINAPI WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
     return DefWindowProc(hWnd, msg, wParam, lParam);
 }
 
-// ---------------------------------------------------------------- 工具
+
 static std::string Utf8(const std::wstring& w) {
     if (w.empty()) return {};
     int n = WideCharToMultiByte(CP_UTF8, 0, w.c_str(), (int)w.size(), nullptr, 0, nullptr, nullptr);
@@ -181,7 +181,7 @@ static std::string FileName(const std::string& p) {
     return i == std::string::npos ? p : p.substr(i + 1);
 }
 
-// ---------------------------------------------------------------- 状态
+
 struct Val {
     enum T { NIL, BOOL, NUM, STR } t = NIL;
     bool b = false;
@@ -199,7 +199,7 @@ struct App {
     int page = 0;
 
     std::unordered_map<std::string, Val> settings;
-    std::unordered_map<std::string, bool> openCat;   // 折叠分类展开状态
+    std::unordered_map<std::string, bool> openCat;   
     bool online = false;
     int failStreak = 0;
     int inflight = 0;
@@ -245,7 +245,7 @@ struct App {
     double lastBoard = -10;
     std::string boardStatus;
 
-    int promptMode = 0;   // 1=数字 2=文本 3=阵型名
+    int promptMode = 0;   
     const Item* promptItem = nullptr;
     char promptBuf[512] = "";
 
@@ -310,7 +310,7 @@ struct App {
 
 static App g;
 
-// ---------------------------------------------------------------- 本地功能
+
 static std::string SaveBase() {
     const char* ad = getenv("APPDATA");
     return std::string(ad ? ad : "") + "\\Godot\\app_userdata\\植物大战僵尸杂交版";
@@ -408,7 +408,7 @@ static void RunLocal(App& a, LocalAct act) {
     }
 }
 
-// ---------------------------------------------------------------- 协议响应
+
 static void ParseObjArray(const std::string& body, const char* k1, const char* k2) {
     g.rows.clear();
     g.rowMeta.clear();
@@ -418,7 +418,7 @@ static void ParseObjArray(const std::string& body, const char* k1, const char* k
         if (!e || e->t != JVal::OBJ) continue;
         std::string id = e->str(k1);
         if (id.empty()) id = e->str("id");
-        if (id.empty()) id = e->str("key");   // /bullettypes 的字段名是 key
+        if (id.empty()) id = e->str("key");   
         if (id.empty() && e->get(k1) && e->get(k1)->t == JVal::NUM) id = std::to_string((int)e->num(k1));
         if (id.empty()) continue;
         std::string name = e->str(k2);
@@ -677,7 +677,7 @@ static void HandleResponses(App& a) {
     }
 }
 
-// ---------------------------------------------------------------- 绘制小工具
+
 static std::unordered_map<std::string, float> g_anim;
 static ImFont* g_bold = nullptr;
 
@@ -689,7 +689,7 @@ static void Txt(ImFont* f, ImVec2 p, ImU32 col, const char* s, float k = 1.f) {
 static float TxtW(ImFont* f, const char* s, float k = 1.f) {
     return f->CalcTextSizeA(f->FontSize * k, 1e9f, 0.f, s).x;
 }
-// 按像素宽度截断（UTF-8 安全），放不下就补省略号
+
 static std::string Clip(ImFont* f, float k, const char* s, float maxW) {
     std::string str = s ? s : "";
     if (maxW <= 8.f) return "";
@@ -707,7 +707,7 @@ static std::string Clip(ImFont* f, float k, const char* s, float maxW) {
 static void FillRow(ImVec2 p, float w, float h) {
     ImGui::GetWindowDrawList()->AddRectFilled(p, ImVec2(p.x + w, p.y + h), th::RowHover);
 }
-// 可点击的列表行：铺 hover 底 + 返回点击
+
 static bool ClickRow(const char* id, float h, ImVec2& p, float& w) {
     p = ImGui::GetCursorScreenPos();
     w = ImGui::GetContentRegionAvail().x;
@@ -716,7 +716,7 @@ static bool ClickRow(const char* id, float h, ImVec2& p, float& w) {
     return ImGui::IsItemClicked();
 }
 
-// ---------------------------------------------------------------- 控件
+
 static bool DrawSwitch(const char* id, bool on, float w = mx::CtlSwitch, float h = 20.f) {
     ImDrawList* dl = ImGui::GetWindowDrawList();
     ImVec2 p = ImGui::GetCursorScreenPos();
@@ -756,7 +756,7 @@ static bool Btn(const char* label, ImVec2 size, bool primary = false) {
     return r;
 }
 
-// ---------------------------------------------------------------- 动作
+
 static void OpenPrompt(App& a, const Item& it) {
     a.promptItem = &it;
     if (it.ctl == CTL_NUM) {
@@ -820,7 +820,7 @@ static void ConfirmPrompt(App& a) {
     a.promptMode = 0;
 }
 
-// ---------------------------------------------------------------- 设置行
+
 static void Row(App& a, const Item& it, int idx) {
     ImGui::PushID(idx);
     ImVec2 p = ImGui::GetCursorScreenPos();
@@ -1034,7 +1034,7 @@ static void PageBoard(App& a) {
     }
 }
 
-// ---------------------------------------------------------------- 二级面板
+
 static bool MatchFilter(const std::string& text) {
     if (!g.search[0]) return true;
     std::string hay = text, needle = g.search;
@@ -1408,7 +1408,7 @@ static void DrawSheet(App& a) {
     if (!open) a.sheet = -1;
 }
 
-// ---------------------------------------------------------------- 弹窗 / 提示
+
 static void DrawPrompt(App& a) {
     if (!a.promptMode) return;
     const char* title = a.promptMode == 1 ? "输入数值" : (a.promptMode == 2 ? "输入内容" : "保存阵型");
@@ -1460,9 +1460,9 @@ static void DrawToast(App& a) {
     dl->AddText(ImVec2(p.x + 16.f, p.y + 8.f), IM_COL32(255, 255, 255, (int)(255 * alpha)), a.toast.c_str());
 }
 
-// ---------------------------------------------------------------- 外壳
-// 竖长条：顶部蓝色横幅（拖动 / 最小化 / 隐藏 / 关闭）
-// 下方粉色分类条紧挨排列，展开区固定高度、超出滚动。
+
+
+
 static HWND g_hwnd = nullptr;
 static bool g_winHidden = false;
 
@@ -1482,7 +1482,7 @@ static void OpenCategory(App& a, const char* key) {
     }
 }
 
-// 方形图标按钮：hover 铺白块，不画圆
+
 static bool HeaderIcon(const char* id, float x, float y, int kind) {
     ImGui::SetCursorScreenPos(ImVec2(x, y));
     ImGui::InvisibleButton(id, ImVec2(28.f, 28.f));
@@ -1492,13 +1492,13 @@ static bool HeaderIcon(const char* id, float x, float y, int kind) {
         dl->AddRectFilled(ImVec2(x, y), ImVec2(x + 28.f, y + 28.f), IM_COL32(255, 255, 255, 40));
     float cx = x + 14.f, cy = y + 14.f;
     ImU32 col = IM_COL32(255, 255, 255, 235);
-    if (kind == 0) {                       // 最小化
+    if (kind == 0) {                       
         dl->AddLine(ImVec2(cx - 5.f, cy), ImVec2(cx + 5.f, cy), col, 1.6f);
-    } else if (kind == 1) {                // 隐藏（Shift 显隐）
+    } else if (kind == 1) {                
         dl->AddLine(ImVec2(cx - 6.f, cy - 4.f), ImVec2(cx, cy + 2.f), col, 1.6f);
         dl->AddLine(ImVec2(cx, cy + 2.f), ImVec2(cx + 6.f, cy - 4.f), col, 1.6f);
         dl->AddLine(ImVec2(cx - 6.f, cy + 7.f), ImVec2(cx + 6.f, cy + 7.f), col, 1.6f);
-    } else {                               // 关闭
+    } else {                               
         dl->AddLine(ImVec2(cx - 5.f, cy - 5.f), ImVec2(cx + 5.f, cy + 5.f), col, 1.6f);
         dl->AddLine(ImVec2(cx + 5.f, cy - 5.f), ImVec2(cx - 5.f, cy + 5.f), col, 1.6f);
     }
@@ -1512,9 +1512,9 @@ static void DrawTopBar(App& a) {
     const float H = mx::HeaderH;
     dl->AddRectFilled(p, ImVec2(p.x + w, p.y + H), th::Header);
 
-    // 拖动区（右侧留出三个按钮）
-    // 不用 WM_NCLBUTTONDOWN 让系统接管：系统模态移动循环会吞掉 WM_LBUTTONUP，
-    // ImGui 会一直以为左键按着 → 拖完之后点什么都点不动。这里自己算偏移移动。
+    
+    
+    
     static bool dragActive = false;
     static ImVec2 dragOff(0.f, 0.f);
     ImGui::SetCursorScreenPos(p);
@@ -1526,7 +1526,7 @@ static void DrawTopBar(App& a) {
         GetWindowRect(g_hwnd, &wr);
         dragOff = ImVec2((float)(cur.x - wr.left), (float)(cur.y - wr.top));
         dragActive = true;
-        SetCapture(g_hwnd);   // 保证窗口外松手也能收到
+        SetCapture(g_hwnd);   
     }
     if (dragActive) {
         if (GetAsyncKeyState(VK_LBUTTON) & 0x8000) {
@@ -1678,7 +1678,7 @@ static void BuildUI(App& a) {
 }
 
 
-// ---------------------------------------------------------------- 字体/样式
+
 static float DpiScale(HWND hwnd) {
     HMONITOR mon = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
     UINT dpi = 96;
@@ -1698,7 +1698,7 @@ static float DpiScale(HWND hwnd) {
 
 static void SetupStyle(float scale) {
     ImGuiStyle& st = ImGui::GetStyle();
-    // 直角 + 无描边
+    
     st.WindowRounding = 0;
     st.ChildRounding = 0;
     st.FrameRounding = 0;
@@ -1753,7 +1753,7 @@ static void SetupFonts(float scale) {
     cfg.OversampleH = 2;
     cfg.OversampleV = 2;
     cfg.PixelSnapH = true;
-    // ★ ranges 必须活到 atlas 真正构建（首帧）为止，否则会断言崩溃
+    
     static ImVector<ImWchar> ranges;
     static bool rangesReady = false;
     if (!rangesReady) {
@@ -1775,9 +1775,9 @@ static void SetupFonts(float scale) {
     if (!g_bold) g_bold = io.Fonts->Fonts[0];
 }
 
-// ---------------------------------------------------------------- 入口
+
 int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, LPWSTR, int) {
-    // ★ 高 DPI：不声明的话 Windows 会拉伸位图，表现为黑边 + 点击错位
+    
     ImGui_ImplWin32_EnableDpiAwareness();
 
     WNDCLASSEXW wc{};
@@ -1786,14 +1786,14 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, LPWSTR, int) {
     wc.lpfnWndProc = WndProc;
     wc.hInstance = hInst;
     wc.hCursor = LoadCursor(nullptr, IDC_ARROW);
-    // 窗口/任务栏图标（资源 ID 1，来自 app.rc）；不设的话是系统默认图标
+    
     wc.hIcon = (HICON)LoadImageW(hInst, MAKEINTRESOURCEW(1), IMAGE_ICON, 0, 0, LR_DEFAULTSIZE | LR_SHARED);
     wc.hIconSm = (HICON)LoadImageW(hInst, MAKEINTRESOURCEW(1), IMAGE_ICON,
                                    GetSystemMetrics(SM_CXSMICON), GetSystemMetrics(SM_CYSMICON), LR_SHARED);
     wc.lpszClassName = L"PvzheImGui";
     RegisterClassExW(&wc);
 
-    // 无外边框 + 置顶，尺寸即客户区尺寸
+    
     HWND hwnd = CreateWindowExW(WS_EX_APPWINDOW | WS_EX_TOPMOST, wc.lpszClassName,
                                 L"杂交版外置修改器（ImGui）", WS_POPUP,
                                 CW_USEDEFAULT, CW_USEDEFAULT, 500, 880,
@@ -1801,12 +1801,12 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, LPWSTR, int) {
     if (!hwnd) return 1;
     g_hwnd = hwnd;
 
-    // Win11 默认会给窗口加圆角，这里强制直角
+    
     typedef HRESULT(WINAPI * DwmSetAttrFn)(HWND, DWORD, LPCVOID, DWORD);
     if (HMODULE dwm = LoadLibraryW(L"dwmapi.dll")) {
         auto setAttr = (DwmSetAttrFn)GetProcAddress(dwm, "DwmSetWindowAttribute");
         if (setAttr) {
-            DWORD noRound = 1;  // DWMWCP_DONOTROUND
+            DWORD noRound = 1;  
             setAttr(hwnd, 33, &noRound, sizeof noRound);
         }
         FreeLibrary(dwm);
@@ -1860,7 +1860,7 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, LPWSTR, int) {
 
         HandleResponses(g);
 
-        // 每秒重申一次置顶，避免被游戏/其它窗口盖住导致点不到
+        
         static double lastTopmost = 0.0;
         double topNow = ImGui::GetTime();
         if (topNow - lastTopmost > 1.0) {
@@ -1868,7 +1868,7 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, LPWSTR, int) {
             SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
         }
 
-        // Shift 键：隐藏 / 再按显示整个悬浮窗
+        
         static bool shiftDown = false;
         bool shiftNow = (GetAsyncKeyState(VK_SHIFT) & 0x8000) != 0;
         if (shiftNow && !shiftDown && (g_winHidden || !ImGui::GetIO().WantTextInput)) {

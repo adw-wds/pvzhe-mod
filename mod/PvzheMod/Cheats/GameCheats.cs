@@ -4,7 +4,7 @@ using Godot;
 
 namespace PvzheMod
 {
-    /// <summary>控制台快捷键输入监听：_Input 事件驱动（比每帧轮询可靠，不会漏按键；电脑=Caps Lock）。</summary>
+    
     public class ConsoleInputCatcher : Godot.Node
     {
         public override void _Input(Godot.InputEvent e)
@@ -21,15 +21,15 @@ namespace PvzheMod
         }
     }
 
-    /// <summary>
-    /// 游戏修改（作弊）功能：无限阳光、无限金币。
-    /// 通过反射调用游戏类型（不直接引用主程序集，避免 .NET 8/9 版本冲突）。
-    /// partial：按功能域拆分到 GameCheats.*.cs 文件。
-    /// </summary>
+    
+    
+    
+    
+    
     public static partial class GameCheats
     {
         private static Type _tdmType;
-        private static Type _rmType;   // ResourceManager（皮肤/卡包遍历用）
+        private static Type _rmType;   
         private static PropertyInfo _instanceProp;
         private static MethodInfo _getSun;
         private static MethodInfo _setSun;
@@ -38,23 +38,23 @@ namespace PvzheMod
         private static int _ncLogTimer;
         private static int _almanacTimer;
         private static int _purpleTimer;
-        private static int _unlockTimer;   // 清除锁定卡牌降频器
+        private static int _unlockTimer;   
         private static Type _attackCompType;
         private static bool _asLogged;
         private static bool _hpLogged;
         private static bool _charmLogged;
-        private static bool _charmImmuneLogged;   // 已清除某角色魅惑免疫位（unUseBuffFlags & 8）
+        private static bool _charmImmuneLogged;   
         private static int _combatLogTimer;
         private static int _combatTimer;
 
-        /// <summary>跳过当前波次等待。</summary>
+        
         public static void SkipWaveWait() { InvokeCommand("SkipWaveWait"); }
-        /// <summary>跳到最终波。</summary>
+        
         public static void SkipFinalWave() { InvokeCommand("SkipToFinalWave"); }
-        /// <summary>跳过波次（下一波）。</summary>
+        
         public static void SkipWave() { InvokeCommand("SkipToWave"); }
 
-        /// <summary>取单例：优先 Instance 静态属性，其次 Instance 静态字段。</summary>
+        
         static object GetSingleton(Type t)
         {
             try
@@ -68,14 +68,14 @@ namespace PvzheMod
             return null;
         }
 
-        /// <summary>自制关卡数据源（关卡数据抽象层）：当前返回游戏内置测试关卡配置，
-        /// 未来自制关卡格式/外部制作软件只改这一层（解析出自制格式并产出同样的配置对象）。</summary>
+        
+        
         public static class CustomLevelSource
         {
-            /// <summary>测试关卡配置资源路径（游戏内置）。</summary>
+            
             public const string TestLevelPath = "res://Asset/Config/Level/TowerDefense/Test/LevelTest.tres";
 
-            /// <summary>获取测试关卡配置（加载资源）。未来返回自制关卡配置对象。</summary>
+            
             public static object GetTestLevelConfig()
             {
                 try { return Godot.GD.Load(TestLevelPath); }
@@ -83,9 +83,9 @@ namespace PvzheMod
             }
         }
 
-        /// <summary>点「测试关卡」进入对局：加载测试关卡配置 → 复刻 CommandManager.EnterLoadedLevel 的进对局调用链
-        /// （TowerDefenseManager.currentLevelConfig = 配置；Global.enterLevelMode="LoadLevel"；SceneManager.ChangeScene("TowerDefense",true)）。
-        /// 纯反射，不引用游戏类型。</summary>
+        
+        
+        
         public static void LaunchTestLevel()
         {
             try
@@ -97,7 +97,7 @@ namespace PvzheMod
             catch (System.Exception ex) { Bootstrap.Log("测试关卡异常: " + ex.Message); }
         }
 
-        /// <summary>进入对局核心：设 TowerDefenseManager.currentLevelConfig + Global.enterLevelMode + SceneManager.ChangeScene("TowerDefense",true)。</summary>
+        
         static void EnterLevelWithConfig(object cfg, string mode = "LoadLevel")
         {
             try
@@ -131,10 +131,10 @@ namespace PvzheMod
             catch (System.Exception ex) { Bootstrap.Log("进入对局异常: " + ex.Message); }
         }
 
-        /// <summary>立即胜利（跳关）：0.27 原生方式直接驱动 Wave 最终状态（TowerDefenseBattleFeatureWave.Instance 静态字段，官方 _CmdInstantWin 同款）
-        /// + 通用胜利事件 EmitGameVictory + 杀光僵尸 + CommandManager.InstantWin 兜底。确保 0.27 关卡真正出胜利结算。</summary>
-        /// <summary>拿当前活跃波次组件：优先 TowerDefenseManager.CurrentControl.GetFeature("Wave")
-        /// （0.27 里 Wave 静态 Instance 常未指向活跃组件），失败再退回静态 Instance。</summary>
+        
+        
+        
+        
         static object FindWaveFeature()
         {
             try
@@ -174,9 +174,9 @@ namespace PvzheMod
             return null;
         }
 
-        /// <summary>确保波次系统进入可开战状态：置 readySetPlantOver=true 并 StartWave（模拟玩家点“开始种植物”）。
-        /// headless/无人操作时否则波次永远 -/-，胜利/失败事件无人接收（WavePhysicsProcess 需 readySetPlantOver && isRunning 才 NextWave）。
-        /// 仅在还没开始时执行；失败不影响后续。</summary>
+        
+        
+        
         static bool EnsureWaveStarted()
         {
             try
@@ -216,15 +216,15 @@ namespace PvzheMod
                 else Bootstrap.Log("跳关: 找不到 EmitGameVictory");
             }
             catch (System.Exception ex) { Bootstrap.Log("跳关异常: " + ex.Message); }
-            // 兜底：官方 CommandManager.InstantWin（KillAllZombies + waveFinal + EmitFinal + awaitSpawn=false）
+            
             InvokeCommand("InstantWin");
-            // 杀光全部敌对（僵尸）替代出钱带奖励
+            
             try { KillAllZombies(GetTreeRoot()); } catch { }
             Bootstrap.Log("跳关完成: wave=" + waveOk + " emit=" + emitOk);
         }
 
-        /// <summary>0.27 原生即时胜利：取 TowerDefenseBattleFeatureWave.Instance（静态字段，官方 _CmdInstantWin 同款），
-        /// 设 waveStart=true / waveFinal=true / awaitSpawn=false 并调 EmitFinal()。返回是否成功执行。</summary>
+        
+        
         static bool TryInstantWinWave()
         {
             try
@@ -242,7 +242,7 @@ namespace PvzheMod
             catch (System.Exception ex) { Bootstrap.Log("跳关 Wave 异常: " + ex.Message); return false; }
         }
 
-        /// <summary>触发本局失败（真打输结算）：发出官方失败事件 BattleEventBus.EmitGameFailed，并兜底尝试命令。</summary>
+        
         public static void FailGameNow()
         {
             EnsureWaveStarted();
@@ -263,7 +263,7 @@ namespace PvzheMod
             Bootstrap.Log("失败完成: emit=" + emitOk);
         }
 
-        /// <summary>抓取当前界面可见文字（Label/RichTextLabel/Button 文本），供无头客户端写日志。</summary>
+        
         public static string DescribeScreenText()
         {
             try
@@ -303,7 +303,7 @@ namespace PvzheMod
             }
         }
 
-        /// <summary>打开指定游戏界面（对话框）。screen: Shop/TryLevel/Almanac/Online 等；不支持则记录不崩。</summary>
+        
         public static void OpenScreen(string screen)
         {
             string key = screen;

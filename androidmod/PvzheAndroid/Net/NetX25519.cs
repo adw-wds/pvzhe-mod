@@ -1,21 +1,21 @@
 using System;
 
-/// <summary>
-/// 纯托管 X25519（Curve25519 ECDH，RFC 7748）。
-/// ★ 严禁改用 System.Security.Cryptography.ECDiffieHellman：手机版 Godot Mono AOT
-///   下该类型不可用（见 NetCrypto.cs 同款约定）。
-/// 实现：字段元素 = 16 个 long limb（radix 2^16，宽松表示），Montgomery ladder
-/// （算法结构对齐 RFC 7748 §5 伪代码，比内联展开版本更易审计）。
-/// 正确性由 RFC 7748 §5.2 / §6.1 测试向量保证（relay/PvzheCryptoTests）。
-///
-/// 用途：连接握手（每次连接一份临时密钥，提供前向安全）+ 房间密钥分发（房主↔各成员）。
-/// </summary>
+
+
+
+
+
+
+
+
+
+
 public static class NetX25519
 {
-    /// <summary>a24 = (486662 - 2) / 4（RFC 7748）。</summary>
+    
     const long A24 = 121665;
 
-    /// <summary>标准基点 u = 9。</summary>
+    
     public static byte[] BasePoint()
     {
         var b = new byte[32];
@@ -23,9 +23,9 @@ public static class NetX25519
         return b;
     }
 
-    // ================= 字段元素运算（radix 2^16，16 limbs，宽松表示） =================
+    
 
-    /// <summary>进位规约。允许输入 limb 为负（先 +2^16 再取进位）。</summary>
+    
     static void Car(long[] o)
     {
         for (int i = 0; i < 16; i++)
@@ -33,7 +33,7 @@ public static class NetX25519
             o[i] += 1L << 16;
             long c = o[i] >> 16;
             if (i < 15) o[i + 1] += c - 1;
-            else o[0] += 38 * (c - 1);      // 2^256 ≡ 38 (mod p)
+            else o[0] += 38 * (c - 1);      
             o[i] -= c << 16;
         }
     }
@@ -48,7 +48,7 @@ public static class NetX25519
         for (int i = 0; i < 16; i++) o[i] = a[i] - b[i];
     }
 
-    /// <summary>乘法：schoolbook 后把 2^256 以上折回（2^256 ≡ 38），再两次进位。</summary>
+    
     static void Mul(long[] o, long[] a, long[] b)
     {
         var t = new long[31];
@@ -77,7 +77,7 @@ public static class NetX25519
         for (int i = 0; i < 16; i++) o[i] = 0;
     }
 
-    /// <summary>常量时间条件交换：b=1 交换，b=0 不交换。</summary>
+    
     static void CSwap(int b, long[] p, long[] q)
     {
         long c = ~(b - 1L);
@@ -89,7 +89,7 @@ public static class NetX25519
         }
     }
 
-    /// <summary>32 字节小端 → 字段元素，并清除第 255 位。</summary>
+    
     static void Unpack(long[] o, byte[] n)
     {
         for (int i = 0; i < 16; i++)
@@ -97,7 +97,7 @@ public static class NetX25519
         o[15] &= 0x7fff;
     }
 
-    /// <summary>字段元素 → 32 字节小端（先归约到 [0, p)）。</summary>
+    
     static void Pack(byte[] o, long[] n)
     {
         var t = new long[16];
@@ -126,7 +126,7 @@ public static class NetX25519
         }
     }
 
-    /// <summary>求逆 x^(p-2)（Fermat 小定理，加法链跳过 a=2 与 a=4）。</summary>
+    
     static void Inv(long[] o, long[] i)
     {
         var c = new long[16];
@@ -139,15 +139,15 @@ public static class NetX25519
         Copy(o, c);
     }
 
-    // ================= X25519 =================
+    
 
-    /// <summary>标量乘法 X25519(scalar, point)，输出 32 字节小端 u 坐标。</summary>
+    
     public static byte[] ScalarMult(byte[] scalar32, byte[] point32)
     {
         if (scalar32 == null || scalar32.Length != 32) throw new ArgumentException("scalar 需 32 字节", nameof(scalar32));
         if (point32 == null || point32.Length != 32) throw new ArgumentException("point 需 32 字节", nameof(point32));
 
-        // clamp
+        
         var k = new byte[32];
         Array.Copy(scalar32, k, 32);
         k[0] &= 248;
@@ -159,11 +159,11 @@ public static class NetX25519
 
         var x2 = new long[16]; var z2 = new long[16];
         var x3 = new long[16]; var z3 = new long[16];
-        x2[0] = 1;                      // x2 = 1
-        Copy(x3, x1);                   // x3 = x1
-        z3[0] = 1;                      // z3 = 1
+        x2[0] = 1;                      
+        Copy(x3, x1);                   
+        z3[0] = 1;                      
 
-        // 循环外预分配，避免 254 轮反复分配（AOT + 少 GC 抖动）
+        
         var A = new long[16]; var AA = new long[16];
         var B = new long[16]; var BB = new long[16];
         var E = new long[16];
@@ -190,14 +190,14 @@ public static class NetX25519
             Mul(DA, D, A);
             Mul(CB, C, B);
             Add(t1, DA, CB);
-            Sq(x3, t1);                    // x3 = (DA + CB)^2
+            Sq(x3, t1);                    
             Sub(t2, DA, CB);
             Sq(t2, t2);
-            Mul(z3, x1, t2);               // z3 = x1 * (DA - CB)^2
-            Mul(x2, AA, BB);               // x2 = AA * BB
-            Mul(t1, E, A24Scalar());       // a24 * E
+            Mul(z3, x1, t2);               
+            Mul(x2, AA, BB);               
+            Mul(t1, E, A24Scalar());       
             Add(t1, AA, t1);
-            Mul(z2, E, t1);                // z2 = E * (AA + a24*E)
+            Mul(z2, E, t1);                
         }
 
         CSwap(swap, x2, x3);
@@ -211,7 +211,7 @@ public static class NetX25519
         return outb;
     }
 
-    /// <summary>a24 = 121665 的字段元素表示（复用静态缓冲，避免每轮分配）。</summary>
+    
     static long[] _a24;
     static long[] A24Scalar()
     {
@@ -224,46 +224,46 @@ public static class NetX25519
         return _a24;
     }
 
-    /// <summary>X25519(scalar, 9)：由私钥导出公钥。</summary>
+    
     public static byte[] PublicFrom(byte[] priv32) => ScalarMult(priv32, BasePoint());
 
-    /// <summary>ECDH：本端私钥 × 对端公钥 → 32 字节共享密钥。</summary>
+    
     public static byte[] SharedSecret(byte[] myPriv32, byte[] peerPub32) => ScalarMult(myPriv32, peerPub32);
 
-    // ================= 随机数（纯托管 CSPRNG） =================
+    
 
-    /// <summary>
-    /// 生成 32 字节私钥（已 clamp，可直接用于 ScalarMult / PublicFrom）。
-    /// 熵源：Guid.NewGuid()（.NET 内部即 CSPRNG）多份 + 时间/计数器/内存指标，
-    /// 再用 SHA-256 混合并做 HMAC-DRBG 式扩展。
-    /// </summary>
+    
+    
+    
+    
+    
     public static byte[] GeneratePrivate()
     {
         var seed = EntropySeed();
         var outb = NetSha256.Hmac(seed, NetSha256.HkdfStr(seed, null, "pvzhe-priv", 32));
-        // clamp（RFC 7748）
+        
         outb[0] &= 248;
         outb[31] &= 127;
         outb[31] |= 64;
         return outb;
     }
 
-    /// <summary>生成任意长度随机字节（房间密钥等）。</summary>
+    
     public static byte[] RandomBytes(int n)
     {
         if (n <= 0) return new byte[0];
         var seed = EntropySeed();
-        // 输出 = HKDF(seed, salt=seed, info) —— 与上一次调用不可能重复（seed 含 Guid）
+        
         return NetSha256.HkdfStr(seed, seed, "pvzhe-rand", n);
     }
 
-    /// <summary>
-    /// 采集熵并 SHA-256 混合成 32 字节种子。
-    /// ★★ 只用 Guid.NewGuid()（.NET 内部即 OS CSPRNG）与 DateTime.UtcNow.Ticks。
-    ///   曾用过 GC.GetTotalMemory / Stopwatch.GetTimestamp / object.GetHashCode，
-    ///   这些在 Godot Mono AOT 下可能被裁剪 → 抛异常 → 整个握手静默失败
-    ///   （异常被 Poll 的 catch 吃掉，日志缓冲还可能再吞一次，极难排查）。
-    /// </summary>
+    
+    
+    
+    
+    
+    
+    
     static byte[] EntropySeed()
     {
         var buf = new byte[32 * 8];
@@ -292,7 +292,7 @@ public static class NetX25519
         p += 8;
     }
 
-    /// <summary>把共享密钥派生成对称密钥（用途隔离）。</summary>
+    
     public static byte[] DeriveKey(byte[] sharedSecret, string info, int outLen)
         => NetSha256.HkdfStr(sharedSecret, null, info, outLen);
 }

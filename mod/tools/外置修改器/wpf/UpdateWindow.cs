@@ -14,8 +14,8 @@ using System.Windows.Media;
 
 namespace PvzheRemote
 {
-    /// <summary>更新窗口：检查 GitHub Release → 下载「一键注入器」到修改器同目录并启动。
-    /// 不再单独做更新器软件；MSIX 装的就是这个外置修改器。</summary>
+    
+    
     public sealed class UpdateWindow : Window
     {
         const string ApiLatest = "https://api.github.com/repos/adw-wds/pvzhe-mod/releases/latest";
@@ -152,7 +152,7 @@ namespace PvzheRemote
             return "—";
         }
 
-        // ================= 检查 =================
+        
 
         async Task CheckAsync()
         {
@@ -252,7 +252,7 @@ namespace PvzheRemote
             return latest;
         }
 
-        // ================= 下载 =================
+        
 
         async Task DownloadInjectorAsync()
         {

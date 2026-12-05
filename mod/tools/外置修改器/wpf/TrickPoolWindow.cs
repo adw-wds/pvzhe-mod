@@ -9,14 +9,14 @@ using System.Windows.Media;
 
 namespace PvzheRemote;
 
-/// <summary>篡改·目标卡池 选择窗口（Tab 分页：植物 / 僵尸 多选，避免并排重叠）。
-/// MOD 侧 AutoRandomizeSeedBank / ApplyTrickFeatures / AutoTrickConveyorSlots 读取 TrickPool 生效。</summary>
+
+
 public class TrickPoolWindow : Window
 {
     readonly Func<string, Task<string?>> _get;
     static TrickPoolWindow? _inst;
 
-    // 一张可选卡：Id 是实际卡 key，ListBox 显示 Name(id)
+    
     sealed class Card
     {
         public string Id = "";
@@ -26,7 +26,7 @@ public class TrickPoolWindow : Window
 
     readonly List<Card> _plantAll = new();
     readonly List<Card> _zombieAll = new();
-    readonly HashSet<Card> _sel = new();          // 已选卡片（对象引用，跨搜索过滤保持）
+    readonly HashSet<Card> _sel = new();          
 
     TextBox _searchP = null!, _searchZ = null!;
     ListBox _plantList = null!, _zombieList = null!;
@@ -44,13 +44,13 @@ public class TrickPoolWindow : Window
         FontFamily = new FontFamily("Microsoft YaHei UI");
 
         var root = new Grid();
-        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // 0 说明
-        root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) }); // 1 列表Tab
-        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // 2 已选
-        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // 3 底部
+        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); 
+        root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) }); 
+        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); 
+        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); 
         root.Margin = new Thickness(14);
 
-        // ---- 第 0 行：说明 ----
+        
         var tip = new TextBlock
         {
             Text = "勾选要刷出的植物/僵尸 —— 老虎机盲盒 / 种子雨 / 传送带会自动改成勾选的这些卡。" +
@@ -63,14 +63,14 @@ public class TrickPoolWindow : Window
         Grid.SetRow(tip, 0);
         root.Children.Add(tip);
 
-        // ---- 第 1 行：TabControl（植物 / 僵尸） ----
+        
         var tabs = new TabControl { Margin = new Thickness(0, 0, 0, 8) };
         tabs.Items.Add(MakeTab("植物", ref _searchP, ref _plantList, _plantAll, true));
         tabs.Items.Add(MakeTab("僵尸", ref _searchZ, ref _zombieList, _zombieAll, false));
         Grid.SetRow(tabs, 1);
         root.Children.Add(tabs);
 
-        // ---- 第 2 行：已选列表 ----
+        
         var selGrid = new Grid();
         selGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         selGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(96) });
@@ -88,7 +88,7 @@ public class TrickPoolWindow : Window
         Grid.SetRow(selGrid, 2);
         root.Children.Add(selGrid);
 
-        // ---- 第 3 行：统计 + 按钮 ----
+        
         var bottom = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 8, 0, 0) };
         _stat = new TextBlock { Foreground = Brushes.Gray, FontSize = 12, VerticalAlignment = VerticalAlignment.Center, Text = "加载中…" };
         bottom.Children.Add(_stat);
@@ -122,7 +122,7 @@ public class TrickPoolWindow : Window
         Cursor = System.Windows.Input.Cursors.Hand,
     };
 
-    /// <summary>单页：搜索框（顶）+ 多选 ListBox（填满）。listChanged 时同步选中。</summary>
+    
     TabItem MakeTab(string title, ref TextBox search, ref ListBox list, List<Card> all, bool isPlant)
     {
         var dock = new DockPanel { Margin = new Thickness(4) };
@@ -162,7 +162,7 @@ public class TrickPoolWindow : Window
         list.ItemsSource = null;
         list.Items.Clear();
         foreach (var c in items) list.Items.Add(c);
-        // 恢复该过滤范围内已勾选的高亮
+        
         foreach (var c in items)
             if (_sel.Contains(c)) list.SelectedItems.Add(c);
     }
@@ -173,7 +173,7 @@ public class TrickPoolWindow : Window
         if (pp != null && pp.StartsWith("[")) _plantAll.AddRange(ParsePackets(pp));
         var zz = await _get("/packets?type=zombie");
         if (zz != null && zz.StartsWith("[")) _zombieAll.AddRange(ParsePackets(zz));
-        // 读当前 TrickPool
+        
         var g = await _get("/get");
         if (g != null && g.StartsWith("{"))
         {
@@ -225,7 +225,7 @@ public class TrickPoolWindow : Window
         return r;
     }
 
-    // ListBox 勾选变化 → 同步 _sel（两列表并集）
+    
     void SyncSelFromLists()
     {
         _sel.Clear();
@@ -253,7 +253,7 @@ public class TrickPoolWindow : Window
         var arr = _sel.Select(c => c.Id).OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToArray();
         var v = string.Join(",", arr);
         _stat.Text = "保存中…";
-        // 先写本地文件（游戏 MOD 同机读取），再发极短指令加载——避免几百张卡 id 拼成超长 URL 导致保存失败
+        
         bool fileOk = false;
         try
         {
@@ -265,7 +265,7 @@ public class TrickPoolWindow : Window
         catch { }
         string? r = fileOk ? await _get("/set?name=TrickReload&val=1") : null;
         if (r != "queued" && !fileOk)
-            r = await _get("/set?name=TrickPool&val=" + Uri.EscapeDataString(v));   // 兜底（无本地路径时走超长 URL）
+            r = await _get("/set?name=TrickPool&val=" + Uri.EscapeDataString(v));   
         if (r == "queued")
         {
             _stat.Text = "已保存 " + arr.Length + " 张目标卡";
@@ -273,7 +273,7 @@ public class TrickPoolWindow : Window
             Close();
             return;
         }
-        // 失败自动重试一次
+        
         _stat.Text = "请求未成功，自动重试…";
         await Task.Delay(300);
         r = fileOk ? await _get("/set?name=TrickReload&val=1") : await _get("/set?name=TrickPool&val=" + Uri.EscapeDataString(v));

@@ -4,10 +4,10 @@ using Godot;
 
 namespace PvzheMod
 {
-    /// <summary>
-    /// 透视框（ESP）+ 僵尸/植物大小修改。
-    /// 遍历场景树找 TowerDefenseCharacter 节点（反射读 _camp 区分阵营）。
-    /// </summary>
+    
+    
+    
+    
     public static class ESP
     {
         private static CanvasLayer _layer;
@@ -31,7 +31,7 @@ namespace PvzheMod
 
                 bool needESP = ModSettings.ESPEnabled;
                 bool needScale = ModSettings.ZombieScale != 1.0f || ModSettings.PlantScale != 1.0f;
-                // 透视总开关关闭时移除统计 HUD（否则"僵尸: X  植物: Y"数量还挂在屏幕上）
+                
                 if (!needESP && _hud != null && GodotObject.IsInstanceValid(_hud))
                 {
                     _hud.QueueFree();
@@ -39,7 +39,7 @@ namespace PvzheMod
                 }
                 if (!needESP && !needScale)
                 {
-                    // 关闭透视/缩放时：先清除已画的框（否则取消勾选后框还在），随后彻底休眠（零遍历、零扫描）
+                    
                     if (_drawn.Count > 0)
                     {
                         foreach (var d in _drawn) if (GodotObject.IsInstanceValid(d)) d.QueueFree();
@@ -55,7 +55,7 @@ namespace PvzheMod
                     _layer.Layer = 100;
                     _layer.ProcessMode = Godot.Node.ProcessModeEnum.Always;
                     tree.Root.AddChild(_layer);
-                    // 统计 HUD：显示僵尸/植物数量
+                    
                     _hud = new Label();
                     _hud.Name = "PvzESPHud";
                     _hud.Position = new Vector2(20, 16);
@@ -64,12 +64,12 @@ namespace PvzheMod
                     _layer.AddChild(_hud);
                 }
 
-                // 罐子透视：物理帧末强制"路灯照亮"（覆盖罐子自身 BatchUpdate）
+                
                 if (needESP && ModSettings.VaseESP) HookVaseFrame(root);
 
                 if (++_frame % 3 != 0)
                 {
-                    // 缩放与透视分离：缩放必须每帧设置（僵尸 Scale 被游戏每帧重置，3 帧一次会被打回 → "僵尸本体建模不变大小"）
+                    
                     if (needScale) { _zombieCount = 0; _plantCount = 0; WalkScale(tree.Root); }
                     return;
                 }
@@ -84,9 +84,9 @@ namespace PvzheMod
                 _node2dCount = 0;
                 _charCount = 0;
                 if (needScale)
-                    WalkScale(tree.Root);   // 每帧缩放（3 帧档位也走，保证帧末是缩放后的值）
+                    WalkScale(tree.Root);   
                 if (needESP)
-                    Walk(tree.Root, true, false);   // 透视 + 统计（画框）
+                    Walk(tree.Root, true, false);   
                 if (_hud != null && GodotObject.IsInstanceValid(_hud))
                     _hud.Text = "僵尸: " + _zombieCount + "  植物: " + _plantCount;
                 if (++_logTimer >= 100)
@@ -105,7 +105,7 @@ namespace PvzheMod
             catch { }
         }
 
-        /// <summary>每帧缩放（不画框）：僵尸/植物 Scale 每帧设置——僵尸的 Scale 被游戏每帧重置，3 帧一次会被打回。</summary>
+        
         static void WalkScale(Node node)
         {
             foreach (var child in node.GetChildren(true))
@@ -127,7 +127,7 @@ namespace PvzheMod
 
         static void Walk(Node node, bool needESP, bool needScale)
         {
-            // 用 includeInternal=true：角色挂在 internal 节点（characterRegistry）下，默认 GetChildren 扫不到！
+            
             foreach (var child in node.GetChildren(true))
             {
                 if (child is Node2D n2)
@@ -136,7 +136,7 @@ namespace PvzheMod
                     var tn = n2.GetType().Name;
                     if (!tn.StartsWith("Godot") && !tn.StartsWith("TowerDefenseGroundItem") && _typeNames.Count < 10 && !_typeNames.Contains(tn))
                         _typeNames.Add(tn);
-                    // 透视罐子：类型名含 Vase 的节点（在物理帧末由 OnVaseFrame 统一强制照亮，这里只做统计）
+                    
                     if (needESP && ModSettings.VaseESP && tn.Contains("Vase"))
                         _vaseCount++;
                     string camp = GetCamp(n2);
@@ -158,8 +158,8 @@ namespace PvzheMod
             }
         }
 
-        /// <summary>反射判断节点是否为角色（继承链有 _camp 字段），返回阵营名（Zombie/Plant/…），非角色返回 null。
-        /// 性能优化：类型级缓存 _camp 字段位置（同一类型所有实例字段位置相同），避免每节点基类链 GetField 反射。</summary>
+        
+        
         static readonly System.Collections.Concurrent.ConcurrentDictionary<System.Type, System.Reflection.FieldInfo> _campFieldCache = new();
         public static string GetCamp(Node2D n)
         {
@@ -168,7 +168,7 @@ namespace PvzheMod
                 var t = n.GetType();
                 if (!_campFieldCache.TryGetValue(t, out var f))
                 {
-                    // 遍历基类链找 _camp 字段（TowerDefenseCharacter 定义），不管类型名
+                    
                     var bt = t;
                     while (bt != null)
                     {
@@ -189,17 +189,17 @@ namespace PvzheMod
             catch { return null; }
         }
 
-        /// <summary>透视罐子：像被路灯照亮——罐子正面壳变透明，直接露出里面的内容物卡牌。
-        /// 由 PhysicsFrame 信号（物理帧末，晚于罐子自身 BatchUpdate）每帧强制执行，防止被 BatchUpdate 改回。</summary>
+        
+        
         static void RevealVase(Node2D n)
         {
             try
             {
                 var t = n.GetType();
-                // 1) 正面壳变透明：调用私有 SetFrontShellRevealed(true)（沿基类链找）
+                
                 var m = FindMethod(t, "SetFrontShellRevealed");
                 if (m != null) { try { m.Invoke(n, new object[] { true }); } catch { } }
-                // 2) 内容物卡牌显示：_packetShow 可见 + 不透明
+                
                 var pf = FindField(t, "_packetShow");
                 if (pf != null)
                 {
@@ -218,8 +218,8 @@ namespace PvzheMod
         private static Node _hookRoot;
         private static int _vaseCount;
 
-        /// <summary>连接一次 PhysicsFrame 信号：此后每个物理帧末尾强制所有罐子"路灯照亮"。
-        /// 必须在罐子自身 BatchUpdate 之后执行，否则会被覆盖。</summary>
+        
+        
         static void HookVaseFrame(Node root)
         {
             try
@@ -283,7 +283,7 @@ namespace PvzheMod
             return null;
         }
 
-        /// <summary>反射读罐子内容名（保留备用）：找 PacketConfig 字段的 saveKey。</summary>
+        
         static string ReadVaseContent(Node2D n)
         {
             try
@@ -319,7 +319,7 @@ namespace PvzheMod
                 float h = zombie ? 72 : 58;
                 var color = zombie ? new Color(1f, 0.2f, 0.2f) : new Color(0.2f, 1f, 0.3f);
 
-                // 线框（不填充）
+                
                 var line = new Line2D();
                 line.Points = new Vector2[]
                 {
@@ -332,7 +332,7 @@ namespace PvzheMod
                 _layer.AddChild(line);
                 _drawn.Add(line);
 
-                // 从 HUD 连一根线到角色
+                
                 if (_hud != null && GodotObject.IsInstanceValid(_hud))
                 {
                     var link = new Line2D();

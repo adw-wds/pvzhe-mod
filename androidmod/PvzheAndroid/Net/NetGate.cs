@@ -3,19 +3,19 @@ using System.Collections.Generic;
 using Godot;
 using PvzheMod;
 
-/// <summary>
-/// M4b：开局准备门禁（选卡同步）。
-///
-/// 问题：共享战场要求所有人同时开打。以前没有任何"准备"概念 —— 房主开始对局后，
-/// 已经选完卡的直接进战斗，还在选卡的留在选卡界面，于是：
-///   「有的要看动画、有的还在选卡」「新号没选卡就进去了」「第二局全乱」。
-///
-/// 信号：游戏 Wave feature 上的 <c>readySetPlantOver</c>（游戏自己用来标记"选卡完成"的字段）。
-///   -1 = 还没进关卡（未准备）   0 = 选卡中   1 = 已选好
-///
-/// 门禁：本机已选好、但还有人没选好 → **暂停整棵树** + 屏幕中央显示「等待成员准备 (n/N)」；
-/// 所有人都选好 → 自动解除暂停继续打。
-/// </summary>
+
+
+
+
+
+
+
+
+
+
+
+
+
 public static class NetGate
 {
     const int TickMs = 200;
@@ -25,12 +25,12 @@ public static class NetGate
     static bool _wePaused;
     static CanvasLayer _layer;
     static Label _title, _detail;
-    static bool _lastBroadcast = true;   // 初值与真实状态相反，保证首帧一定会广播一次
+    static bool _lastBroadcast = true;   
 
     public static bool AllReady { get; private set; }
     public static int ReadyCount { get; private set; }
     public static int TotalCount { get; private set; }
-    /// <summary>当前是否因为我们而暂停（面板显示用）。</summary>
+    
     public static bool Waiting { get { return _wePaused; } }
 
     public static void Reset()
@@ -73,7 +73,7 @@ public static class NetGate
 
         bool myReady = GameCheats.NetGetPlantReady() == 1;
 
-        // 自己的准备状态变化就广播（每 200ms 查一次，变了立刻发）
+        
         if (myReady != _lastBroadcast)
         {
             _lastBroadcast = myReady;
@@ -81,7 +81,7 @@ public static class NetGate
         }
         _ready[NetSession.MyPlayerId] = (byte)(myReady ? 1 : 0);
 
-        // 以房间名单为准统计：名单里没报过 ready 的一律算"未准备"
+        
         int total = 0, ready = 0;
         var players = NetSession.Players;
         for (int i = 0; i < players.Count; i++)
@@ -92,7 +92,7 @@ public static class NetGate
             byte r;
             if (_ready.TryGetValue(p.Id, out r) && r != 0) ready++;
         }
-        if (total == 0) total = 1;   // 名单还没下发，至少把自己算上，避免误判"已齐"
+        if (total == 0) total = 1;   
 
         ReadyCount = ready;
         TotalCount = total;
@@ -115,13 +115,13 @@ public static class NetGate
         catch { }
     }
 
-    /// <summary>收到别人的准备状态（NetSession 分发）。</summary>
+    
     public static void OnReady(ushort id, bool ready)
     {
         try { _ready[id] = (byte)(ready ? 1 : 0); } catch { }
     }
 
-    // ================= 等待遮罩 =================
+    
     static void ShowWaiting(Node root, int ready, int total)
     {
         EnsureLayer(root);
@@ -165,7 +165,7 @@ public static class NetGate
     {
         if (_layer != null && GodotObject.IsInstanceValid(_layer)) return;
 
-        // ProcessMode=Always：树被暂停时遮罩自己还得能显示
+        
         _layer = new CanvasLayer { Name = "NetGateLayer", Layer = 158, ProcessMode = Node.ProcessModeEnum.Always };
 
         var dim = new ColorRect { Color = new Color(0f, 0f, 0f, 0.45f) };
@@ -208,7 +208,7 @@ public static class NetGate
         _layer.Visible = false;
     }
 
-    /// <summary>面板显示用的一行摘要。</summary>
+    
     public static string Describe()
     {
         if (NetSession.State == NetState.Offline || !NetSession.Started) return "";

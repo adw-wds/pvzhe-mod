@@ -16,7 +16,7 @@ public sealed class PixelCanvas : FrameworkElement
     public CanvasTool Tool { get; set; } = CanvasTool.Pen;
     public System.Action<int, int> PixelChanged;
 
-    byte[] _buf;   // BGRA，GridSize*GridSize*4（可随 Resize 重建）
+    byte[] _buf;   
     readonly System.Collections.Generic.List<byte[]> _history = new();
     bool _inStroke;
 
@@ -43,7 +43,7 @@ public sealed class PixelCanvas : FrameworkElement
         SetPixel(gx, gy, Tool == CanvasTool.Eraser ? Colors.Transparent : CurrentColor);
     }
 
-    /// <summary>开始一个笔画：先压入当前状态快照（供整笔画一次撤销）。</summary>
+    
     public void BeginStroke()
     {
         if (_inStroke) return;
@@ -51,13 +51,13 @@ public sealed class PixelCanvas : FrameworkElement
         PushHistory();
     }
 
-    /// <summary>结束当前笔画。</summary>
+    
     public void EndStroke()
     {
         _inStroke = false;
     }
 
-    /// <summary>把当前缓冲区快照压入历史（上限 200）。</summary>
+    
     void PushHistory()
     {
         _history.Add((byte[])_buf.Clone());
@@ -67,7 +67,7 @@ public sealed class PixelCanvas : FrameworkElement
     public void SetPixel(int x, int y, Color c)
     {
         if (x < 0 || y < 0 || x >= GridSize || y >= GridSize) return;
-        // 圆形笔刷：BrushSize 为直径，覆盖圆形范围内的像素
+        
         double r = (BrushSize - 1) / 2.0;
         int minx = Math.Max(0, (int)Math.Floor(x - r));
         int maxx = Math.Min(GridSize - 1, (int)Math.Ceiling(x + r));
@@ -88,12 +88,12 @@ public sealed class PixelCanvas : FrameworkElement
         PixelChanged?.Invoke(x, y);
     }
 
-    // ---- 笔画连线：快速拖动时自动在相邻采样点间插值，避免断线 ----
+    
     int _lastSX = -1, _lastSY = -1;
 
     public void ResetStroke() { _lastSX = -1; _lastSY = -1; }
 
-    /// <summary>从上一点到 (x,y) 画一条 Bresenham 直线（当前笔刷圆形填充）。</summary>
+    
     public void StrokeTo(int x, int y, Color c)
     {
         if (_lastSX < 0 || _lastSY < 0)
@@ -167,7 +167,7 @@ public sealed class PixelCanvas : FrameworkElement
         return true;
     }
 
-    /// <summary>是否已有内容（扫描 alpha 通道非 0）。</summary>
+    
     public bool HasContent()
     {
         for (int i = 3; i < _buf.Length; i += 4)
@@ -175,7 +175,7 @@ public sealed class PixelCanvas : FrameworkElement
         return false;
     }
 
-    /// <summary>最近邻重采样：srcSize×srcSize(BGRA) → dstSize×dstSize。</summary>
+    
     internal static byte[] ResampleNearest(byte[] src, int srcSize, int dstSize)
     {
         var dst = new byte[dstSize * dstSize * 4];
@@ -194,7 +194,7 @@ public sealed class PixelCanvas : FrameworkElement
         return dst;
     }
 
-    /// <summary>改为新分辨率，旧内容最近邻缩放保留；清空撤销历史。</summary>
+    
     public void Resize(int newSize)
     {
         if (newSize == GridSize) return;
@@ -235,7 +235,7 @@ public sealed class PixelCanvas : FrameworkElement
             var w = GridSize; var h = GridSize;
             if (src.PixelWidth != GridSize || src.PixelHeight != GridSize)
             {
-                // 缩放到 GridSize（使用 RenderTargetBitmap 硬缩放）
+                
                 var rtb = new RenderTargetBitmap(GridSize, GridSize, 96, 96, PixelFormats.Default);
                 var dv = new DrawingVisual();
                 using (var dc = dv.RenderOpen())

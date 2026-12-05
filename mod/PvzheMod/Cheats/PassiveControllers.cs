@@ -5,19 +5,19 @@ using Godot;
 
 namespace PvzheMod;
 
-/// <summary>
-/// 植物被动能力（子项目4 Task1 5 种 + SP6 扩充 4 种）：sun/shield/slowaura/coin/buffaura/reflect/lifesteal/crit/rangebonus。
-/// 全部 _Process 驱动 + 节流降频 + try/catch 吞异常，AOT 安全（禁 System.IO/STJ/PropertyInfo.SetValue）。
-///
-/// 运行期验证点（0.27 字段名未完全确认，以 Bootstrap.Log 为准）：
-///  ① GameCheats.CreateCurrency 仅支持 Silver/Gold/LuckyBag/Diamond——"Coin" 当前映射 COIN_DIAMOND（产金币被动需注意）；
-///     产阳光 CreateCurrency 不支持 → 反射 TowerDefenseManager.SunCreate(Vector2, long, ...) 掉可见阳光，失败兜底 GameCheats.AddSun(long)。
-///  ② 当前关卡判定：TowerDefenseManager.CurrentControl（0.27 public static 属性）或 currentControl 实例字段非空。
-///  ③ 减速/增益光环：场景树递归 GetCamp 遍历 + 反射 moveSpeed/speed 与 fireInterval（FireComponent float / 植物节点 double 属性）。
-///  ④ 僵尸移动速度字段：僵尸本体 / groundMoveComponent / 类型名含 Move 的子节点上的 moveSpeed/speed/_moveSpeed。
-///  SP6 验证点：reflect 探测植物 hp 下降→TryHurt 最近敌人；lifesteal/crit 探测 FireComponent.timer 回落；
-///  rangebonus 探测植物 range/attackRange/fireRange 字段——机制未命中仅日志，需游戏内实测确认字段名。
-/// </summary>
+
+
+
+
+
+
+
+
+
+
+
+
+
 public static class PassiveKind
 {
     public const string None = "none";
@@ -26,32 +26,32 @@ public static class PassiveKind
     public const string SlowAura = "slowaura";
     public const string Coin = "coin";
     public const string BuffAura = "buffaura";
-    // SP6: 反伤/吸血/暴击/射程加成（全部探测式，机制未命中仅日志）
+    
     public const string Reflect = "reflect";
     public const string Lifesteal = "lifesteal";
     public const string Crit = "crit";
     public const string RangeBonus = "rangebonus";
 }
 
-/// <summary>植物被动定义（config.json 的 passive 子对象）。</summary>
+
 public sealed class PassiveDef
 {
     public string Kind = "none";
     public double Value = 0;
 }
 
-/// <summary>
-/// 共享反射/场景辅助（PassiveControllers 与 ZombieBehaviorControllers 共用）：
-/// 探测式 + 吞异常，命中即生效未命中仅返回失败。
-/// </summary>
+
+
+
+
 public static class CharReflect
 {
     static readonly Dictionary<ulong, double> _moveBase = new();
     static readonly Dictionary<ulong, double> _fireBase = new();
 
-    // ---------- 类型/实例 ----------
+    
 
-    /// <summary>按名字找游戏类型（优先主程序集）。</summary>
+    
     public static Type FindType(string name)
     {
         try
@@ -80,7 +80,7 @@ public static class CharReflect
         return null;
     }
 
-    /// <summary>取 TowerDefenseManager.Instance（public static 属性优先，兜底字段）。</summary>
+    
     public static object FindTdm()
     {
         try
@@ -103,7 +103,7 @@ public static class CharReflect
         return null;
     }
 
-    /// <summary>是否处于真实关卡内：TDM 实例存在且 currentControl 非空（参照 GameCheats.CreateCurrency 的检查）。</summary>
+    
     public static bool InLevel()
     {
         try
@@ -124,7 +124,7 @@ public static class CharReflect
         catch { return false; }
     }
 
-    // ---------- 数值字段（探测式，禁 PropertyInfo.SetValue） ----------
+    
 
     static bool IsNum(Type t) => t == typeof(double) || t == typeof(float) || t == typeof(int);
 
@@ -173,9 +173,9 @@ public static class CharReflect
         return null;
     }
 
-    // ---------- 场景树遍历（参照 GameCheats CollectZombies 思路，GetCamp 递归） ----------
+    
 
-    /// <summary>从场景树根递归收集 center 半径 radius 内 camp 阵营的角色节点（含 internal 子节点）。</summary>
+    
     public static void WalkCollect(Node2D center, double radius, string camp, List<Node2D> list)
     {
         try
@@ -215,7 +215,7 @@ public static class CharReflect
         catch { }
     }
 
-    /// <summary>找 center 半径 radius 内最近的 camp 阵营角色；无则返回 null。</summary>
+    
     public static Node2D FindNearest(Node2D center, string camp, double radius)
     {
         var list = new List<Node2D>();
@@ -231,9 +231,9 @@ public static class CharReflect
         return best;
     }
 
-    // ---------- 移速（减速光环 / 护盾反减速 / 僵尸冲刺共用） ----------
+    
 
-    /// <summary>把角色移速设为"初始值 × scale"（首见缓存初始值，之后按初始×scale 复写防游戏重置）。探测式。</summary>
+    
     public static void SetMoveSpeedScale(Node2D z, double scale)
     {
         try
@@ -255,12 +255,12 @@ public static class CharReflect
 
     static object FindMoveSpeedOwner(Node2D z)
     {
-        // ① 僵尸本体
+        
         if (FindMoveSpeedField(z) != null) return z;
-        // ② groundMoveComponent 字段
+        
         var gmc = GetFieldVal(z, "groundMoveComponent");
         if (gmc != null && FindMoveSpeedField(gmc) != null) return gmc;
-        // ③ 子节点中类型名含 Move 的组件
+        
         var childComp = FindMoveCompChild(z);
         if (childComp != null && FindMoveSpeedField(childComp) != null) return childComp;
         return null;
@@ -281,7 +281,7 @@ public static class CharReflect
         return null;
     }
 
-    /// <summary>沿类型基类链找数值字段 moveSpeed/_moveSpeed（优先），兜底 speed/_speed。探测式。</summary>
+    
     static FieldInfo FindMoveSpeedField(object obj)
     {
         try
@@ -307,9 +307,9 @@ public static class CharReflect
         return null;
     }
 
-    // ---------- 攻速（增益光环 / 僵尸攻速 buff 共用） ----------
+    
 
-    /// <summary>把植物攻速设为"初始值 × scale"（fireInterval：FireComponent float 字段 + 植物节点 double 属性双写）。探测式。</summary>
+    
     public static void SetFireIntervalScale(Node2D n, double scale)
     {
         try
@@ -354,9 +354,9 @@ public static class CharReflect
         return null;
     }
 
-    // ---------- 血量（反伤 / 吸血 / 治疗共用） ----------
+    
 
-    /// <summary>读角色当前 hp：本体 hp 字段优先，兜底 characterConfig 层。失败返回 null。</summary>
+    
     public static double? GetHp(object obj)
     {
         try
@@ -374,7 +374,7 @@ public static class CharReflect
         return null;
     }
 
-    /// <summary>写角色 hp（本体优先，兜底 characterConfig 层）。命中返回 true。</summary>
+    
     public static bool SetHp(object obj, double val)
     {
         try
@@ -387,9 +387,9 @@ public static class CharReflect
         return false;
     }
 
-    // ---------- 伤害（反伤 / 暴击共用） ----------
+    
 
-    /// <summary>对角色造成伤害：优先 ExplodeHurt(double,...)，兜底 Hurt(double,...)。探测式。</summary>
+    
     public static bool TryHurt(Node2D n, double dmg)
     {
         try
@@ -434,11 +434,11 @@ public static class CharReflect
         return null;
     }
 
-    // ---------- 射程（射程加成光环） ----------
+    
 
     static readonly Dictionary<ulong, double> _rangeBase = new();
 
-    /// <summary>把植物射程设为"初始值 × scale"（range/attackRange/fireRange 数值字段；首见缓存初始值复写防游戏重置）。探测式。</summary>
+    
     public static void SetRangeScale(Node2D n, double scale)
     {
         try
@@ -456,7 +456,7 @@ public static class CharReflect
         catch { }
     }
 
-    /// <summary>沿类型基类链找数值射程字段（range/_range/attackRange/fireRange）。探测式。</summary>
+    
     static FieldInfo FindRangeField(object obj)
     {
         try
@@ -479,7 +479,7 @@ public static class CharReflect
         return null;
     }
 
-    // ---------- 通用小工具 ----------
+    
 
     static object GetFieldVal(object obj, string name)
     {
@@ -518,7 +518,7 @@ public static class CharReflect
     }
 }
 
-/// <summary>挂载入口：按 def.Passive.Kind 挂对应被动控制器（GetNodeOrNull 防重，无匹配返回）。</summary>
+
 public static class PassiveControllers
 {
     public static void AttachPlant(Node2D node, CustomPlantDef def)
@@ -581,15 +581,15 @@ public static class PassiveControllers
                     node.AddChild(rb); rb.Name = "RangeBonusController";
                     break;
                 default:
-                    return;   // none / 未知 → 不挂载
+                    return;   
             }
         }
         catch (Exception ex) { Bootstrap.Log("被动挂载异常: " + ex.Message); }
     }
 }
 
-/// <summary>产阳光被动：每 Interval 秒产 25 阳光。优先反射 TowerDefenseManager.SunCreate 掉可见阳光，
-/// 失败兜底 GameCheats.AddSun(25) 直接加计数。需当前关卡内（currentControl 非空）。</summary>
+
+
 public sealed class SunProduceController : Node
 {
     public double Interval = 0;
@@ -634,7 +634,7 @@ public sealed class SunProduceController : Node
         }
     }
 
-    /// <summary>反射 TowerDefenseManager.SunCreate(Vector2 pos, long sunNum, ...) 掉一颗可见阳光到植物处。</summary>
+    
     static bool TrySunCreate(Node2D plant, long amount)
     {
         try
@@ -648,7 +648,7 @@ public sealed class SunProduceController : Node
             var args = new object[ps.Length];
             args[0] = plant.GlobalPosition;
             args[1] = amount;
-            for (int i = 2; i < ps.Length; i++) args[i] = Type.Missing;   // 可选参数用默认值
+            for (int i = 2; i < ps.Length; i++) args[i] = Type.Missing;   
             var ret = _sunCreate.Invoke(tdm, args);
             return ret != null;
         }
@@ -667,9 +667,9 @@ public sealed class SunProduceController : Node
     }
 }
 
-/// <summary>产金币被动：每 Interval 秒 GameCheats.CreateCurrency("Coin", (int)Interval)。
-/// 注意：CreateCurrency 仅 Silver/Gold/LuckyBag/Diamond——"Coin" 当前映射 COIN_DIAMOND（钻石），
-/// 若要产普通金币应改传 "Gold"（运行期验证点，日志已标注）。</summary>
+
+
+
 public sealed class CoinProduceController : Node
 {
     public double Interval = 0;
@@ -703,7 +703,7 @@ public sealed class CoinProduceController : Node
     }
 }
 
-/// <summary>减速光环被动：每 0.3s 收集半径内僵尸 → moveSpeed×0.5（首见缓存初始值，按初始×0.5 复写）。</summary>
+
 public class SlowAuraController : Node
 {
     public double Radius = 300;
@@ -735,12 +735,12 @@ public class SlowAuraController : Node
     }
 }
 
-/// <summary>护盾被动：MVP = 高血量（Load 已设 hp）+ 反减速光环（复用 SlowAura 逻辑，靠近僵尸减速）。</summary>
+
 public sealed class ShieldController : SlowAuraController
 {
 }
 
-/// <summary>增益光环被动：每 0.3s 收集半径内植物 → fireInterval×0.7（攻速增益，首见缓存初始值复写）。</summary>
+
 public sealed class BuffAuraController : Node
 {
     public double Radius = 300;
@@ -772,12 +772,12 @@ public sealed class BuffAuraController : Node
     }
 }
 
-/// <summary>反伤被动（SP6）：探测植物 hp 下降（受击）→ 对半径内最近敌人反伤（伤害=掉血量×Value）。探测式：
-/// 植物无 hp 字段 / 无 Hurt/ExplodeHurt 方法 / 无敌人 → 仅日志不抛。</summary>
+
+
 public sealed class ReflectController : Node
 {
     public double Radius = 300;
-    public double Value = 1.0;   // 反伤倍率（掉血量×Value）
+    public double Value = 1.0;   
     double _tick;
     double? _lastHp;
     static bool _logged;
@@ -816,11 +816,11 @@ public sealed class ReflectController : Node
     }
 }
 
-/// <summary>吸血被动（SP6）：检测植物攻击（FireComponent.timer 回落，复用 AttackFxController.DetectFire 思路）
-/// → 回复自身 hp（上限 maxHp）。边沿检测防同一次攻击重复回血。探测式：无 hp/无 FireComponent → 仅日志。</summary>
+
+
 public sealed class LifestealController : Node
 {
-    public double Value = 20;   // 每次攻击回复量
+    public double Value = 20;   
     double _tick;
     bool _lastFired;
     static bool _logged;
@@ -855,7 +855,7 @@ public sealed class LifestealController : Node
         catch (Exception ex) { Bootstrap.Log("吸血被动异常: " + ex.Message); }
     }
 
-    /// <summary>探测攻击：子节点类型名含 FireComponent 且 timer≤0.01（与 CustomPlantManager.AttackFxController 同思路）。</summary>
+    
     static bool DetectFire(Node2D plant)
     {
         try
@@ -876,12 +876,12 @@ public sealed class LifestealController : Node
     }
 }
 
-/// <summary>暴击被动（SP6）：检测植物攻击（FireComponent 回落）→ 概率 Chance 触发，对半径内最近敌人追加一次伤害
-/// （伤害=植物攻击 damage，等效 2 倍）。探测式：无 FireComponent / 无 Hurt 方法 / 无敌人 → 仅日志。</summary>
+
+
 public sealed class CritController : Node
 {
-    public double Chance = 0.2;    // 暴击概率 0..1
-    public double Damage = 40;     // 暴击追加伤害（植物攻击伤害）
+    public double Chance = 0.2;    
+    public double Damage = 40;     
     public double Radius = 700;
     double _tick;
     bool _lastFired;
@@ -916,7 +916,7 @@ public sealed class CritController : Node
         catch (Exception ex) { Bootstrap.Log("暴击被动异常: " + ex.Message); }
     }
 
-    /// <summary>探测攻击：子节点类型名含 FireComponent 且 timer≤0.01。</summary>
+    
     static bool DetectFire(Node2D plant)
     {
         try
@@ -937,8 +937,8 @@ public sealed class CritController : Node
     }
 }
 
-/// <summary>射程加成被动（SP6，光环）：每 0.3s 收集半径内植物 → range×1.3（复用 buffaura 遍历，首见缓存初始值复写）。
-/// 探测式：植物无 range 字段 → 仅日志。</summary>
+
+
 public sealed class RangeBonusController : Node
 {
     public double Radius = 300;

@@ -1,16 +1,16 @@
 using System.Collections.Generic;
 
-/// <summary>房间内一名玩家（中继下发；昵称/颜色槽用于名单显示与联机光标）。</summary>
+
 public class PeerInfo
 {
     public ushort Id;
     public string Nick = "";
-    /// <summary>颜色槽 0..7（中继分配，房间内唯一，离开即释放）。</summary>
+    
     public byte Color;
     public bool IsHost;
-    /// <summary>该玩家的 X25519 公钥（32 字节；v3 房间密钥分发用；旧数据可能为 null）。</summary>
+    
     public byte[] PublicKey;
-    /// <summary>对战模式阵营（v4；NetFaction.None/Plant/Zombie）。合作模式下恒为 None。</summary>
+    
     public byte Faction;
 
     public PeerInfo Clone()
@@ -19,7 +19,7 @@ public class PeerInfo
     }
 }
 
-/// <summary>对战模式的阵营（v4）。</summary>
+
 public static class NetFaction
 {
     public const byte None = 0;
@@ -34,12 +34,12 @@ public static class NetFaction
     }
 }
 
-/// <summary>玩家名单消息（MsgPlayerList）编解码：count + [id:u16, flags:u8, color:u8, pubLen:u8, pub, nick:str]×N。</summary>
+
 public static class PeerListCodec
 {
     public const byte FlagHost = 1;
-    /// <summary>v4：阵营存在 flags 的 bit1..2（0=未选 1=植物方 2=僵尸方）。
-    /// 复用已有字节而不是新增字段，名单帧长与 v3 保持一致。</summary>
+    
+    
     public const byte FactionMask = 0x06;
     public const int FactionShift = 1;
 
@@ -86,7 +86,7 @@ public static class PeerListCodec
         return list;
     }
 
-    /// <summary>昵称限长（UTF-8 字节数与字符数双限，避免超长帧）。</summary>
+    
     public static string Shorten(string nick)
     {
         if (string.IsNullOrEmpty(nick)) return "玩家";
@@ -96,24 +96,24 @@ public static class PeerListCodec
     }
 }
 
-/// <summary>玩家颜色板（8 槽）：名单与联机光标共用。</summary>
+
 public static class PeerColors
 {
-    /// <summary>ARGB 颜色（Godot Color 由 0xRRGGBB + Alpha=1 构造）。</summary>
+    
     public static readonly uint[] Palette = {
-        0xFF6B6B, // 红
-        0x4DACFF, // 蓝
-        0x06D6A0, // 青绿
-        0xFFD166, // 金
-        0xC77DFF, // 紫
-        0xFF9F1C, // 橙
-        0x2EC4B6, // 蓝绿
-        0xF72585  // 品红
+        0xFF6B6B, 
+        0x4DACFF, 
+        0x06D6A0, 
+        0xFFD166, 
+        0xC77DFF, 
+        0xFF9F1C, 
+        0x2EC4B6, 
+        0xF72585  
     };
 
     public const int Count = 8;
 
-    /// <summary>取颜色（RGB float 分量均归一到 0..1）。</summary>
+    
     public static void GetRgb(byte slot, out float r, out float g, out float b)
     {
         uint c = Palette[slot % Count];

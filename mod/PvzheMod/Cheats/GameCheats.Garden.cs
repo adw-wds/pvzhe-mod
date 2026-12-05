@@ -7,12 +7,12 @@ using Godot;
 
 namespace PvzheMod
 {
-    /// <summary>
-    /// 0.33 禅境花园（ZenGarden）修改。
-    /// 花园状态存在用户存档的 "ZenGarden" 键（JSON），运行中的界面由 ZenGardenScreen.Session.State 持有。
-    /// 进花园时直接改运行中的 State 并保存；不在花园时读存档 → 改 → 写回（下次进花园生效）。
-    /// 全部通过反射调用游戏类型（本 MOD 不直接引用主程序集）。
-    /// </summary>
+    
+    
+    
+    
+    
+    
     public static partial class GameCheats
     {
         const int GardenBig = 1000000000;
@@ -39,7 +39,7 @@ namespace PvzheMod
             catch { return 0; }
         }
 
-        // ================= 运行中花园（场景里的 ZenGardenScreen） =================
+        
 
         static Node GardenFindScreen(Node root)
         {
@@ -74,13 +74,13 @@ namespace PvzheMod
             return s == null ? null : FindPropOrFieldVal(s, "State");
         }
 
-        // ================= 基础反射工具 =================
+        
 
         static object GardenEnumByName(Type enumType, string name)
         {
             try
             {
-                // ★ AOT：不用 Enum.GetValues/Enum.Parse（可能被裁），直接取枚举的静态字段
+                
                 var f = enumType.GetField(name, BindingFlags.Public | BindingFlags.Static);
                 if (f != null) return f.GetValue(null);
             }
@@ -88,7 +88,7 @@ namespace PvzheMod
             return null;
         }
 
-        /// <summary>AOT 安全的 object→string（Convert.ToString(object) 在游戏 AOT 裁剪里不存在）。</summary>
+        
         static string GardenStr(object v)
         {
             if (v == null) return "";
@@ -97,7 +97,7 @@ namespace PvzheMod
             try { return v.ToString(); } catch { return ""; }
         }
 
-        /// <summary>AOT 安全的 object→int（Convert.ToInt32(object) 可能被裁）。</summary>
+        
         static int GardenIntOf(object v)
         {
             if (v == null) return 0;
@@ -113,7 +113,7 @@ namespace PvzheMod
             return 0;
         }
 
-        /// <summary>AOT 安全的 object→long。</summary>
+        
         static long GardenLongOf(object v)
         {
             if (v == null) return 0;
@@ -128,7 +128,7 @@ namespace PvzheMod
             return 0;
         }
 
-        /// <summary>枚举数值（读 value__，不依赖 Convert/Enum API）。</summary>
+        
         static int GardenEnumNumber(object e)
         {
             if (e == null) return 0;
@@ -186,7 +186,7 @@ namespace PvzheMod
             catch { return null; }
         }
 
-        /// <summary>花园植物目录（packet id + 配置对象）。</summary>
+        
         static List<KeyValuePair<string, object>> GardenCatalog()
         {
             var result = new List<KeyValuePair<string, object>>();
@@ -211,8 +211,8 @@ namespace PvzheMod
 
         static bool _gardenResRequested;
 
-        /// <summary>玩法资源未就绪时，让游戏自己异步加载（花园目录在 LoadFullGameplayResources 里填充）。
-        /// ★ 0.33 实测：headless/主菜单早期需要主动触发，否则花园目录一直是空的；游戏内部会自己记录加载错误但不影响流程。</summary>
+        
+        
         static void GardenRequestResources()
         {
             try
@@ -340,7 +340,7 @@ namespace PvzheMod
             return null;
         }
 
-        // ================= 应用修改（状态对象通用） =================
+        
 
         static void GardenApplyUnlockAll(object state)
         {
@@ -415,7 +415,7 @@ namespace PvzheMod
             SetPropOrField(state, "TreeFood", GardenBig);
         }
 
-        // ================= 存档读写（不在花园时） =================
+        
 
         static object GardenGameSave()
         {
@@ -435,7 +435,7 @@ namespace PvzheMod
             catch { return ""; }
         }
 
-        /// <summary>读存档里的 ZenGarden JSON 反序列化为状态；没有存档则新建空状态。</summary>
+        
         static object GardenLoadStateFromSave(out string err)
         {
             err = null;
@@ -452,7 +452,7 @@ namespace PvzheMod
                 {
                     try
                     {
-                        // ★ 直接强类型调用（Godot 的 TryGetValue 参数是 Variant，不是 string）
+                        
                         Godot.Variant v;
                         if (dict.TryGetValue(Godot.Variant.From("ZenGarden"), out v))
                             json = v.AsString();
@@ -479,7 +479,7 @@ namespace PvzheMod
                    "\"CurrentGarden\":0,\"LastObservedTime\":0}";
         }
 
-        /// <summary>新建花园状态：用游戏自己的 ReadSavedGarden 构造，避开 Activator（AOT 可能裁）。</summary>
+        
         static object GardenNewState()
         {
             try
@@ -512,7 +512,7 @@ namespace PvzheMod
             return s;
         }
 
-        /// <summary>手写 ZenGardenState JSON（避开 System.Text.Json 反射/源生成上下文的 AOT 风险）。</summary>
+        
         static string GardenStateToJson(object state)
         {
             if (state == null) return null;
@@ -575,7 +575,7 @@ namespace PvzheMod
             catch { return -1; }
         }
 
-        /// <summary>不在花园：读存档 → 改 → 写回。成功返回 ok:offline。</summary>
+        
         static string GardenApplyOffline(string action, Action<object> mutate)
         {
             string err;
@@ -605,7 +605,7 @@ namespace PvzheMod
             catch (Exception ex) { return "err:" + ex.Message; }
         }
 
-        /// <summary>运行中花园：改 State → Save → Refresh。成功返回 ok:live。</summary>
+        
         static string GardenApplyLive(string action, Action<object> mutate)
         {
             try
@@ -647,35 +647,35 @@ namespace PvzheMod
             return GardenApplyOffline(action, mutate);
         }
 
-        // ================= 对外命令 =================
+        
 
-        /// <summary>一键解锁全部花园内容（蘑菇园/水族馆/手推车/智慧树/音乐/搬运/金水壶 + 蜗牛）。</summary>
+        
         public static string GardenUnlockAll()
         {
             return GardenApply("解锁全部花园", GardenApplyUnlockAll);
         }
 
-        /// <summary>肥料/杀虫剂/巧克力/树食全部设为 n（默认 10 亿）。</summary>
+        
         public static string GardenSupplies(int n)
         {
             if (n <= 0) n = GardenBig;
             return GardenApply("补给 " + n, st => GardenApplySupplies(st, n));
         }
 
-        /// <summary>当前花园所有植物一键满级（成年 + 开心 + 可产币）。</summary>
+        
         public static string GardenMaxPlants()
         {
             return GardenApply("植物全部满级", GardenApplyMaxPlants);
         }
 
-        /// <summary>智慧树高度设为 height（默认 10 亿）并把树食拉满。</summary>
+        
         public static string GardenTreeHeight(int height)
         {
             if (height <= 0) height = GardenBig;
             return GardenApply("智慧树 " + height, st => GardenApplyTreeHeight(st, height));
         }
 
-        /// <summary>往当前花园空位刷植物。packetId 为空 = 随机；count 默认填满。</summary>
+        
         public static string GardenFill(string packetId, int count)
         {
             GardenInitTypes();
@@ -710,7 +710,7 @@ namespace PvzheMod
             });
         }
 
-        /// <summary>修改植物成长状态（Age 0-3）。</summary>
+        
         public static string GardenSetPlantAge(string id, int age)
         {
             if (string.IsNullOrEmpty(id)) return "err:no-id";
@@ -726,7 +726,7 @@ namespace PvzheMod
             });
         }
 
-        /// <summary>让指定植物开心（当天持续产币）。</summary>
+        
         public static string GardenMakeHappy(string id)
         {
             if (string.IsNullOrEmpty(id)) return "err:no-id";
@@ -741,7 +741,7 @@ namespace PvzheMod
             });
         }
 
-        /// <summary>删除指定植物。</summary>
+        
         public static string GardenRemovePlant(string id)
         {
             if (string.IsNullOrEmpty(id)) return "err:no-id";
@@ -753,7 +753,7 @@ namespace PvzheMod
             });
         }
 
-        /// <summary>进入花园（主界面 → ZenGarden 场景）。</summary>
+        
         public static string GardenOpen()
         {
             try
@@ -777,7 +777,7 @@ namespace PvzheMod
             catch (Exception ex) { return "err:" + ex.Message; }
         }
 
-        /// <summary>花园当前状态（供外置修改器面板显示）。</summary>
+        
         public static string GardenStateJson()
         {
             GardenInitTypes();
@@ -858,7 +858,7 @@ namespace PvzheMod
             return s;
         }
 
-        /// <summary>花园植物目录（id + 中文名），供面板列出一件件刷出。</summary>
+        
         public static string GardenCatalogJson()
         {
             GardenInitTypes();
@@ -882,7 +882,7 @@ namespace PvzheMod
             return s;
         }
 
-        /// <summary>花园补给数量（给外置面板一个轻量接口）。</summary>
+        
         public static string GardenQuickStatus()
         {
             GardenInitTypes();

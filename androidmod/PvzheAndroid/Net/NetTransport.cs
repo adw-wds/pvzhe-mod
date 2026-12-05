@@ -2,11 +2,11 @@ using System;
 using System.Collections.Generic;
 using Godot;
 
-/// <summary>网络通道抽象：直连（房主 TcpServer / 客机连接）与中继（连中继 8231）共用同一接口。</summary>
+
 public interface INetTransport
 {
     bool IsConnected { get; }
-    /// <summary>安全会话（握手状态 / 房间密钥 / 帧加解密）。</summary>
+    
     NetSecureSession Secure { get; }
     void Send(byte type, byte[] payload);
     bool Poll();
@@ -14,7 +14,7 @@ public interface INetTransport
     void Close();
 }
 
-/// <summary>直连通道。注意：只能用 Godot 原生网络类（System.Net.Sockets 在 AOT 裁剪下 MissingMethodException）。</summary>
+
 public class DirectTransport : INetTransport
 {
     TcpServer _server;
@@ -48,7 +48,7 @@ public class DirectTransport : INetTransport
         }
     }
 
-    /// <summary>加密会话：直连通道用房间密钥做端到端加密。</summary>
+    
     public NetSecureSession Secure { get; } = new NetSecureSession();
 
     public void Send(byte type, byte[] payload)
@@ -86,7 +86,7 @@ public class DirectTransport : INetTransport
             int avail = _conn.GetAvailableBytes();
             if (avail > 0)
             {
-                var res = _conn.GetData(avail);   // Godot.Collections.Array: [0]=Error, [1]=Variant(bytes)
+                var res = _conn.GetData(avail);   
                 if (res.Count >= 2 && (Error)(int)res[0].AsInt64() == Error.Ok)
                 {
                     var data = res[1].AsByteArray();
@@ -129,7 +129,7 @@ public class DirectTransport : INetTransport
     }
 }
 
-/// <summary>中继通道：连接到 Go/C# 中继并加入房间；房间/信令/转发由中继完成。</summary>
+
 public class RelayTransport : INetTransport
 {
     StreamPeerTcp _conn;
@@ -138,7 +138,7 @@ public class RelayTransport : INetTransport
     readonly List<byte> _buf = new List<byte>(8192);
     readonly List<KeyValuePair<byte, byte[]>> _inbox = new List<KeyValuePair<byte, byte[]>>();
     public ushort MyPlayerId { get; private set; }
-    /// <summary>诊断计数器（中继通道状态日志节流，每 120 帧一条）。</summary>
+    
     static int _pollDiag;
 
     public RelayTransport(string addr, int port = NetConstants.RelayDefaultPort) { _addr = addr; _port = port; }
@@ -161,7 +161,7 @@ public class RelayTransport : INetTransport
         }
     }
 
-    /// <summary>加密会话：先与中继做 X25519 握手得到链路密钥，进房后再拿房间密钥做 E2E。</summary>
+    
     public NetSecureSession Secure { get; } = new NetSecureSession();
 
     public void Send(byte type, byte[] payload)
@@ -177,7 +177,7 @@ public class RelayTransport : INetTransport
         catch (System.Exception ex) { NetLog.Warn("中继发送失败: " + ex.Message); }
     }
 
-    /// <summary>帧打包 v3 [len][type][enc][payload]（内联版：不调其它类型方法，避开 AOT 运行时解析）。</summary>
+    
     static byte[] PackFrame(byte type, byte enc, byte[] payload)
     {
         int total = 2 + (payload != null ? payload.Length : 0);
@@ -189,7 +189,7 @@ public class RelayTransport : INetTransport
         return o;
     }
 
-    /// <summary>从缓冲区取一帧 v3 [len][type][enc][payload]（内联版）。</summary>
+    
     bool TryParseLocal(out byte type, out byte enc, out byte[] payload, out int used)
     {
         type = 0; enc = 0; payload = null; used = 0;
@@ -207,7 +207,7 @@ public class RelayTransport : INetTransport
         return true;
     }
 
-    /// <summary>鉴权哈希（内联副本：不依赖 NetCrypto 类型，避开 AOT 裁剪）。</summary>
+    
     static byte[] KeyedHashLocal(string key, byte[] data)
     {
         unchecked
@@ -263,9 +263,9 @@ public class RelayTransport : INetTransport
             _conn.Poll();
             int avail = _conn.GetAvailableBytes();
 
-            // ★ 诊断：仅在【尚未鉴权】时每 120 帧打一次连接状态。
-            //   鉴权成功即停止，避免正常联机时刷日志。
-            //   用途：区分“TCP 没连上”与“连上了但收不到数据”。
+            
+            
+            
             if (!Authenticated && ++_pollDiag % 120 == 1)
             {
                 try
@@ -290,7 +290,7 @@ public class RelayTransport : INetTransport
         return false;
     }
 
-    /// <summary>是否已通过中继鉴权（挑战响应）；未通过前不能发业务消息。</summary>
+    
     public bool Authenticated { get; private set; }
 
     void ParseBuffered()
@@ -299,7 +299,7 @@ public class RelayTransport : INetTransport
         {
             _buf.RemoveRange(0, used);
 
-            // ① 握手：中继发 [nonce8][serverPub32]
+            
             if (t == NetProto.MsgAuthChallenge)
             {
                 if (p.Length < 40)
@@ -308,8 +308,8 @@ public class RelayTransport : INetTransport
                     Authenticated = false;
                     continue;
                 }
-                // ★ 必须包 try/catch：熵源/X25519 一旦抛异常，异常会一路上冒到 Poll 的 catch，
-                //   日志被冲掉后就只剩“客户端莫名 reset”，极难定位。
+                
+                
                 try
                 {
                     var nonce = new byte[8];
@@ -338,7 +338,7 @@ public class RelayTransport : INetTransport
                 continue;
             }
 
-            // ② 业务帧：按 enc 解密（认证失败一律丢弃，绝不入 inbox）
+            
             byte[] plain = Secure.OpenFrame(t, enc, p);
             if (plain == null)
             {
@@ -346,7 +346,7 @@ public class RelayTransport : INetTransport
                 continue;
             }
 
-            // ③ 记录自己的玩家 id（E2E nonce 靠它区分发送者）
+            
             if (t == NetProto.MsgRoomCreateRes && plain.Length >= 7)
             {
                 var r = new BitReader(plain);

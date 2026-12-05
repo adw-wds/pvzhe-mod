@@ -6,10 +6,10 @@ using System.Text;
 
 namespace PvzheRemote
 {
-    /// <summary>外部/内部资源引用标记（对应 Python 的 ("@ext",i) / ("@int",i)）。</summary>
+    
     public sealed class ExtRef { public int Kind; public int Index; }
 
-    /// <summary>Godot 4.7 RSRC 二进制资源（save.res）数据结构。</summary>
+    
     public class SaveResource
     {
         public uint BigEndian, UseReal64, Major, Minor, Format;
@@ -26,7 +26,7 @@ namespace PvzheRemote
         public string ResType = "";
     }
 
-    // ---------- 二进制读取 ----------
+    
     sealed class Sr
     {
         readonly byte[] d; int p;
@@ -67,7 +67,7 @@ namespace PvzheRemote
         }
     }
 
-    // ---------- 二进制写入 ----------
+    
     sealed class Sw
     {
         readonly MemoryStream ms = new();
@@ -105,7 +105,7 @@ namespace PvzheRemote
         public byte[] ToArray() => ms.ToArray();
     }
 
-    // ---------- 解析 Variant ----------
+    
     sealed class Sp
     {
         const uint T_NIL = 1, T_BOOL = 2, T_INT = 3, T_FLOAT = 4, T_STRING = 5, T_STRING_NAME = 21;
@@ -204,7 +204,7 @@ namespace PvzheRemote
         }
     }
 
-    // ---------- 写入 Variant ----------
+    
     sealed class Vw
     {
         readonly Sw w;
@@ -396,16 +396,16 @@ namespace PvzheRemote
             return null;
         }
 
-        // ---------- 满级规则 ----------
+        
 
-        /// <summary>一键全满：货币(所有 int Key→10亿) / 无限火力 / 章节进度 / 全卡解锁 / 全功能 / 全教程 / 全关卡通关。
-        /// 0.27 新增货币（钻石/水晶等任何 Key int 值）也一并拉满。</summary>
+        
+        
         public static int ApplyFull(Dictionary<object, object> user)
         {
             int ops = 0;
             if (user.TryGetValue("Key", out var k) && k is Dictionary<object, object> key)
             {
-                // 所有 int 数值键 → 10 亿（金币/钻石/水晶等任何货币/计数）
+                
                 var intKeys = key.Where(kv => kv.Value is int).Select(kv => kv.Key).ToList();
                 foreach (var n in intKeys) { key[n] = MAX_NUM; ops++; }
                 if (key.ContainsKey("UnlimitedFire")) { key["UnlimitedFire"] = true; ops++; }
@@ -493,7 +493,7 @@ namespace PvzheRemote
                         key[c] = key[c] is int ? MAX_NUM : true;
                         ops++;
                     }
-            // 全功能 / 全教程解锁
+            
             if (features != null && user.TryGetValue("Feature", out var ft) && ft is Dictionary<object, object> ftd)
                 foreach (var c in features)
                     if (ftd.ContainsKey(c)) { ftd[c] = true; ops++; }
@@ -503,9 +503,9 @@ namespace PvzheRemote
             return ops;
         }
 
-        // ---------- 多用户管理 ----------
+        
 
-        /// <summary>列出所有用户（saveDictionary 的 key）。</summary>
+        
         public static List<string> GetUsers(SaveResource res)
         {
             var list = new List<string>();
@@ -516,7 +516,7 @@ namespace PvzheRemote
             return list;
         }
 
-        /// <summary>新增用户：复制当前用户存档结构，缺省则建空用户。返回是否成功。</summary>
+        
         public static bool AddUser(SaveResource res, string name)
         {
             if (string.IsNullOrEmpty(name)) return false;
@@ -526,12 +526,12 @@ namespace PvzheRemote
                 res.Properties["saveDictionary"] = sdd;
             }
             if (sdd.ContainsKey(name)) return false;
-            // 以当前用户为模板复制（保结构），无则建空
+            
             Dictionary<object, object> template = new();
             if (res.Properties.TryGetValue("userCurrent", out var uc) && uc is string us && sdd.TryGetValue(us, out var t) && t is Dictionary<object, object> td)
                 template = td;
             sdd[name] = template;
-            // userList 追加
+            
             var list = new List<object>();
             if (res.Properties.TryGetValue("userList", out var ul) && ul is List<object> l) list = l;
             if (!list.Contains(name)) list.Add(name);
@@ -539,13 +539,13 @@ namespace PvzheRemote
             return true;
         }
 
-        /// <summary>切换当前用户。</summary>
+        
         public static void SwitchUser(SaveResource res, string name)
         {
             res.Properties["userCurrent"] = name;
         }
 
-        /// <summary>删除用户（不允许删当前用户）。返回是否成功。</summary>
+        
         public static bool DeleteUser(SaveResource res, string name)
         {
             if (!(res.Properties.TryGetValue("saveDictionary", out var sd) && sd is Dictionary<object, object> sdd)) return false;
@@ -555,7 +555,7 @@ namespace PvzheRemote
             return true;
         }
 
-        /// <summary>直接设置 Key 数值（货币/计数等）。value 传字符串自动按当前类型解析。</summary>
+        
         public static bool SetKeyValue(Dictionary<object, object> user, string key, string value)
         {
             if (!(user.TryGetValue("Key", out var k) && k is Dictionary<object, object> keyd)) return false;
@@ -581,7 +581,7 @@ namespace PvzheRemote
             File.Move(tmp, path, true);
         }
 
-        // ---------- 显示辅助（翻译） ----------
+        
 
         static readonly Dictionary<string, string> CardClass = new()
         {

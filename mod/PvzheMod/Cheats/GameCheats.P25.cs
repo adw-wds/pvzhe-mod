@@ -6,7 +6,7 @@ namespace PvzheMod
 {
     public static partial class GameCheats
     {
-        // ===== 生成货币 / 一键启动小推车 =====
+        
 
         static MethodInfo _coinCreate;
         static MethodInfo _ybCreate;
@@ -17,15 +17,15 @@ namespace PvzheMod
         static MethodInfo _foic;
         static MethodInfo _getCharNode;
 
-        /// <summary>生成指定货币到关卡中部：type=Silver银币 / Gold金币 / Diamond钻石，num 数量。
-        /// 用 FallingObjectItemCreate 直接指定对象类型（CoinCreate 的 num 是面值，会按比例拆分成不同币种）。</summary>
+        
+        
         public static void CreateCurrency(string type, int num)
         {
             try
             {
                 var tdm = GetTdmInstance();
                 if (tdm == null || _tdmType == null) { Bootstrap.Log("货币失败: 无 TowerDefenseManager 实例（需在关卡内）"); return; }
-                // 必须在真实战斗场景内才能刷——主菜单/选关界面点按钮会触发游戏资源加载主线程死锁 → 卡死
+                
                 var curCtrlF = _tdmType.GetField("currentControl", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
                 var curCtrl = curCtrlF != null ? curCtrlF.GetValue(tdm) : null;
                 if (curCtrl == null)
@@ -40,7 +40,7 @@ namespace PvzheMod
                 if (curCtrl == null) { Bootstrap.Log("货币失败: 当前不在关卡内（请进入关卡再刷钱袋/奖杯/货币）"); return; }
                 if (num <= 0) num = 1;
                 if (num > 200) num = 200;
-                // ObjectManagerConfig.OBJECT 枚举类型
+                
                 if (_objectEnumType == null)
                 {
                     var objCfg = FindType("ObjectManagerConfig");
@@ -51,7 +51,7 @@ namespace PvzheMod
                 object enumVal;
                 try { enumVal = System.Enum.Parse(_objectEnumType, enumName); }
                 catch { Bootstrap.Log("货币失败: 枚举 " + enumName + " 不存在"); return; }
-                // FallingObjectItemCreate(ObjectManagerConfig.OBJECT, Vector2, double, Vector2, double)
+                
                 if (_foic == null)
                     _foic = tdm.GetType().GetMethod("FallingObjectItemCreate", new Type[] { _objectEnumType, typeof(Vector2), typeof(double), typeof(Vector2), typeof(double) });
                 if (_foic == null) { Bootstrap.Log("货币失败: 找不到 FallingObjectItemCreate"); return; }
@@ -80,8 +80,8 @@ namespace PvzheMod
             catch (System.Exception ex) { Bootstrap.Log("货币异常: " + ex.Message); }
         }
 
-        /// <summary>生成游戏原生奖杯/钱袋本体（Award 系统场景）：sceneGetter = get_TOWER_DEFENSE_AWARD_TROPHY(奖杯) / ..._PURSE(钱袋)。
-        /// 直接 Instantiate + 挂场景树根（任何场景都显示，不再依赖 GetCharacterNode/currentControl）。</summary>
+        
+        
         public static void SpawnAward(string sceneGetter, string tag)
         {
             try
@@ -97,7 +97,7 @@ namespace PvzheMod
                 if (scene == null) { Bootstrap.Log("奖杯失败: 场景为空 " + sceneGetter); return; }
                 var node = scene.Instantiate();
                 if (node == null) { Bootstrap.Log("奖杯失败: Instantiate 失败"); return; }
-                // 父节点：优先当前激活场景（局内=战斗场景，Award 局内一定显示），兜底 GetCharacterNode/场景树根
+                
                 Node parent = null;
                 var st = Godot.Engine.GetMainLoop() as SceneTree;
                 if (st != null && st.CurrentScene != null && GodotObject.IsInstanceValid(st.CurrentScene))
@@ -128,9 +128,9 @@ namespace PvzheMod
             catch (System.Exception ex) { Bootstrap.Log("奖杯/钱袋异常: " + ex.Message); }
         }
 
-        /// <summary>无限水晶：把 KeyValue["CrystalNum"] 设为 10 亿（在线关卡兑换货币）。
-        /// 水晶 = 通关 OnlineLevel 数，由 GameSaveManager.RefreshCrystalNum 在 Load/SetUserCurrent 时重算，
-        /// 所以这里定时检查，被重算回真实值就再设回 10 亿并保存。</summary>
+        
+        
+        
         static void ApplyCrystalInfinite()
         {
             try
@@ -152,7 +152,7 @@ namespace PvzheMod
                     else if (v is int iv) cur = iv;
                 }
                 catch { }
-                if (cur >= 1000000000L) return;   // 已够，不重复写档
+                if (cur >= 1000000000L) return;   
                 var setKv = gsmType.GetMethod("SetKeyValue", new Type[] { typeof(string), typeof(Godot.Variant) });
                 if (setKv == null) return;
                 setKv.Invoke(inst, new object[] { "CrystalNum", Godot.Variant.From(1000000000L) });
@@ -168,7 +168,7 @@ namespace PvzheMod
             catch (System.Exception ex) { Bootstrap.Log("无限水晶异常: " + ex.Message); }
         }
 
-        /// <summary>一键启动所有小推车（割草机）：遍历 GetMower() 调用 Run()。</summary>
+        
         public static int LaunchAllMowers()
         {
             int count = 0;
@@ -193,8 +193,8 @@ namespace PvzheMod
             return count;
         }
 
-        /// <summary>彻底移除全部小推车：从场景树遍历删（游戏自带 RemoveAllMowers 只删 mowerLine 里引用的小推车，
-        /// 启动后的小推车已从 mowerLine 移除、删不到），再清空 mowerFeature.mowerLine 引用避免 RestoreAllMowers 跳过重建。</summary>
+        
+        
         public static void RemoveAllMowers(Node root)
         {
             try
@@ -204,7 +204,7 @@ namespace PvzheMod
                 Node start = tree != null && tree.Root != null ? tree.Root : root;
                 int n = 0;
                 RemoveMowerWalk(start, ref n);
-                // 清空 mowerFeature.mowerLine 引用
+                
                 try
                 {
                     var tdm = GetTdmInstance();
@@ -247,8 +247,8 @@ namespace PvzheMod
             }
         }
 
-        /// <summary>恢复全部小推车（自研，确定重建）：删掉场上小推车 + 清空 mowerLine + 按使用行 CreateMower 重建。
-        /// 官方 RestoreAllMowers 只在 mowerLine[row] 无效时重建——小推车启动/用掉后引用仍有效 → 不重建 → 用户"恢复没用"。</summary>
+        
+        
         public static void RestoreAllMowers()
         {
             int done = 0;
@@ -258,21 +258,21 @@ namespace PvzheMod
                 if (tdm == null || _tdmType == null) { Bootstrap.Log("恢复小推车: 无 TDM"); return; }
                 object cc = FindFieldVal(tdm, "currentControl");
                 if (cc == null) { Bootstrap.Log("恢复小推车: 无当前关卡"); return; }
-                // GetFeature 有泛型 GetFeature<T> 重载，GetMethod 会 AmbiguousMatchException —— 必须用 FindMethodExact
+                
                 var gf = FindMethodExact(cc.GetType(), "GetFeature", new Type[] { typeof(Godot.StringName) });
                 var mf = gf != null ? gf.Invoke(cc, new object[] { new Godot.StringName("Mower") }) : null;
                 if (mf == null) { Bootstrap.Log("恢复小推车: 无 Mower feature"); return; }
-                // 1) 删掉场上已有小推车（防重复）
+                
                 var root = GetTreeRoot();
                 if (root != null)
                 {
                     int n = 0;
                     RemoveMowerWalk(root, ref n);
                 }
-                // 2) 清空 mowerLine 引用（强制重建——Godot Array<T> 可能不实现非泛型 IList，需通用清空）
+                
                 var ml = FindPropOrFieldVal(mf, "mowerLine");
                 ClearMowerLine(ml);
-                // 3) 按使用行重建
+                
                 var createM = FindMethodByPrefix(mf.GetType(), "CreateMower", new Type[] { typeof(int), typeof(int) });
                 if (createM == null) { Bootstrap.Log("恢复小推车: 找不到 CreateMower"); return; }
                 int gridNum = 5;
@@ -304,7 +304,7 @@ namespace PvzheMod
             catch (System.Exception ex) { Bootstrap.Log("恢复小推车异常: " + ex.Message); }
         }
 
-        /// <summary>通用清空集合元素为 null（Godot Array&lt;T&gt; 可能不实现非泛型 IList）。</summary>
+        
         static void ClearMowerLine(object ml)
         {
             try
@@ -339,8 +339,8 @@ namespace PvzheMod
             return -1;
         }
 
-        /// <summary>诊断小推车/僵尸状态：打印每辆小推车的 run/hitbox/canStart/camp 和僵尸 camp/die，
-        /// 用于定位"僵尸无视小推车"（小推车不杀僵尸）是哪一环断了。</summary>
+        
+        
         public static void DiagnoseMowers(Node root)
         {
             try

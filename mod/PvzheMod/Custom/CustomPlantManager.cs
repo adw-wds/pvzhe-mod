@@ -8,7 +8,7 @@ public sealed class CustomPlantManager
 {
     public static readonly Dictionary<string, CustomPlantDef> Dict = new();
 
-    // 植物名 → 克隆后的游戏 config（供 Spawn 种植用），与 Dict 同步注册
+    
     private static readonly Dictionary<string, object> _cfgs = new();
 
     public static string Load(string configPath)
@@ -22,35 +22,35 @@ public sealed class CustomPlantManager
             fa.Close();
             var def = ParseDef(text);
             if (def == null || string.IsNullOrWhiteSpace(def.Name)) return "err:bad-config";
-            // SP6 全量化：模板不再限制在 TEMPLATES 13 个——任意游戏植物 id/关键词均可（先精确、后模糊探测）。
+            
             if (ResolveTemplateConfig(def.Template) == null) return "err:bad-template";
             def.Dir = GetDirOf(configPath);
             try { ProbeLog(def); } catch { }
-        // ---- Task 4: 克隆模板 config + 应用参数/贴图 + 注册 ----------------
+        
         var cfg = DuplicateTemplate(def);
         if (cfg == null) return "err:bad-template";
         ApplyParams(cfg, def);
-        ApplyAttack(cfg, def);   // I2: 应用攻击参数（攻速/子弹）——玩家填的攻速/子弹此前从未生效
+        ApplyAttack(cfg, def);   
         ApplyTextures(cfg, def);
-        // 真二创：把 config 关联的 PackedScene 换成用户自己的场景（未填/失败 = 什么都不改）
+        
         ApplyCustomScene(cfg, def);
-        // I1: 覆盖语义——同名重载视为"更新"（重注册）。先校验后注册：解析/模板校验/克隆/覆盖/换图全在注册前，失败不污染 Dict
+        
         bool existed = Dict.ContainsKey(def.Name);
         Dict[def.Name] = def;
         _cfgs[def.Name] = cfg;
         Bootstrap.Log("自定义植物" + (existed ? "已更新: " : "已加载: ") + def.Name + " 模板=" + def.Template);
-        // SP8: 卡牌图标：项目目录有 icon.png 则替换卡牌图标（探测式，失败仅日志）
+        
         CustomProjectManager.ApplyCardIcon(def.Dir, cfg);
-        // Task 2: 反向注册选卡栏（进选卡列表）。探测式，失败不阻塞 Load。
+        
         try { if (RegisterToBank(def.Name)) Bootstrap.Log("自定义植物 卡包注册成功"); } catch (Exception ex) { Bootstrap.Log("自定义植物 卡包注册异常: " + ex.Message); }
-        // 尝试进物品栏（若游戏按名识别则成功；失败不阻塞，可走 Spawn 直接刷出）
+        
         try { if (GameCheats.AddPacketToInventory(def.Name)) Bootstrap.Log("自定义植物已进卡栏: " + def.Name); else Bootstrap.Log("自定义植物未进卡栏(按名不可用,可刷出): " + def.Name); } catch (Exception ex) { Bootstrap.Log("自定义植物进卡栏异常: " + ex.Message); }
         return "ok";
     }
     catch (Exception ex) { Bootstrap.Log("自定义植物 Load 异常: " + ex.Message); return "err:bad-config"; }
     }
 
-    // ---- 手写 JSON 解析（Godot.Json.ParseString → Variant，规避 System.Text.Json 在 AOT 下不可靠）----
+    
     private static CustomPlantDef ParseDef(string text)
     {
         try
@@ -67,8 +67,8 @@ public sealed class CustomPlantManager
                 Cooldown = GetNum(d, "cooldown", 7.5),
                 Hp = GetNum(d, "hp", 300),
                 Scale = GetNum(d, "scale", 1.0),
-                // 真二创（可选）：项目目录内的场景文件名，如 "scene.tscn"。
-                // 不填 = 完全维持原行为（克隆原生模板 + 换贴图）。
+                
+                
                 Scene = GetStr(d, "scene", ""),
             };
             var ad = GetDict(d, "attack");
@@ -87,7 +87,7 @@ public sealed class CustomPlantManager
                 def.Frame.Idle = GetStr(fd, "idle", "idle.png");
                 def.Frame.Attack = GetStr(fd, "attack", "attack.png");
             }
-            // SP4: 被动能力（passive 子对象：kind= none/sun/shield/slowaura/coin/buffaura, value）
+            
             var pd = GetDict(d, "passive");
             if (pd != null)
             {
@@ -99,31 +99,31 @@ public sealed class CustomPlantManager
         catch { return null; }
     }
 
-    // ==================== 真二创：用户自己的 Godot 场景 ====================
+    
 
-    /// <summary>
-    /// **真二创**：把原生植物 config 关联的 PackedScene 换成用户自己的场景。
-    ///
-    /// 【为什么用"换 PackedScene"而不是自己 Instantiate 再挂节点】
-    /// 游戏本来就通过 characterConfig → PackedScene.Instantiate() 建植物实体。
-    /// 只要把那个字段指到用户的场景，游戏的实例化 / 挂载 / 动画 / 生命周期**全部照旧** ——
-    /// 这是**改数据、不改流程**，是风险最小的接入方式。
-    ///
-    /// 【已实测的两个前提】
-    ///   ① 游戏能从盘上散装加载 <c>res://</c> 资源（ResourceLoader.Load 一个散装 .tscn 成功拿到 PackedScene）；
-    ///   ② <c>res://</c> == 游戏主程序目录，所以内容必须发布在游戏目录下（PvzModContent\）才看得见。
-    ///      —— 实测同时发现 DirAccess **枚举不到**散装文件，所以必须靠 config.json 显式给路径，
-    ///         不能指望游戏自己扫目录（这也正是本字段存在的原因）。
-    ///
-    /// 【失败策略】未填 / 项目不在游戏目录下 / 加载不到 / 类型不对
-    /// → **什么都不改**（保持原生场景），并把**具体是哪一步**写进日志。
-    /// 真二创是增益，绝不能让它拖垮原本能用的"克隆模板 + 换贴图"路线。
-    /// </summary>
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
     private static void ApplyCustomScene(object cfg, CustomPlantDef def)
     {
         try
         {
-            if (def == null || string.IsNullOrWhiteSpace(def.Scene)) return;   // 未填 → 现有行为完全不变
+            if (def == null || string.IsNullOrWhiteSpace(def.Scene)) return;   
 
             var resDir = ToResPath(def);
             if (resDir == null)
@@ -152,8 +152,8 @@ public sealed class CustomPlantManager
             var hit = RegisterCustomScene(def, packed);
             Bootstrap.Log("自定义植物 真二创 生效(" + def.Name + "): 自建场景 " + full
                         + " 已登记 → 键=" + hit + "（游戏查 TOWERDEFENSE_CHARCATERS 前自动写入）");
-            // 即时自检：直接调游戏真正的 GetCharacterScene(name)，看拿到的到底是不是这份场景。
-            // GetCharacterScene 是纯字典查表，所以注册完就能验，不必等玩家进关卡种下植物。
+            
+            
             GameCheats.SelfTestCustomScene(def.Name);
         }
         catch (Exception ex)
@@ -163,22 +163,22 @@ public sealed class CustomPlantManager
         }
     }
 
-    /// <summary>
-    /// 项目绝对目录 → <c>res://</c> 路径。
-    /// <c>res://</c> 只覆盖**游戏主程序目录下**的那棵树，所以靠 "PvzModContent" 这一段把它剪出来；
-    /// 不在该树下返回 null（调用方会写清原因，不静默）。
-    /// </summary>
+    
+    
+    
+    
+    
     private static string ToResPath(CustomPlantDef def)
     {
         if (def == null || string.IsNullOrEmpty(def.Dir)) return null;
 
         var abs = def.Dir.Replace('\\', '/').TrimEnd('/');
-        var marker = "/" + CustomProjectManager.RootFolderName + "/";   // "/PvzModContent/"
+        var marker = "/" + CustomProjectManager.RootFolderName + "/";   
 
         var i = abs.IndexOf(marker, StringComparison.OrdinalIgnoreCase);
         if (i < 0) return null;
 
-        return "res://" + abs.Substring(i + 1);   // "res://PvzModContent/custom_projects/plant/xxx"
+        return "res://" + abs.Substring(i + 1);   
     }
 
     private static Godot.Collections.Dictionary GetDict(Godot.Collections.Dictionary d, string key)    {
@@ -249,9 +249,9 @@ public sealed class CustomPlantManager
         return sb.ToString();
     }
 
-    // ---- Task 4: 种植（Spawn）--------------------------------------------
+    
 
-    /// <summary>种植自定义植物到指定格子。cfg 来自 _cfgs（Load 时克隆+应用过参数/贴图）。</summary>
+    
     public static bool Spawn(string name, Godot.Vector2I gridPos)
     {
         try
@@ -261,12 +261,12 @@ public sealed class CustomPlantManager
             if (plant == null) { Bootstrap.Log("自定义植物 Spawn: 找不到 Plant 方法"); return false; }
             object ret = null;
             try { ret = plant.Invoke(cfg, FillArgs(plant, new object[] { gridPos, true, true })); } catch (Exception ex) { Bootstrap.Log("自定义植物 Spawn 异常: " + ex.Message); return false; }
-            // 兜底换图：若返回的是节点，对种植实例应用双纹（idle 打底 + attack 加载记录）
+            
             if (ret is Godot.Node2D n2 && Godot.GodotObject.IsInstanceValid(n2) && Dict.TryGetValue(name, out var def))
             {
                 ApplyDualTexture(n2, def);
                 AttachAttackFx(n2, def);
-                // SP4: 被动能力挂载（产阳光/护盾/减速光环/产金币/增益光环）
+                
                 PassiveControllers.AttachPlant(n2, def);
             }
             return true;
@@ -274,7 +274,7 @@ public sealed class CustomPlantManager
         catch (Exception ex) { Bootstrap.Log("自定义植物 Spawn 异常: " + ex.Message); return false; }
     }
 
-    /// <summary>在 config 类型上查找首参为 Vector2I 的 Plant 方法（跳过泛型重载）。</summary>
+    
     private static System.Reflection.MethodInfo FindPlantMethod(Type t)
     {
         foreach (var m in t.GetMethods(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance))
@@ -286,7 +286,7 @@ public sealed class CustomPlantManager
         return null;
     }
 
-    /// <summary>用头部实参补齐完整参数列表：可选参数按类型填默认（bool/int/double/float），否则用声明默认值或 null。</summary>
+    
     private static object[] FillArgs(System.Reflection.MethodInfo m, object[] given)
     {
         var ps = m.GetParameters();
@@ -329,11 +329,11 @@ public sealed class CustomPlantManager
         return null;
     }
 
-    static bool _ccNameLogged;   // 角色层字段名适配日志（只打一次）
-    static bool _ccFailLogged;   // 角色层取不到日志（只打一次，附带实际字段名）
-    static bool _rmFieldsLogged; // 注册失败时列出 ResourceManager 候选成员（只打一次）
+    static bool _ccNameLogged;   
+    static bool _ccFailLogged;   
+    static bool _rmFieldsLogged; 
 
-    // ---- 真二创：自定义角色场景登记表（键 = 角色名，值 = 玩家自建的 PackedScene）----
+    
     static readonly Dictionary<string, Godot.PackedScene> _customScenes =
         new Dictionary<string, Godot.PackedScene>(StringComparer.OrdinalIgnoreCase);
     static readonly HashSet<string> _sceneInjectLogged = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -341,10 +341,10 @@ public sealed class CustomPlantManager
 
     internal static int CustomSceneCount => _customScenes.Count;
 
-    /// <summary>把玩家自建场景登记为「角色名 → PackedScene」，供 GameCheats.EnsureCharacterSceneLoaded
-    /// 在游戏查 TOWERDEFENSE_CHARCATERS 之前写入（GetCharacterScene 本身只查字典、不加载）。
-    /// 登记名一律用 def.Name —— 也就是我们注册进卡栏的那个名字，即游戏将要传递的 characterName。
-    /// **绝不登记成模板角色名**，否则会连带把原版植物的场景也换掉。返回登记的键便于日志核对。</summary>
+    
+    
+    
+    
     internal static string RegisterCustomScene(CustomPlantDef def, Godot.PackedScene scene)
     {
         var key = def.Name;
@@ -352,7 +352,7 @@ public sealed class CustomPlantManager
         return key;
     }
 
-    /// <summary>命中返回 true 并给出自建场景。</summary>
+    
     internal static bool TryGetCustomScene(string characterName, out Godot.PackedScene scene)
     {
         scene = null;
@@ -360,12 +360,12 @@ public sealed class CustomPlantManager
         return _customScenes.TryGetValue(characterName, out scene) && scene != null;
     }
 
-    /// <summary>同一角色名只打一次"已注入"日志（避免每放置一次刷屏）。</summary>
+    
     internal static bool MarkSceneInjected(string characterName)
         => _sceneInjectLogged.Add(characterName ?? "");
 
-    /// <summary>游戏请求了一个**它自己字典里也没有**的角色名 → 极可能就是我们的自定义植物，
-    /// 但名字与登记名对不上。只打一次，用来实测游戏到底把我们的植物叫什么（不猜）。</summary>
+    
+    
     internal static void ProbeUnknownCharacter(string characterName)
     {
         if (_sceneNameProbed || string.IsNullOrEmpty(characterName)) return;
@@ -376,10 +376,10 @@ public sealed class CustomPlantManager
                     + "\" 既不在游戏字典也不在自建表[" + names + "] → 注册名与游戏请求名不一致");
     }
 
-    /// <summary>取角色层（TowerDefensePlantConfig：真实 cost/packetCooldown/hp/maxHp 与角色场景都在这一层）。
-    /// 0.28 实测字段名为 **_characterConfig**（本 mod 的"自定义植物探测"日志已列出顶层字段），
-    /// 而 0.26/0.27 为 characterConfig → 按候选名逐个探测，全找不到才返回 null 并打印实际字段名，
-    /// 绝不静默失败（历史上正是这里恒返回 null，导致 cost/攻击/场景替换/注册全部静默失效）。</summary>
+    
+    
+    
+    
     private static object GetCharacterConfig(object cfg)
     {
         if (cfg == null) return null;
@@ -388,7 +388,7 @@ public sealed class CustomPlantManager
         try
         {
             var t = cfg.GetType();
-            // ① 明确候选名（新→旧），字段存在但值为空时继续找，不提前放弃
+            
             foreach (var nm in new[] { "_characterConfig", "characterConfig", "_CharacterConfig", "CharacterConfig", "m_characterConfig" })
             {
                 var f = t.GetField(nm, BF);
@@ -401,7 +401,7 @@ public sealed class CustomPlantManager
                     return v;
                 }
             }
-            // ② 模糊：忽略下划线/大小写后等于 characterConfig
+            
             foreach (var f in t.GetFields(BF))
             {
                 if (!f.Name.Replace("_", "").Equals("characterConfig", StringComparison.OrdinalIgnoreCase)) continue;
@@ -412,10 +412,10 @@ public sealed class CustomPlantManager
                     return v;
                 }
             }
-            // ③ 属性兜底
+            
             var p = t.GetProperty("CharacterConfig", BF) ?? t.GetProperty("characterConfig", BF);
             if (p != null) { var v = p.GetValue(cfg); if (v != null) return v; }
-            // ④ 全失败：把实际顶层字段名打出来，便于对症（只打一次，避免刷屏）
+            
             if (!_ccFailLogged)
             {
                 _ccFailLogged = true;
@@ -449,11 +449,11 @@ public sealed class CustomPlantManager
         return DuplicateConfig(src);
     }
 
-    /// <summary>模板语义修正（2026-09-09）：玉米加农炮(cannon) 的炮弹由 CannonDefinition 决定
-    /// （PlantCobCannon → 普通 CobCannonCob），不受 projectileName/子弹字段控制 → 玩家选"寒冰"子弹
-    /// 实际仍发普通玉米炮弹（历史 bug）。对 cannon+寒冰语义 → 升级为游戏原生寒冰加农炮
-    /// TowerDefensePlantIceCobCannon（CannonDefinition.projectileName=IceCobCannonCob，冰炮弹+冰爆减速）。
-    /// 非寒冰 bullet（Pea/FirePea/自制等）保持原模板，不改变既有行为。</summary>
+    
+    
+    
+    
+    
     static string ResolveEffectiveTemplate(CustomPlantDef def)
     {
         try
@@ -474,41 +474,41 @@ public sealed class CustomPlantManager
 
     private static void ApplyParams(object cfg, CustomPlantDef def)
     {
-        // 优先 characterConfig（TowerDefensePlantConfig）层：真实 cost/packetCooldown/hp/maxHp
+        
         var cc = GetCharacterConfig(cfg);
         if (cc != null)
         {
             SetNumField(cc, "cost", def.Cost);
             SetNumField(cc, "packetCooldown", def.Cooldown);
-            // 血量：0.28 实测角色层的真实字段名是 hitpoints —— 探测日志列出的 29 个字段里**没有** hp/maxHp，
-            // 所以按候选名逐个试、命中即止（SetNumField 未命中不抛、只是不生效）。
+            
+            
             foreach (var hpName in new[] { "hitpoints", "hp", "maxHp", "maxHitpoints", "health", "maxHealth" })
                 SetNumField(cc, hpName, def.Hp);
         }
-        // 顶层兜底：overrideCost(Int)/overridePacketCooldown(Single)——SetNumField 按字段类型自动转 int/float
+        
         SetNumField(cfg, "overrideCost", def.Cost);
         SetNumField(cfg, "overridePacketCooldown", def.Cooldown);
     }
 
-    // ---- I2: 攻击参数应用（攻速 + 子弹类型）------------------------------------------
-    // 参考 GameCheats.ApplyAttackSpeed / TryChangeBulletViaApi 的思路，但全部自包含在 CustomPlantManager
-    // （不改 GameCheats）。对场景实例做探测式反射：命中即生效，未命中仅日志不抛。
-    //
-    // 伤害语义：伤害由子弹 config 决定（自制子弹自带 baseDamage；游戏子弹不改，避免误伤）。
-    // 玩家填的 damage 不做强制覆盖，仅作为兜底：若探测发现植物节点有 fireDamage/damage 数值字段则补设。
-    //
-    // 运行期验证点（0.27 字段名未完全确认，以 ProbeLog 日志为准）：
-    //  ① FireComponent 是否作为场景子节点存在（类型名含 "FireComponent"）；
-    //  ② 植物节点 / FireComponent 是否有 fireInterval/fireIntervalBase 控制点（Single/Double）；
-    //  ③ 植物节点是否有 projectileName 字段，MOD 是否已按名注册自制子弹（CustomBulletManager.RegisterBullet →
-    //     GameCheats.RegisterProjectileKey + _bullets[name]=cfg，游戏按名解析即生效）。
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
 
-    /// <summary>应用攻击参数：攻速（fireInterval 双写 FireComponent+植物节点）+ 子弹类型（projectileName/fireProjectileList）。</summary>
+    
     private static void ApplyAttack(object cfg, CustomPlantDef def)
     {
         try
         {
-            // 场景实例（characterConfig 关联 PackedScene Instantiate，与 ApplyTextures 同路径）
+            
             var cc = GetCharacterConfig(cfg);
             if (cc == null) return;
             var sf = FindSceneField(cc.GetType());
@@ -519,14 +519,14 @@ public sealed class CustomPlantManager
 
             bool ivHit = SetNodeInterval(root, def.Attack.Interval);
             bool pjHit = SetNodeProjectile(root, def.Attack.Bullet);
-            // FireComponent 子节点（若运行时作为子节点挂在场景里）：攻速/子弹也对其设置
+            
             var fireNode = FindFireNode(root);
             if (fireNode != null && fireNode != root)
             {
                 ivHit |= SetNodeInterval(fireNode, def.Attack.Interval);
                 pjHit |= SetNodeProjectile(fireNode, def.Attack.Bullet);
             }
-            // 伤害兜底（探测式）：仅当植物自身有 fireDamage/damage 数值字段才补设，避免误伤游戏子弹伤害
+            
             bool dmgHit = def.Attack.Damage > 0 &&
                 (SetNumField(root, "fireDamage", def.Attack.Damage) | SetNumField(root, "damage", def.Attack.Damage));
 
@@ -539,7 +539,7 @@ public sealed class CustomPlantManager
         catch (Exception ex) { Bootstrap.Log("自定义植物 应用攻击异常: " + ex.Message); }
     }
 
-    /// <summary>递归找类型名含 "FireComponent" 的子节点；找不到返回 null（调用方兜底用植物根节点）。</summary>
+    
     private static Godot.Node FindFireNode(Godot.Node root)
     {
         try
@@ -556,7 +556,7 @@ public sealed class CustomPlantManager
         return null;
     }
 
-    /// <summary>反射设 fireInterval/fireIntervalBase（Single/Double 字段或属性，属性用 setter Invoke）。命中任一控制点返回 true。</summary>
+    
     private static bool SetNodeInterval(Godot.Node node, double interval)
     {
         bool hit = false;
@@ -572,7 +572,7 @@ public sealed class CustomPlantManager
                 if (f.FieldType == typeof(float)) { f.SetValue(node, (float)interval); hit = true; }
                 else if (f.FieldType == typeof(double)) { f.SetValue(node, interval); hit = true; }
             }
-            // 属性（Double）：AOT/.NET9 下 PropertyInfo.SetValue 抛 MissingMethod → 用 GetSetMethod(true).Invoke
+            
             var p = t.GetProperty("fireInterval", bf);
             if (p != null && p.PropertyType == typeof(double))
             {
@@ -584,7 +584,7 @@ public sealed class CustomPlantManager
         return hit;
     }
 
-    /// <summary>反射设 projectileName 字段（string）→ 游戏按名解析（MOD 已注册自制子弹）则生效；找不到仅日志。返回是否命中任一控制点。</summary>
+    
     private static bool SetNodeProjectile(Godot.Node node, string bullet)
     {
         bool hit = false;
@@ -601,7 +601,7 @@ public sealed class CustomPlantManager
                 var st = p.GetSetMethod(true);
                 if (st != null) { st.Invoke(node, new object[] { bullet }); hit = true; return hit; }
             }
-            // FireComponent.fireProjectileList（IList<string>）反射设置：命中即生效
+            
             var fl = t.GetField("fireProjectileList", bf);
             if (fl != null && fl.GetValue(node) is System.Collections.IList il)
             {
@@ -648,10 +648,10 @@ public sealed class CustomPlantManager
         Bootstrap.Log(sb.ToString());
     }
 
-    // ---- Task 3: 贴图替换（PNG → ImageTexture → Sprite）----
+    
 
-    /// <summary>加载 PNG 为 ImageTexture。dir 是绝对目录（含盘符，来自 def.Dir），file 是相对文件名。
-    /// public：CustomZombieManager 复用（子项目3 换图）。</summary>
+    
+    
     public static Godot.Texture2D LoadTex(string dir, string file)
     {
         try
@@ -659,14 +659,14 @@ public sealed class CustomPlantManager
             var p = dir.Length == 0 ? file : dir + "/" + file;
             if (!Godot.FileAccess.FileExists(p)) return null;
             var img = new Godot.Image();
-            var err = img.Load(p);   // Godot 4 Image.Load 支持 OS 绝对路径
+            var err = img.Load(p);   
             if (err != Godot.Error.Ok) { Bootstrap.Log("自定义植物: 图片加载失败 " + p + " " + err); return null; }
             return Godot.ImageTexture.CreateFromImage(img);
         }
         catch (Exception ex) { Bootstrap.Log("自定义植物: 贴图异常 " + ex.Message); return null; }
     }
 
-    /// <summary>实例级替换：递归遍历节点树，Sprite2D 直接设纹理，非 Sprite2D 用反射兜底。</summary>
+    
     private static void ReplaceSpriteTextures(Godot.Node node, Godot.Texture2D idle, Godot.Texture2D attack, CustomPlantDef def)
     {
         foreach (var child in node.GetChildren())
@@ -678,15 +678,15 @@ public sealed class CustomPlantManager
             }
             else
             {
-                // 游戏角色 Sprite 可能是自定义类型（AdobeAnimateSprite/SpriteGroup 等），反射兜底
+                
                 TrySetTextureByReflection(child, idle, new Godot.Vector2((float)def.Scale, (float)def.Scale));
             }
             ReplaceSpriteTextures(child, idle, attack, def);
         }
     }
 
-    /// <summary>反射兜底：类型名含 "Sprite" 且带 Texture 的节点，直接设字段或经 Setter 方法设属性。
-    /// public：CustomZombieManager 复用（子项目3 换图）。</summary>
+    
+    
     public static void TrySetTextureByReflection(object node, Godot.Texture2D tex, Godot.Vector2 scale)
     {
         try
@@ -695,7 +695,7 @@ public sealed class CustomPlantManager
             if (!t.Name.Contains("Sprite")) return;
             var flags = System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
 
-            // Texture：字段优先（SetValue），否则属性经 GetSetMethod(true).Invoke（避免 PropertyInfo.SetValue 在 AOT/.NET9 MissingMethod）
+            
             var tf = t.GetField("Texture", flags) ?? t.GetField("_texture", flags);
             if (tf != null)
             {
@@ -708,7 +708,7 @@ public sealed class CustomPlantManager
                     tp.GetSetMethod(true)?.Invoke(node, new object[] { tex });
             }
 
-            // Scale：字段优先，否则属性经 Setter
+            
             var sf = t.GetField("Scale", flags) ?? t.GetField("_scale", flags);
             if (sf != null)
             {
@@ -721,17 +721,17 @@ public sealed class CustomPlantManager
                     sp.GetSetMethod(true)?.Invoke(node, new object[] { scale });
             }
         }
-        catch { /* 该节点跳过，不抛异常 */ }
+        catch {  }
     }
 
-    // ---- I2 基础版：种植实例上的双纹应用（idle 打底；attack 加载并记录，运行时切换为已知限制）----
+    
 
-    /// <summary>
-    /// 种后双纹应用：idle 打底（ReplaceSpriteTextures）；attack 存在则加载并探测可写 Sprite。
-    /// MVP 决策：不做 0.5s 攻击登场切换——Godot 定时/异步（SceneTreeTimer/回调）在反射 + AOT 上下文不可靠，
-    /// 种植实例是否已在场景树内、是否在超时前被释放均不可验证，引入定时器有崩溃风险。
-    /// 故本任务仅加载 attack 并在 ProbeLog 记录是否成功，攻击帧运行时切换标注为已知限制（留给后续）。
-    /// </summary>
+    
+    
+    
+    
+    
+    
     private static void ApplyDualTexture(Godot.Node2D node, CustomPlantDef def)
     {
         try
@@ -740,7 +740,7 @@ public sealed class CustomPlantManager
             if (idle == null) { Bootstrap.Log("自定义植物: 待机图缺失(种后) " + def.Frame.Idle); return; }
             ReplaceSpriteTextures(node, idle, idle, def);
             bool hasAttackFile = !string.IsNullOrEmpty(def.Frame.Attack) && def.Frame.Attack != def.Frame.Idle;
-            if (!hasAttackFile) return;   // 未配置独立攻击帧
+            if (!hasAttackFile) return;   
             var attack = LoadTex(def.Dir, def.Frame.Attack);
             if (attack == null) { Bootstrap.Log("自定义植物: 攻击帧加载失败(种后) " + def.Name + " " + def.Frame.Attack); return; }
             bool writable = FindFirstTextureSprite(node) != null;
@@ -749,7 +749,7 @@ public sealed class CustomPlantManager
         catch (Exception ex) { Bootstrap.Log("自定义植物: 双纹应用异常 " + ex.Message); }
     }
 
-    /// <summary>探测：递归找首个"类型名含 Sprite 且 Texture 可写(Texture2D)"的节点，与 TrySetTextureByReflection 前置条件一致（不实际写入）。</summary>
+    
     private static Godot.Node FindFirstTextureSprite(Godot.Node node)
     {
         var flags = System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
@@ -769,7 +769,7 @@ public sealed class CustomPlantManager
         return null;
     }
 
-    /// <summary>从 characterConfig 取场景实例做替换探测：实例化后改贴图再释放，验证路径可用。</summary>
+    
     private static void ApplyTextures(object cfg, CustomPlantDef def)
     {
         var idle = LoadTex(def.Dir, def.Frame.Idle);
@@ -791,7 +791,7 @@ public sealed class CustomPlantManager
         catch (Exception ex) { Bootstrap.Log("自定义植物: 换图异常 " + ex.Message); }
     }
 
-    /// <summary>在 config 类型上查找 PackedScene 场景字段。</summary>
+    
     private static System.Reflection.FieldInfo FindSceneField(Type t)
     {
         foreach (var n in new[] { "scene", "characterScene", "prefabScene", "_scene", "_characterScene" })
@@ -802,9 +802,9 @@ public sealed class CustomPlantManager
         return null;
     }
 
-    // ---- Task 1: 攻击帧动画（AttackFxController 挂接）----
+    
 
-    /// <summary>种植实例挂攻击帧控制器；收集可写 Texture 的 Sprite 节点。</summary>
+    
     public static void AttachAttackFx(Godot.Node2D node, CustomPlantDef def)
     {
         try
@@ -838,11 +838,11 @@ public sealed class CustomPlantManager
         }
     }
 
-    // ---- Task 2: 反向注册选卡栏（RegisterToBank）----
-    // 把自定义植物 cfg 的 name 加进 GeneralPlant 卡包列表 + 注册 config 按名映射。
-    // 路径与 GameCheats.GetPacketIds 植物分支同构（I-1）：FindTdmInstance → GetPacketBankData("GeneralPlant") → GetPlantList()（静态路径，不依赖 TOWERDEFENSE_PACKETBANKS dict）。
-    // I-2 顺序保证：先 RegisterConfigLookup（config 查找注册），成功才追加列表；config 失败不污染列表。
-    // 全部辅助方法探测式：失败返回 null/false，不抛。
+    
+    
+    
+    
+    
 
     public static bool RegisterToBank(string name)
     {
@@ -855,7 +855,7 @@ public sealed class CustomPlantManager
             if (bankData == null) { Bootstrap.Log("自定义植物 注册: GetPacketBankData(GeneralPlant) 返回 null"); return false; }
             var list = InvokeGetPlantList(bankData);
             if (list == null) { Bootstrap.Log("自定义植物 注册: GetPlantList 返回 null"); return false; }
-            // I-2：先注册 config 查找（失败则不污染列表）
+            
             if (!RegisterConfigLookup(cfg, name)) { Bootstrap.Log("自定义植物 注册: config 查找注册失败，不追加列表"); return false; }
             if (!AddNameToContainer(list, name)) { Bootstrap.Log("自定义植物 注册: 列表追加失败"); return false; }
             Bootstrap.Log("自定义植物 已注册卡包: " + name);
@@ -868,7 +868,7 @@ public sealed class CustomPlantManager
     {
         try
         {
-            // 优先搜索主程序集（目标类型都在主程序集），避免其他程序集 GetType 抛异常
+            
             foreach (var asm in AppDomain.CurrentDomain.GetAssemblies())
             {
                 try
@@ -879,7 +879,7 @@ public sealed class CustomPlantManager
                 }
                 catch { }
             }
-            // 兜底：搜索全部程序集
+            
             foreach (var asm in AppDomain.CurrentDomain.GetAssemblies())
             {
                 try
@@ -894,7 +894,7 @@ public sealed class CustomPlantManager
         return null;
     }
 
-    /// <summary>取 ResourceManager.Instance（public static 字段优先，兜底属性）。</summary>
+    
     static object FindResourceManagerInstance()
     {
         try
@@ -917,7 +917,7 @@ public sealed class CustomPlantManager
         return null;
     }
 
-    /// <summary>取 TowerDefenseManager.Instance（GameCheats.GetTdmInstance 是 private，跨类不可用，此处自实现；public static 属性优先，兜底字段）。</summary>
+    
     static object FindTdmInstance()
     {
         try
@@ -940,7 +940,7 @@ public sealed class CustomPlantManager
         return null;
     }
 
-    /// <summary>静态调用 GetPacketBankData(string key)，返回卡包数据；失败返回 null。</summary>
+    
     static object InvokeGetPacketBankData(object tdm, string key)
     {
         try
@@ -953,7 +953,7 @@ public sealed class CustomPlantManager
         catch { return null; }
     }
 
-    /// <summary>调用卡包的 GetPlantList() 返回植物列表容器；失败返回 null。</summary>
+    
     static object InvokeGetPlantList(object bank)
     {
         try
@@ -965,20 +965,20 @@ public sealed class CustomPlantManager
         catch { return null; }
     }
 
-    /// <summary>把 name 加进列表容器（IList.Add 优先；否则扫描 Add/Append/PushBack(string|Variant)）。
-    /// ★ 0.28 实测教训：原先只认 Add(string)，而 Godot 的 <c>Godot.Collections.Array</c> 用的方法是
-    ///   <c>Append(Variant)</c> → 走到最后 return false，且异常被 catch 吞掉，只看到"列表追加失败"四个字。
-    ///   现在：① 覆盖 Godot 容器方法名；② 每一次失败都把容器真实类型/异常原因写进日志（不再静默）。
-    /// 已存在返回 false。</summary>
+    
+    
+    
+    
+    
     static bool AddNameToContainer(object container, string name)
     {
         if (container == null) { Bootstrap.Log("自定义植物 注册: 列表容器为 null"); return false; }
         var t = container.GetType();
 
-        // ★ 0.28 真机实测（2026-09-19）：容器真实类型是 Godot.Collections.Array（非泛型），
-        //   其 Add/Contains 只接受 Godot.Variant，而反射 Invoke **不会**把 string 隐式转成 Variant，
-        //   会抛 "Object of type 'System.String' cannot be converted to type 'Godot.Variant'"。
-        //   所以这里必须用**强类型调用**，让编译器插入 string→Variant 的隐式转换（反射做不到）。
+        
+        
+        
+        
         if (container is Godot.Collections.Array garr)
         {
             try
@@ -1018,9 +1018,9 @@ public sealed class CustomPlantManager
                         + "（容器 " + t.FullName + "）→ 继续尝试 Godot 风格方法名");
         }
 
-        // 扫描 Add/Append/PushBack（含 Godot Variant 形参）
-        // ★ 必须用 GetMethods(flags)：IL2CPP 裁剪掉了无参 GetMethods() 重载，调用会抛
-        //   "Method not found: 'MethodInfo[] Type.GetMethods()'"（本 mod 已在真机上踩过一次）。
+        
+        
+        
         const System.Reflection.BindingFlags MF = System.Reflection.BindingFlags.Public
             | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
         var tried = new StringBuilder();
@@ -1049,20 +1049,20 @@ public sealed class CustomPlantManager
         return false;
     }
 
-    /// <summary>注册 name→cfg 到游戏的 packet 配置字典，并把 packet→角色名 映射指向 name。
-    /// 0.28 实测（2026-09-19 ResourceManager 成员清单）：packet 配置字典是 TOWERDEFENSE_PACKETS，
-    /// 角色名映射是 _characterNameByPacket；旧候选名在本版本全部不存在。命中返回 true。
-    /// ★ 这个映射就是真二创闭环的关键：游戏按角色名查 TOWERDEFENSE_CHARCATERS 拿场景，
-    ///   指向 name 才能命中我们登记的自建场景。
-    /// 失败返回 false（I-2：调用方不得追加列表，失败安全）。</summary>
+    
+    
+    
+    
+    
+    
     static bool RegisterConfigLookup(object cfg, string name)
     {
         try
         {
-            // ① 0.28 正确路径（新）：packet 配置字典 + packet→角色名 映射成对写入
+            
             if (GameCheats.RegisterCustomPacket(name, cfg, name)) return true;
 
-            // ② 老版本兜底：探测旧的 config 缓存字段名
+            
             var rm = FindResourceManagerInstance();
             if (rm == null) { Bootstrap.Log("自定义植物 注册: ResourceManager 不可用"); return false; }
             var t = rm.GetType();
@@ -1079,8 +1079,8 @@ public sealed class CustomPlantManager
                     return true;
                 }
             }
-            // 失败必须能看出该往哪写：把 ResourceManager 上像「配置/缓存/包」的成员名列出来（只打一次），
-            // 下一轮即可据实测名补进候选列表，而不是继续猜（0.28 已证旧名 _packetConfigCache 全不存在）。
+            
+            
             if (!_rmFieldsLogged)
             {
                 _rmFieldsLogged = true;
@@ -1109,34 +1109,34 @@ public sealed class CustomPlantManager
         ["cannon"]   = "PlantCobCannon",
         ["melee"]    = "PlantChomper",
         ["passive"]  = "PlantSunFlower",
-        // SP6 更多攻击模板（0.27 部分 id 可能不存在/变种——DuplicateTemplate 对 null 返回 false → Load 返回
-        // "err:bad-template" 优雅失败，ProbeLog 打印探测字段供核对）
-        ["spike"]    = "PlantCaltrop",        // 地刺
-        ["umbrella"] = "PlantUmbrellaleaf",   // 保护伞
-        ["magnet"]   = "PlantMagnetShroom",   // 磁力菇
-        ["squash"]   = "PlantSquash",         // 倭瓜
-        ["iceberg"]  = "PlantIcePea",         // 寒冰射手
-        ["doom"]     = "PlantDoomShroom",     // 毁灭菇
-        ["fume"]     = "PlantFumeShroom",     // 喷气菇
-        ["puff"]     = "PlantPuffShroom",     // 小喷菇
+        
+        
+        ["spike"]    = "PlantCaltrop",        
+        ["umbrella"] = "PlantUmbrellaleaf",   
+        ["magnet"]   = "PlantMagnetShroom",   
+        ["squash"]   = "PlantSquash",         
+        ["iceberg"]  = "PlantIcePea",         
+        ["doom"]     = "PlantDoomShroom",     
+        ["fume"]     = "PlantFumeShroom",     
+        ["puff"]     = "PlantPuffShroom",     
     };
 
-    /// <summary>模板解析（SP6 全量化）：① 精确——template 本身即游戏植物 config id；② 候选——TEMPLATES 映射 id；③ 模糊——GetPacketIds(true) 里 id 含 template。失败返回 null。</summary>
+    
     static object ResolveTemplateConfig(string template)
     {
         try
         {
             if (string.IsNullOrEmpty(template)) return null;
-            // ① 精确：template 直接作为游戏 id（任意游戏植物模板）
+            
             var direct = GameCheats.GetConfigPublic(template);
             if (direct != null) return direct;
-            // ② 候选：TEMPLATES 映射 id
+            
             if (TEMPLATES.TryGetValue(template, out var id) && !string.IsNullOrEmpty(id))
             {
                 var cfg = GameCheats.GetConfigPublic(id);
                 if (cfg != null) return cfg;
             }
-            // ③ 模糊：GetPacketIds(true) 里 id 含 template
+            
             var ids = GameCheats.GetPacketIds(true);
             if (ids != null)
             {
@@ -1151,9 +1151,9 @@ public sealed class CustomPlantManager
                 }
             }
 
-            // 失败必须能看出**为什么**。这里最容易踩的坑不是 id 写错，而是
-            // 首帧时游戏的 config 系统还没就绪 → 所有 id 都查不到，表现与"模板名写错"完全一样。
-            // 所以把关键事实打出来：映射有没有、游戏此刻给回多少 id。
+            
+            
+            
             var mapped = TEMPLATES.TryGetValue(template, out var mid) ? mid : "(无映射)";
             var n = -2;
             try { var ids2 = GameCheats.GetPacketIds(true); n = ids2 == null ? -1 : ids2.Count; } catch { }
@@ -1170,8 +1170,8 @@ public sealed class CustomPlantManager
         return null;
     }
 
-    /// <summary>PlantTemplates：返回 GetPacketIds(true) 全量植物 [{key,name}]，中文名 GetPacketDisplayNameZh。
-    /// 供 WPF 植物模板下拉全量化（失败回退内置 13 个）。</summary>
+    
+    
     public static string PlantTemplates()
     {
         var sb = new StringBuilder("[");
@@ -1208,14 +1208,14 @@ public sealed class CustomPlantDef
     public double Hp = 300;
     public CustomAttackDef Attack = new();
     public CustomFrameDef Frame = new();
-    public PassiveDef Passive = new();   // SP4: 被动能力（kind/value）
+    public PassiveDef Passive = new();   
     public double Scale = 1.0;
     public string Dir = "";
 
-    /// <summary>
-    /// 真二创（可选）：项目目录内的场景文件名，如 <c>scene.tscn</c>。
-    /// 空 = 走原有"克隆原生模板 + 换贴图"路线。
-    /// </summary>
+    
+    
+    
+    
     public string Scene = "";
 }
 
@@ -1235,7 +1235,7 @@ public sealed class CustomFrameDef
     public string Attack = "attack.png";
 }
 
-/// 攻击帧控制器：挂种植实例上，攻击瞬间切 attack 帧 0.15s；缺帧用 idle 抖动 0.2s。AOT 安全（无 SceneTreeTimer）。
+
 public sealed class AttackFxController : Godot.Node
 {
     public Godot.Texture2D IdleTex;
@@ -1301,7 +1301,7 @@ public sealed class AttackFxController : Godot.Node
     void SetAllTex(Godot.Texture2D tex)
     {
         if (tex == null) return;
-        // Sprites 均为 Godot.Sprite2D，直接赋值公开 Texture/Scale 属性，避免依赖 CustomPlantManager 的 private 反射方法
+        
         foreach (var s in Sprites)
         {
             s.Texture = tex;

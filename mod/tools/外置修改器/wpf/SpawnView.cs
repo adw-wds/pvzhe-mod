@@ -15,12 +15,12 @@ using System.Windows.Threading;
 
 namespace PvzheRemote;
 
-/// <summary>
-/// 电脑端「刷物」页（朴素版）：
-/// 左上搜索 + 近期搜索、植物/僵尸滑槽、行列选择、200×74 小卡横向排布（之前的排序布局）。
-/// 卡牌上只显示名字 + id；操作：「刷卡」= 刷到所选格子；「加卡槽」= 加入卡槽。
-/// 另外：长按拖到游戏窗口 = 按鼠标落点刷出；右键 = 从列表移除。
-/// </summary>
+
+
+
+
+
+
 public sealed class SpawnView : UserControl
 {
     readonly Func<string, Task<string?>> _get;
@@ -75,7 +75,7 @@ public sealed class SpawnView : UserControl
         root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
-        // ---------- 顶栏：搜索（左上）/ 植物僵尸滑槽 / 行列 / 刷新 ----------
+        
         var head = new Grid();
         head.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         head.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -111,7 +111,7 @@ public sealed class SpawnView : UserControl
         Grid.SetColumn(switchHost, 1);
         head.Children.Add(switchHost);
 
-        // 右侧：行 / 列 选择 + 刷新 + 计数
+        
         var right = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
 
         var rowBox = MakeCombo(6, _row, "行");
@@ -138,7 +138,7 @@ public sealed class SpawnView : UserControl
         head.Children.Add(right);
         root.Children.Add(head);
 
-        // ---------- 卡牌区：200×74 小卡横向排布（之前的排序布局） ----------
+        
         _scroll.Content = _wrap;
         var scrollBorder = new Border
         {
@@ -151,7 +151,7 @@ public sealed class SpawnView : UserControl
         Grid.SetRow(scrollBorder, 1);
         root.Children.Add(scrollBorder);
 
-        // ---------- 底部提示 ----------
+        
         var tip = new TextBlock
         {
             Text = "「刷卡」刷到所选格子　·　「加卡槽」加入卡槽　·　长按拖到游戏窗口按落点刷出　·　右键从列表移除",
@@ -163,7 +163,7 @@ public sealed class SpawnView : UserControl
 
         Content = root;
 
-        // ---------- 事件 ----------
+        
         _search.GotFocus += (_, _) => { _placeholder.Visibility = Visibility.Collapsed; ShowRecent(); };
         _search.LostFocus += (_, _) => { if (string.IsNullOrEmpty(_search.Text)) _placeholder.Visibility = Visibility.Visible; };
         _search.TextChanged += (_, _) => { _placeholder.Visibility = string.IsNullOrEmpty(_search.Text) ? Visibility.Visible : Visibility.Collapsed; ApplyFilter(); };
@@ -212,7 +212,7 @@ public sealed class SpawnView : UserControl
         return cb;
     }
 
-    // ================= 加载（游戏原生全量） =================
+    
 
     async Task ReloadAsync()
     {
@@ -306,7 +306,7 @@ public sealed class SpawnView : UserControl
         _ = ReloadAsync();
     }
 
-    // ================= 近期搜索（只写工作区，不写 C 盘） =================
+    
 
     static string DataDir()
     {
@@ -358,7 +358,7 @@ public sealed class SpawnView : UserControl
 
 public sealed record PacketInfo(string Id, string Name, string Desc, string Type);
 
-/// <summary>200×74 小卡：名字 + id + 「刷卡」（刷到所选格子）「加卡槽」。长按拖出按落点刷，右键移除。</summary>
+
 public sealed class SpawnCard : Border
 {
     public PacketInfo Info { get; }
@@ -459,7 +459,7 @@ public sealed class SpawnCard : Border
             RemoveRequested?.Invoke(this, new DragOutcome { Kind = DragOutcomeKind.Destroy });
         };
 
-        // 鼠标在游戏里松开可能收不到 MouseUp → 兜底收尾，避免残影
+        
         LostMouseCapture += (_, _) => { if (_dragging) FinishDrag(); };
 
         _hold.Tick += (_, _) =>
@@ -484,7 +484,7 @@ public sealed class SpawnCard : Border
         Focusable = false,
     };
 
-    // ---------- 刷卡：刷到顶栏所选行列 ----------
+    
     async Task SpawnAsync()
     {
         if (_busy) return;
@@ -519,10 +519,10 @@ public sealed class SpawnCard : Border
         catch (Exception ex) { _log("加入卡槽异常: " + ex.Message); }
     }
 
-    // ---------- 拖拽刷物 ----------
+    
     void OnDown(object sender, MouseButtonEventArgs e)
     {
-        // 点在按钮上时不要把鼠标捕获抢走，否则按钮点不动
+        
         if (e.OriginalSource is DependencyObject src && FindAncestor<Button>(src) != null) return;
         _holding = true; _dragging = false;
         CaptureMouse();
@@ -592,7 +592,7 @@ public sealed class SpawnCard : Border
         GetCursorPos(out var p);
         var rect = _gameRect();
         bool inGame = !rect.IsEmpty && rect.Contains(new Point(p.X, p.Y));
-        // 拖到游戏外面松开：只取消，不从列表删卡
+        
         if (!inGame) return;
 
         double colF = (p.X - rect.Left - rect.Width * 0.075) / (rect.Width * 0.85 / 9.0);
@@ -626,7 +626,7 @@ public sealed class DragOutcome
     public int Col { get; init; }
 }
 
-/// <summary>拖拽时跟随鼠标的透明置顶小窗（卡牌快照）。</summary>
+
 sealed class DragGhost : Window
 {
     public DragGhost(BitmapSource bmp, int w, int h)

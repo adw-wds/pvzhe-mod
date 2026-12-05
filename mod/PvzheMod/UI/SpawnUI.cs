@@ -3,26 +3,26 @@ using Godot;
 
 namespace PvzheMod
 {
-    /// <summary>
-    /// 刷怪 / 刷卡选择栏：枚举所有植物/僵尸 ID（GetPacketIds），
-    /// 点击条目按当前模式操作：0=加入物品栏 1=刷出卡牌 2=刷出实物。
-    /// 用 ItemList 避免信号闭包（便于合并进主程序集）。
-    ///
-    /// ★★ 2026-09-24 改版：
-    ///   ① 格子不再写死"列 2-7 / 行 1-5"随机 —— 面板上可填**行/列**，
-    ///      留空才随机；面板上实时显示本关真实行列（GetMapColCount/GetMapRowCount）。
-    ///   ② 新增四个批量按钮：刷格 / 刷行 / 刷列 / 刷全屏，**都以填的行列为基准**。
-    ///      原先只有"全场填充"，而且它硬编码 1-8 列（本作是 9 列，最后一列永远刷不到）。
-    ///   ③ 修好反水失效：全场填充原来**没把魅惑参数传下去**，
-    ///      于是"开了反水但刷出来的东西不魅惑"。现在四条路径统一传。
-    ///   ④ 面板整体套 ScrollContainer：把窗口拉小/加东西之后，
-    ///      底部按钮不会再被挤出可视区（原来只能手动把窗口拖大）。
-    /// </summary>
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
     public static class SpawnUI
     {
         private static CanvasLayer _layer;
         private static PanelContainer _panel;
-        private static int _mode;          // 0=加物品栏 1=刷卡牌 2=刷实物
+        private static int _mode;          
         private static bool _showPlant = true;
         private static ItemList _list;
         private static Label _status;
@@ -30,7 +30,7 @@ namespace PvzheMod
         private static SpinBox _rowBox;
         private static SpinBox _colBox;
         private static List<string> _ids = new List<string>();
-        private static bool _charmSpawn;   // 刷出魅惑阵营（反转 camp）
+        private static bool _charmSpawn;   
 
         public static void Toggle(Node root)
         {
@@ -55,7 +55,7 @@ namespace PvzheMod
                 _panel.Size = new Vector2(500, 620);
                 _layer.AddChild(_panel);
 
-                // ★ 外层再套一层滚动容器：窗口矮的时候让内容滚，而不是把底部按钮裁掉。
+                
                 var outer = new ScrollContainer();
                 outer.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
                 outer.SizeFlagsVertical = Control.SizeFlags.ExpandFill;
@@ -71,7 +71,7 @@ namespace PvzheMod
                 title.AddThemeFontSizeOverride("font_size", 20);
                 vb.AddChild(title);
 
-                // 模式行
+                
                 var modeRow = new HBoxContainer();
                 modeRow.AddThemeConstantOverride("separation", 4);
                 vb.AddChild(modeRow);
@@ -80,7 +80,7 @@ namespace PvzheMod
                 var m2 = new Button(); m2.Text = "刷实物"; m2.Pressed += OnMode2; modeRow.AddChild(m2);
                 var close = new Button(); close.Text = "关闭"; close.Pressed += OnClose; modeRow.AddChild(close);
 
-                // 植物/僵尸切换 + 本关行列
+                
                 var catRow = new HBoxContainer();
                 catRow.AddThemeConstantOverride("separation", 4);
                 vb.AddChild(catRow);
@@ -93,7 +93,7 @@ namespace PvzheMod
                 _gridInfo.AddThemeFontSizeOverride("font_size", 13);
                 catRow.AddChild(_gridInfo);
 
-                // 魅惑阵营开关
+                
                 var charmRow = new HBoxContainer();
                 charmRow.AddThemeConstantOverride("separation", 4);
                 vb.AddChild(charmRow);
@@ -103,8 +103,8 @@ namespace PvzheMod
                 charmChk.Toggled += OnCharmSpawnToggled;
                 charmRow.AddChild(charmChk);
 
-                // ★ 目标格子：留空 = 随机。用 SpinBox 是因为它自带数字约束，
-                //   用户在游戏里多半是鼠标操作，拖一下箭头比敲键盘方便。
+                
+                
                 var posRow = new HBoxContainer();
                 posRow.AddThemeConstantOverride("separation", 6);
                 vb.AddChild(posRow);
@@ -120,7 +120,7 @@ namespace PvzheMod
                 _colBox.CustomArrowStep = 1;
                 posRow.AddChild(_colBox);
 
-                // 批量刷：全部以填的行列为基准
+                
                 var bulkRow = new HBoxContainer();
                 bulkRow.AddThemeConstantOverride("separation", 4);
                 vb.AddChild(bulkRow);
@@ -129,7 +129,7 @@ namespace PvzheMod
                 var bCol = new Button(); bCol.Text = "刷列"; bCol.Pressed += OnSpawnColumn; bulkRow.AddChild(bCol);
                 var bAll = new Button(); bAll.Text = "刷全屏"; bAll.Pressed += OnSpawnField; bulkRow.AddChild(bAll);
 
-                // 列表（ItemList：ItemSelected 带索引，无需闭包）
+                
                 var scroll = new ScrollContainer();
                 scroll.SizeFlagsVertical = Control.SizeFlags.ExpandFill;
                 scroll.CustomMinimumSize = new Vector2(0, 240);
@@ -186,8 +186,8 @@ namespace PvzheMod
                     for (int i = 0; i < _ids.Count; i++)
                     {
                         string id = _ids[i];
-                        _list.AddItem(GameCheats.GetPacketDisplayName(id));   // 显示图鉴中文名
-                        _list.SetItemMetadata(i, id);                          // metadata 存真实 ID
+                        _list.AddItem(GameCheats.GetPacketDisplayName(id));   
+                        _list.SetItemMetadata(i, id);                          
                     }
                 }
                 if (_status != null && GodotObject.IsInstanceValid(_status))
@@ -200,7 +200,7 @@ namespace PvzheMod
             catch (System.Exception ex) { Bootstrap.Log("SpawnUI 刷新异常: " + ex.Message); }
         }
 
-        /// <summary>读面板上填的行列。0 表示"随机"，返回是否真的要随机。</summary>
+        
         static void ReadTarget(out int row, out int col, out bool random)
         {
             row = _rowBox != null && GodotObject.IsInstanceValid(_rowBox) ? (int)_rowBox.Value : 0;
@@ -218,7 +218,7 @@ namespace PvzheMod
             return _list.GetItemMetadata(sel[0]).AsString();
         }
 
-        /// <summary>点条目 = 按当前模式在目标格子操作一次。</summary>
+        
         static void OnItemSelected(long index)
         {
             try
@@ -237,8 +237,8 @@ namespace PvzheMod
                 if (_mode == 0) ok = GameCheats.AddPacketToInventory(id, _charmSpawn);
                 else if (_mode == 1) ok = GameCheats.SpawnPacketToScene(id, grid, _charmSpawn);
                 else ok = GameCheats.SpawnCharacter(id, grid, _charmSpawn);
-                // ★ 日志把每次分支都写全：刷实物不生效时，靠"成功=False"和异常信息
-                //   就能区分是参数没接上还是游戏侧拒绝，不用盲猜。
+                
+                
                 Bootstrap.Log("SpawnUI: " + id + " 模式=" + _mode + " 行列=" + row + "," + col
                               + " 行随机=" + random + " 魅惑=" + _charmSpawn + " 成功=" + ok);
             }
@@ -250,7 +250,7 @@ namespace PvzheMod
         static void OnMode2() { _mode = 2; Bootstrap.Log("SpawnUI: 模式=刷实物"); }
         static void OnCharmSpawnToggled(bool on) { _charmSpawn = on; Bootstrap.Log("SpawnUI: 魅惑刷出=" + on); }
 
-        // ── 批量刷（一律走 GameCheats.SpawnRegion，它内部用本关真实行列） ──
+        
 
         static void OnSpawnCell() => Bulk("单个格子", GameCheats.SpawnScope.Cell);
         static void OnSpawnRow() => Bulk("整行", GameCheats.SpawnScope.Row);

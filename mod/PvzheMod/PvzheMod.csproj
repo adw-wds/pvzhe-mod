@@ -8,9 +8,12 @@
     <EnableDynamicLoading>true</EnableDynamicLoading>
 
     <!-- ★ 2026-10-08 修正：原 HintPath 写死 0.27，而该目录已被删除 ⇒ GodotSharp 引用失败
-         ⇒ 550 个 "未能找到类型 Node/Node2D/Vector2I"。改成可覆盖属性，默认指向当前在用的 0.33。
-         换版本时用 -p:GameDataDir="...\data_PlantsVsZombies_windows_x86_64" 覆盖即可，不用改文件。 -->
-    <GameDataDir Condition="'$(GameDataDir)' == ''"><你的游戏目录></GameDataDir>
+         ⇒ 550 个 "未能找到类型 Node/Node2D/Vector2I"。改成可覆盖属性，默认指向当前在用的 0.34。
+         换版本时用 -p:GameDataDir="...\data_PlantsVsZombies_windows_x86_64" 覆盖即可，不用改文件。
+         ★ 2026-12-05：加环境变量回退 —— 公开仓那份本行路径会被脱敏成 PATH_TO_GAME_DATA（合法 XML 文本），
+         使用者设 PVZHE_GAME_DATA_DIR 或传 -p:GameDataDir 即可构建。 -->
+    <GameDataDir Condition="'$(GameDataDir)' == '' and '$(PVZHE_GAME_DATA_DIR)' != ''">$(PVZHE_GAME_DATA_DIR)</GameDataDir>
+    <GameDataDir Condition="'$(GameDataDir)' == ''">PATH_TO_GAME_DATA</GameDataDir>
   </PropertyGroup>
   <ItemGroup>
     <!-- 引用游戏目录的 GodotSharp（Godot C# API） -->

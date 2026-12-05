@@ -8,9 +8,9 @@ using System.Windows.Threading;
 
 namespace PvzheRemote
 {
-    /// <summary>
-    /// 彩色律动滑条：彩虹渐变轨道（GradientStop 循环流动动画）+ 每段一个小白点刻度 + 数值显示。
-    /// </summary>
+    
+    
+    
     public partial class RainbowSlider : UserControl
     {
         readonly DispatcherTimer _anim;
@@ -36,7 +36,7 @@ namespace PvzheRemote
 
         public event EventHandler? ValueCommitted;
 
-        /// <summary>数值后缀（如 "x"、"×"），默认为空。</summary>
+        
         public string Suffix { get; set; } = "";
 
         public double Value

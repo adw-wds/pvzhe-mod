@@ -9,14 +9,14 @@ using System.Windows.Threading;
 
 namespace PvzheRemote
 {
-    /// <summary>
-    /// 联机独立窗口（仅电脑版）。
-    /// 三个分区：联机大厅 / 创建房间 / 加入房间；一旦进入房间，窗口直接切到「房间界面」。
-    /// 服务器只显示区域名（香港1区…），不出现域名/IP；玩家名默认用游戏存档名。
-    /// </summary>
+    
+    
+    
+    
+    
     public partial class NetWindow : Window
     {
-        /// <summary>玩家颜色（与游戏内光标、中继名单同一套 8 色板）。</summary>
+        
         static readonly string[] Palette = { "FF6B6B", "4DACFF", "06D6A0", "FFD166", "C77DFF", "FF9F1C", "2EC4B6", "F72585" };
 
         readonly DispatcherTimer _timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(2000) };
@@ -49,7 +49,7 @@ namespace PvzheRemote
             }
             CreateMaxBox.SelectedIndex = 1;
             SetMaxBox.SelectedIndex = 1;
-            // ★ 联机时强制关闭全部修改器：界面不再提供开关（控件已 IsEnabled=False）
+            
             CreateCheatsCheck.IsChecked = false;
             CreateLateCheck.IsChecked = true;
             SetCheatsCheck.IsChecked = false;
@@ -61,7 +61,7 @@ namespace PvzheRemote
             _timer.Start();
         }
 
-        // ================= 与 MOD 通信 =================
+        
 
         static async System.Threading.Tasks.Task<string> Cmd(string path)
         {
@@ -122,7 +122,7 @@ namespace PvzheRemote
             catch { return Brushes.Gray; }
         }
 
-        // ================= 解析 =================
+        
 
         void ParseStatus(string raw)
         {
@@ -171,9 +171,9 @@ namespace PvzheRemote
                 if (k == "state") state = v;
                 else if (k == "auth") auth = v;
             }
-            if (state != "Lobby" && state != "Signaling") return;   // 不在大厅时保留上次列表
-            // ★ 未鉴权（刚上线 / 刚离开房间重连）时 MOD 拿不到列表，返回的必然是空表。
-            //   这里直接保留上一次结果，否则大厅会先闪一下「暂时没有房间」再冒出房间。
+            if (state != "Lobby" && state != "Signaling") return;   
+            
+            
             if (auth == "0") return;
 
             _rooms.Clear();
@@ -185,7 +185,7 @@ namespace PvzheRemote
             }
         }
 
-        // ================= 界面刷新 =================
+        
 
         string MyName()
         {
@@ -216,7 +216,7 @@ namespace PvzheRemote
             {
                 if (_page != "room") ShowPage("room");
                 ApplyRoom();
-                ApplyFaction();     // 对战阵营卡片（非对战模式下自行隐藏）
+                ApplyFaction();     
             }
             else
             {
@@ -224,15 +224,15 @@ namespace PvzheRemote
                 if (_page == "lobby") ApplyLobby();
             }
 
-            // 连接状态提示（让用户分清"没连上服务器"和"大厅里没房间"）
-            // M5：顺带显示当前在线（中继连接数）。联机界面**只显示当前在线**，不显示当日在线。
+            
+            
             bool connected = state == "Lobby" || state == "Signaling" || state == "Relay" || state == "Playing";
             string live = Get("live");
             LobbyConnText.Text = connected
                 ? "已连接：" + Get("region") + "（" + StatePill.Text + "）" + (live.Length > 0 ? "· 在线 " + live : "")
                 : (Get("error").Length > 0 ? "未连接：" + Get("error") : "未连接服务器（点右侧按钮重连）");
 
-            // 延迟显示（自己到服务器的往返）
+            
             int pingMs = ParseI(Get("ping"));
             if (connected && pingMs > 0)
             {
@@ -274,7 +274,7 @@ namespace PvzheRemote
 
         void PlayerNameText_Update()
         {
-            // 自动填一次存档名（之后不再覆盖用户手输的值）
+            
             if (_nameLoaded) return;
             string s = Get("savename");
             if (string.IsNullOrEmpty(s)) s = Get("myname");
@@ -454,7 +454,7 @@ namespace PvzheRemote
                 + "    加密：" + (Get("e2e") == "1" ? "已加密" : "未启用")
                 + "    对局：" + (Get("started") == "1" ? "进行中（battle " + Get("battleId") + "）" : "未开始");
 
-            // 玩家列表
+            
             PeerPanel.Children.Clear();
             foreach (var p in _peers)
             {
@@ -521,7 +521,7 @@ namespace PvzheRemote
                 PeerPanel.Children.Add(row);
             }
 
-            // 房间设置（房主可改；进入房间时载入一次，避免覆盖正在输入的内容）
+            
             SettingsCard.IsEnabled = isHost;
             ApplySetBtn.IsEnabled = isHost;
             if (!_settingsLoaded)
@@ -529,16 +529,16 @@ namespace PvzheRemote
                 _settingsLoaded = true;
                 SelectCombo(SetMaxBox, Get("max"));
                 SetTtlBox.Text = ttl > 0 ? ttl + "" : "120";
-                SetCheatsCheck.IsChecked = false;   // 恒为关（联机强制关闭修改器）
+                SetCheatsCheck.IsChecked = false;   
                 SetLateCheck.IsChecked = Get("late") == "1";
                 SetBattleCheck.IsChecked = Get("battleMode") == "1";
                 SetBalanceCheck.IsChecked = Get("balance") == "1";
                 _pendingMask = ParseMask(Get("mask"));
                 foreach (var kv in _cheatChecks) kv.Value.IsChecked = (_pendingMask & kv.Key) != 0;
             }
-            _ = BuildCheatGridAsync();   // 名称表首次拿到后建表（已建则立即返回）
+            _ = BuildCheatGridAsync();   
 
-            // 选关卡片
+            
             string lk = Get("levelkey"), ln = Get("levelname");
             LevelCurText.Text = lk.Length > 0
                 ? "已选关卡：" + (ln.Length > 0 ? ln : lk) + "（开始对局时带所有人进这个关卡）"
@@ -546,7 +546,7 @@ namespace PvzheRemote
             LevelCard.IsEnabled = isHost;
             if (!_levelsLoaded) { HighlightLevelCats(); _ = LoadLevelsAsync(); }
 
-            // 操作按钮
+            
             StartBtn.IsEnabled = isHost && Get("started") != "1";
             EndBtn.IsEnabled = isHost && Get("started") == "1";
             CloseBtn.IsEnabled = isHost;
@@ -554,7 +554,7 @@ namespace PvzheRemote
                 ? "作为房主：进入你想玩的关卡后点「开始对局」，其他玩家会自动进入同一关卡。"
                 : "等待房主开始对局；房主开始后你会自动进入他所在的关卡。";
 
-            // 聊天
+            
             var dump = _chatDump;
             if (dump != _chatLast)
             {
@@ -575,7 +575,7 @@ namespace PvzheRemote
             }
         }
 
-        // ================= 选关 =================
+        
 
         static string CatName(string cat)
         {
@@ -726,9 +726,9 @@ namespace PvzheRemote
                 if (box.Items[i] as string == value) { box.SelectedIndex = i; return; }
         }
 
-        // ================= 进度遮罩 =================
+        
 
-        /// <summary>显示进度圈 + “当前在干什么”。</summary>
+        
         void ShowBusy(string what, string sub = "")
         {
             try
@@ -755,7 +755,7 @@ namespace PvzheRemote
             catch { }
         }
 
-        /// <summary>轮询等待进入房间（创建/加入后使用，不走 RefreshAsync 的重入锁）。</summary>
+        
         async System.Threading.Tasks.Task<bool> WaitInRoomAsync(int timeoutMs)
         {
             int waited = 0;
@@ -774,7 +774,7 @@ namespace PvzheRemote
             return Get("inRoom") == "1";
         }
 
-        /// <summary>取一条可读的失败原因（error 优先，其次 notice）。</summary>
+        
         string WhyFail()
         {
             string why = Get("error");
@@ -782,7 +782,7 @@ namespace PvzheRemote
             return why.Length > 0 ? why : "服务器没有回应，可先点「重新连接服务器」再试一次";
         }
 
-        // ================= 事件 =================
+        
 
         void TabLobby_Click(object s, RoutedEventArgs e) { ShowPage("lobby"); _ = RefreshAsync(); }
 
@@ -835,7 +835,7 @@ namespace PvzheRemote
                     + "&late=" + (CreateLateCheck.IsChecked == true ? "1" : "0")
                     + "&battle=" + (CreateBattleCheck.IsChecked == true ? "1" : "0")
                     + "&balance=" + (CreateBalanceCheck.IsChecked == true ? "1" : "0")
-                    + "&password=" + Uri.EscapeDataString(pass));   // ★ 必须叫 password：MOD 的 BuildNetSettings 读这个名
+                    + "&password=" + Uri.EscapeDataString(pass));   
 
                 _settingsLoaded = false;
 
@@ -874,7 +874,7 @@ namespace PvzheRemote
             {
                 string ret = await Cmd("/cmd?name=NetJoin&code=" + Uri.EscapeDataString(code)
                     + "&nick=" + Uri.EscapeDataString(MyName())
-                    + "&password=" + Uri.EscapeDataString(pass ?? ""));   // 与建房统一用 password（MOD 两个名字都收）
+                    + "&password=" + Uri.EscapeDataString(pass ?? ""));   
                 _settingsLoaded = false;
 
                 if (!ret.StartsWith("ok"))
@@ -939,8 +939,8 @@ namespace PvzheRemote
         async void LeaveBtn_Click(object s, RoutedEventArgs e)
         {
             await Cmd("/cmd?name=NetLeave");
-            // ★ 离开房间会断开中继连接，房间里的人也都不在了 —— 立刻丢掉旧列表，
-            //   否则界面上会残留一个已经不存在的房间（等人重新鉴权后才被刷掉）。
+            
+            
             _rooms.Clear();
             _settingsLoaded = false;
             await RefreshAsync();
@@ -952,9 +952,9 @@ namespace PvzheRemote
             int ttl = ParseI(SetTtlBox.Text.Trim());
             if (max < 2 || max > 8) max = 4;
             if (ttl < 5 || ttl > 1440) ttl = 120;
-            // ★ 参数名必须和 MOD 的 BuildNetSettings 对齐：【口令是 password 不是 pass】。
-            //   旧代码发 &pass=，而 MOD 只读 qs["password"] → 电脑版设的房间口令从来没生效过。
-            //   同时补上 mask（逐项允许作弊白名单），手机版一直有、电脑版从来没发。
+            
+            
+            
             await Cmd("/cmd?name=NetSet&max=" + max + "&ttl=" + ttl
                 + "&allowCheats=0"
                 + "&late=" + (SetLateCheck.IsChecked == true ? "1" : "0")
@@ -966,7 +966,7 @@ namespace PvzheRemote
             await RefreshAsync();
         }
 
-        // ================= 对战分边 =================
+        
 
         async void JoinPlantBtn_Click(object s, RoutedEventArgs e)
         {
@@ -980,17 +980,17 @@ namespace PvzheRemote
             await RefreshAsync();
         }
 
-        /// <summary>刷新对战阵营卡片（非对战模式下整张卡片隐藏）。
-        /// 人数平衡的置灰规则与手机版 NetUI、以及中继的仲裁用同一套算法：
-        /// 先把“自己”从原阵营摘掉再算，否则切边时自己会被重复计入。</summary>
+        
+        
+        
         void ApplyFaction()
         {
             if (FactionCard == null) return;
             bool battle = Get("battleMode") == "1";
             bool inRoom = Get("inRoom") == "1";
-            // ★ 不在房间时才隐藏。原来非对战模式直接 Collapsed —— 玩家勾选框没生效时
-            //   整块卡片凭空消失，既看不到阵营也看不到原因，只会觉得"没法选阵营"。
-            //   现在只要在房间里就显示，并用文字说明当前处于哪种模式、怎么切过去。
+            
+            
+            
             if (!inRoom)
             {
                 FactionCard.Visibility = Visibility.Collapsed;
@@ -1037,11 +1037,11 @@ namespace PvzheRemote
             return targetAfter <= otherAfter + 1;
         }
 
-        // ---- 逐项允许作弊（对齐手机版：手机能设 15 项白名单，电脑版以前只能设 4 项）----
+        
         readonly System.Collections.Generic.Dictionary<uint, CheckBox> _cheatChecks = new System.Collections.Generic.Dictionary<uint, CheckBox>();
         bool _cheatGridBuilt;
         uint _pendingMask = CheatBitsAll;
-        const uint CheatBitsAll = 0x7FFFFFFF;   // 全部允许（与 MOD 的 CheatBits.All 一致，够用即可）
+        const uint CheatBitsAll = 0x7FFFFFFF;   
 
         uint CheatMaskFromUi()
         {
@@ -1068,13 +1068,13 @@ namespace PvzheRemote
             return m;
         }
 
-        /// <summary>构建逐项允许作弊勾选表。名称由 MOD 的 NetCheatNames 提供，避免两头各维护一份。</summary>
+        
         async Task BuildCheatGridAsync()
         {
             if (_cheatGridBuilt) return;
             string ret = await Cmd("/cmd?name=NetCheatNames");
             int p = ret.IndexOf("names=", StringComparison.Ordinal);
-            if (p < 0) { _cheatGridBuilt = true; return; }   // 拿不到就不建（比如老版 DLL）
+            if (p < 0) { _cheatGridBuilt = true; return; }   
             foreach (var one in ret.Substring(p + 6).Trim().Split(';'))
             {
                 if (one.Length == 0) continue;

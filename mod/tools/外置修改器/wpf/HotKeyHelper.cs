@@ -6,7 +6,7 @@ using System.Windows.Interop;
 
 namespace PvzheRemote
 {
-    /// <summary>全局快捷键（RegisterHotKey）封装。用于 Alt+F8 快速呼出/隐藏窗口。</summary>
+    
     public static class HotKeyHelper
     {
         const int MOD_ALT = 0x0001;
@@ -19,10 +19,10 @@ namespace PvzheRemote
         [DllImport("user32.dll")]
         static extern bool UnregisterHotKey(IntPtr hWnd, int id);
 
-        public const int HOTKEY_ID = 0x5051;   // "PV" 任意
+        public const int HOTKEY_ID = 0x5051;   
         static HwndSource? _src;
 
-        /// <summary>注册热键。key = 虚拟键码（如 (uint)Key.F8 需转义）。</summary>
+        
         public static bool Register(Window win, System.Windows.Input.Key key, Action callback)
         {
             IntPtr hwnd = new WindowInteropHelper(win).Handle;

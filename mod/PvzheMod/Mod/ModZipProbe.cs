@@ -4,13 +4,13 @@ using Godot;
 
 namespace PvzheMod.Mod;
 
-/// <summary>
-/// Task 1 临时探针。验证 AOT 裁剪 + 注入环境下的两类可用性：
-///   1) Godot.ZipReader 能否读取 .pvzmod（决定 Task 7 走"游戏内解包"还是"仅目录包"）
-///   2) Task 2~5 纯逻辑层能否真实运行 —— 重点验 HashSet / Dictionary(StringComparer)
-///      / List.Sort / string.Join / Encoding.UTF8.GetString（仓库记忆里这些有运行时炸的历史）
-/// 结论写 mod_log.txt。验证完成后本文件可整文件删除。
-/// </summary>
+
+
+
+
+
+
+
 public static class ModZipProbe
 {
     public static string Run(string zipAbsPath)
@@ -24,7 +24,7 @@ public static class ModZipProbe
         return line;
     }
 
-    // 不用委托/lambda：仓库记忆记录过 MOD 内委托派发会抛 EntryPointNotFoundException
+    
     static string ProbeZip(string zipAbsPath)
     {
         try
@@ -57,7 +57,7 @@ public static class ModZipProbe
                 text = "ENC-EX:" + ex.Message;
             }
 
-            // 顺带验一下缺失条目是否安全返回 null（Task 7 会依赖这个行为）
+            
             var missing = zr.ReadFile("payload/not_exist.txt");
 
             zr.Close();
@@ -76,7 +76,7 @@ public static class ModZipProbe
     {
         try
         {
-            // --- 1) 清单解析（ModJson 手写解析器 + 校验 + 依赖约束） ---
+            
             string cfgA = "{\"schema\":1,\"id\":\"probe.a\",\"name\":\"探针A\",\"version\":\"1.0.0\","
                         + "\"author\":\"probe\",\"description\":\"d\","
                         + "\"dependencies\":{\"probe.b\":\">=1.0\"},\"loadAfter\":[\"probe.b\"],"
@@ -88,18 +88,18 @@ public static class ModZipProbe
             var rb = ModMetaParser.Parse(cfgB);
             if (!rb.Ok) return "metaB-err:" + rb.Error;
 
-            // 顺带验非法清单是否被正确拒绝（错误串必须带 [MOD] 前缀）
+            
             var bad = ModMetaParser.Parse("{\"schema\":1,\"id\":\"BAD ID\",\"name\":\"x\",\"version\":\"1\",\"author\":\"y\"}");
             var badInfo = bad.Ok ? "BAD-ACCEPTED" : (bad.Error != null && bad.Error.StartsWith("[MOD]") ? "rejected" : "wrong-prefix");
 
-            // --- 2) 排序 + 冲突（HashSet / Dictionary / List.Sort / StringComparer.Ordinal） ---
+            
             var items = new List<ModPlanItem>();
             var ia = new ModPlanItem { Id = "probe.a", Meta = ra.Meta };
             ia.ContentKeys.Add("plant/探针花");
             ia.ContentKeys.Add("plant/共享花");
             var ib = new ModPlanItem { Id = "probe.b", Meta = rb.Meta };
             ib.ContentKeys.Add("plant/共享花");
-            items.Add(ia);      // 故意乱序：a 依赖 b，但 a 先入列表
+            items.Add(ia);      
             items.Add(ib);
 
             var plan = ModPlanner.Build(items, "1.0");
@@ -113,8 +113,8 @@ public static class ModZipProbe
             var lose = plan.Losers.ContainsKey("plant/共享花") ? plan.Losers["plant/共享花"] : "<none>";
             var keptA = plan.Order.Count > 0 ? plan.Order[0].ContentKeys.Count : -1;
 
-            // --- 3) 环检测（string.Join + 分组用的 HashSet/Dictionary） ---
-            var c1 = new ModPlanProblemKind[0];   // 仅确认枚举可用
+            
+            var c1 = new ModPlanProblemKind[0];   
             var cyc = new List<ModPlanItem>();
             var m1 = new ModMeta { Id = "cyc.1", Name = "c1", Version = "1.0", Author = "p", VersionValue = ModVersion.Parse("1.0") };
             m1.Dependencies.Add(new KeyValuePair<string, string>("cyc.2", ""));
@@ -125,7 +125,7 @@ public static class ModZipProbe
             var cplan = ModPlanner.Build(cyc, "1.0");
             var cycleMsg = cplan.Problems.Count > 0 ? cplan.Problems[0].Detail : "<none>";
 
-            // --- 4) 版本比较与约束 ---
+            
             var cmp = ModVersion.Parse("1.2.3").CompareTo(ModVersion.Parse("1.2"));
 
             return "ok order=[" + order + "] problems=" + plan.Problems.Count

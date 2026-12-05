@@ -6,7 +6,7 @@ namespace PvzheMod
 {
     public static partial class GameCheats
     {
-        // ===== 全局植物属性覆盖（所有关卡生效，制作器导出的 plant_overrides.txt）=====
+        
         static string GlobalOverridesPath()
         {
             if (_globalOverridesPath != null) return _globalOverridesPath;
@@ -46,14 +46,14 @@ namespace PvzheMod
             catch (System.Exception ex) { Bootstrap.Log("全局属性覆盖加载异常: " + ex.Message); }
         }
 
-        /// <summary>全局覆盖是否有效（供 UI 显示条数）。</summary>
+        
         public static int GetGlobalOverrideCount()
         {
             try { EnsureGlobalOverridesLoaded(); return _globalOverrides == null ? 0 : _globalOverrides.Count; }
             catch { return 0; }
         }
 
-        /// <summary>清除全局属性覆盖（清内存 + 清文件）。</summary>
+        
         public static void ClearGlobalOverrides()
         {
             try
@@ -70,7 +70,7 @@ namespace PvzheMod
             catch { }
         }
 
-        /// <summary>每帧应用全局属性覆盖（OnFrame 调用，降频 5 帧）。</summary>
+        
         static void ApplyGlobalOverrides()
         {
             try
@@ -82,7 +82,7 @@ namespace PvzheMod
             catch { }
         }
 
-        /// <summary>控制台快捷键触发（事件监听+轮询共用）：300ms 防重，确保一次按键只开关一次。</summary>
+        
         public static void ToggleConsoleIfIdle()
         {
             double now = (double)Time.GetTicksMsec();
@@ -91,7 +91,7 @@ namespace PvzheMod
             OpenConsolePanel();
         }
 
-        /// <summary>从 MOD 面板打开/关闭游戏原生控制台（toggle：再点一次关闭）。</summary>
+        
         public static void OpenConsolePanel()
         {
             try
@@ -101,9 +101,9 @@ namespace PvzheMod
                 var top = (tree != null && tree.Root != null) ? tree.Root : _consoleRoot;
                 var cm = FindNodeByName(top, "CommandManager");
                 if (cm == null) { Bootstrap.Log("打开控制台: 控制台未加载"); return; }
-                // 打开前强制整树 Always（双保险：即使 EnableConsole 首帧失败，打开时也确保暂停后控件可点）
+                
                 SetProcessModeAlways(cm);
-                // toggle：读当前 _guiLayer.Visible，取反后 SetCommandLayerVisible（官方：_guiLayer.Visible + GetTree().Paused）
+                
                 bool visible = false;
                 if (FindPropOrFieldVal(cm, "_guiLayer") is Godot.CanvasLayer gl) visible = gl.Visible;
                 var m = FindMethodExact(cm.GetType(), "SetCommandLayerVisible", new[] { typeof(bool) });
@@ -123,7 +123,7 @@ namespace PvzheMod
             catch (System.Exception ex) { Bootstrap.Log("打开控制台异常: " + ex.Message); }
         }
 
-        /// <summary>递归把节点整棵树 ProcessMode 设为 Always（暂停树时仍响应输入），返回设置节点数。</summary>
+        
         static int SetProcessModeAlways(Node n)
         {
             int count = 0;
@@ -137,7 +137,7 @@ namespace PvzheMod
             return count;
         }
 
-        /// <summary>场景树里按名字找节点（含子节点递归）。</summary>
+        
         static Node FindNodeByName(Node start, string name)
         {
             if (start == null) return null;

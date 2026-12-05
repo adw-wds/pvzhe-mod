@@ -1,15 +1,15 @@
 using System;
 
-/// <summary>
-/// 轻量 keyed-hash / 随机数（纯 System，不依赖 System.Security.Cryptography 以免 .NET AOT 裁剪）。
-/// 用于中继鉴权挑战响应与帧完整性标记。强度足以抵挡扫描与随意滥用；更强的传输加密见 spec（AES-GCM，M2）。
-/// </summary>
+
+
+
+
 public static class NetCrypto
 {
     const ulong P1 = 0x100000001B3UL;
     const ulong P2 = 0x9E3779B97F4A7C15UL;
 
-    /// <summary>计算 keyed hash（8 字节）。相同 key+data 必得相同结果，两端共用。</summary>
+    
     public static byte[] KeyedHash(string key, byte[] data)
     {
         unchecked
@@ -58,7 +58,7 @@ public static class NetCrypto
         }
     }
 
-    /// <summary>定时安全比较（避免长度/内容时序泄漏）。</summary>
+    
     public static bool SlowEquals(byte[] a, byte[] b)
     {
         if (a == null || b == null || a.Length != b.Length) return false;
@@ -67,7 +67,7 @@ public static class NetCrypto
         return diff == 0;
     }
 
-    /// <summary>生成 8 字节挑战 nonce（时间 + 计数器混合；仅用于一次性挑战）。</summary>
+    
     public static byte[] Nonce8()
     {
         unchecked
@@ -85,7 +85,7 @@ public static class NetCrypto
         }
     }
 
-    /// <summary>把字节数组转成 16 进制（日志/比对用）。</summary>
+    
     public static string Hex(byte[] b)
     {
         if (b == null) return "";

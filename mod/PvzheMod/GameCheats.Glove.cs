@@ -3,10 +3,10 @@ using Godot;
 
 namespace PvzheMod
 {
-    /// <summary>手套挪动：局中点击植物拿起、点空地放置（partial 拆分自 GameCheats）。</summary>
+    
     public static partial class GameCheats
     {
-        // ================= 手套挪动（局中移动植物） =================
+        
         static bool _gloveDown;
         static Node2D _glovePlant;
         static Vector2 _gloveOffset;
@@ -36,7 +36,7 @@ namespace PvzheMod
                 {
                     Vector2 np = _glovePlant.GetGlobalMousePosition() + _gloveOffset;
                     _glovePlant.GlobalPosition = np;
-                    // 移动过程中也同步逻辑位置缓存（游戏用 physicsFrame 缓存位置，不同步会被拉回原位）
+                    
                     try
                     {
                         var setM = _glovePlant.GetType().GetMethod("SetLogicalGlobalPosition", new Type[] { typeof(Vector2) });
@@ -112,7 +112,7 @@ namespace PvzheMod
                     catch { }
                 }
                 plant.GlobalPosition = pos;
-                // 同步逻辑位置缓存：游戏用 physicsFrame 缓存位置，不更新 SetLogicalGlobalPosition 会被拉回原位
+                
                 try
                 {
                     var setM = plant.GetType().GetMethod("SetLogicalGlobalPosition", new Type[] { typeof(Vector2) });
@@ -129,7 +129,7 @@ namespace PvzheMod
             try
             {
                 var t = plant.GetType();
-                // 读旧格子（触发 OnGridPositionChanged 通知用）
+                
                 Vector2I oldGrid = default;
                 try
                 {
@@ -137,7 +137,7 @@ namespace PvzheMod
                     if (gf != null && gf.FieldType == typeof(Vector2I)) oldGrid = (Vector2I)gf.GetValue(plant);
                 }
                 catch { }
-                // _gridPos 是角色/植物的真实格子字段（原版用它在物理帧同步位置），必须放最前
+                
                 foreach (var name in new[] { "_gridPos", "gridPos", "theGridPos", "cell", "gridPosition", "theRow", "theCol", "row", "col", "_row", "_col" })
                 {
                     try
@@ -155,7 +155,7 @@ namespace PvzheMod
                     }
                     catch { }
                 }
-                // 触发游戏官方的格子变化通知（更新格子注册表 + 地面高度组件），让游戏认可新格子（否则原生层按旧行把植物拉回）
+                
                 if (oldGrid != gridPos)
                 {
                     try
@@ -165,7 +165,7 @@ namespace PvzheMod
                     }
                     catch { }
                 }
-                // 取消原生 cell-move 补间动画干扰（防止游戏把位置 tween 回旧格）
+                
                 try
                 {
                     var cm = t.GetMethod("CancelCellMoveTween", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public);

@@ -6,16 +6,16 @@ namespace PvzheMod
 {
     public static partial class GameCheats
     {
-        // ===== 刷怪倍数 =====
+        
         static readonly System.Collections.Generic.Dictionary<string, double> _spawnOrigNums = new System.Collections.Generic.Dictionary<string, double>();
         static int _spawnMultLastWave = -1;
         static object _spawnMultCfg;
 
-        /// <summary>刷怪倍数：把 wave 配置每波 spawn（小写字段）的 num（小写，Int32）从原始值 × 倍数。
-        /// 结构（0.26 实测）：TowerDefenseManager.Instance.currentControl（字段）→ GetFeature("Wave")
-        /// → TowerDefenseBattleFeatureWave.config = TowerDefenseLevelWaveManagerConfig → .wave(属性) = Array&lt;TowerDefenseLevelWaveConfig&gt;
-        /// → 每波 .spawn(字段) = Array&lt;TowerDefenseLevelSpawnConfig&gt; → 每条 .num(Int32 字段)/.zombie/.line。
-        /// 波次变化时应用（当前波+下一波），原始 num 首次保存，改倍数后后续波用新倍数。关卡切换重置。</summary>
+        
+        
+        
+        
+        
         public static void ApplySpawnMultiplier()
         {
             try
@@ -24,18 +24,18 @@ namespace PvzheMod
                 if (mult <= 1) return;
                 var tdm = GetTdmInstance();
                 if (tdm == null || _tdmType == null) return;
-                object control = FindFieldVal(tdm, "currentControl");   // 字段（官方 CommandManager IL 确认）
+                object control = FindFieldVal(tdm, "currentControl");   
                 if (control == null) control = FindPropOrFieldVal(tdm, "currentControl");
                 if (control == null) return;
                 object wave = null;
-                // 1) GetFeature("Wave")（官方 TowerDefenseControlNew.GetFeature(StringName) 查 features 字典；用 FindMethodExact 避开泛型歧义）
+                
                 try
                 {
                     var gf = FindMethodExact(control.GetType(), "GetFeature", new Type[] { typeof(Godot.StringName) });
                     if (gf != null) wave = gf.Invoke(control, new object[] { new Godot.StringName("Wave") });
                 }
                 catch { }
-                // 2) 兜底：遍历 features 字典找 TowerDefenseBattleFeatureWave 值
+                
                 if (wave == null) wave = FindWaveFeatureInstance(control);
                 if (wave == null)
                 {
@@ -44,23 +44,23 @@ namespace PvzheMod
                 }
                 var cfg = FindPropOrFieldVal(wave, "config");
                 if (cfg == null) return;
-                // 关卡切换：cfg 变化 → 重置上次波次
+                
                 if (!ReferenceEquals(_spawnMultCfg, cfg)) { _spawnMultCfg = cfg; _spawnMultLastWave = -1; _spawnOrigNums.Clear(); }
                 int curWave = 0;
                 var cw = FindFieldVal(wave, "currentWave");
                 if (cw is int cwi) curWave = cwi;
                 else if (cw is double cwd) curWave = (int)cwd;
-                if (curWave == _spawnMultLastWave) return;   // 每波只应用一次
+                if (curWave == _spawnMultLastWave) return;   
                 _spawnMultLastWave = curWave;
-                var waveArr = FindPropOrFieldVal(cfg, "wave");   // get_wave 属性
+                var waveArr = FindPropOrFieldVal(cfg, "wave");   
                 if (!(waveArr is System.Collections.IEnumerable waveEnum)) return;
                 int waveIdx = 0;
                 foreach (var waveObj in waveEnum)
                 {
                     if (waveObj == null) { waveIdx++; continue; }
-                    // 只处理当前波和下一波（前面的已生成过，改也没意义）
+                    
                     if (waveIdx != curWave && waveIdx != curWave + 1) { waveIdx++; continue; }
-                    // spawn 是小写字段（Array<TowerDefenseLevelSpawnConfig>）
+                    
                     var spawnList = FindFieldVal(waveObj, "spawn");
                     if (spawnList == null) spawnList = FindFieldVal(waveObj, "Spawn");
                     if (spawnList == null) spawnList = FindPropOrFieldVal(waveObj, "spawn");
@@ -72,7 +72,7 @@ namespace PvzheMod
                         try
                         {
                             string key = waveIdx + "_" + spIdx;
-                            // num 是小写 Int32 字段（0.26 实测），兜底大写 Num double
+                            
                             var numF = spawnObj.GetType().GetField("num", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
                             if (numF == null) numF = spawnObj.GetType().GetField("Num", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
                             double curVal = -1;
@@ -115,8 +115,8 @@ namespace PvzheMod
             catch (System.Exception ex) { Bootstrap.Log("刷怪倍数异常: " + ex.Message); }
         }
 
-        /// <summary>遍历 TowerDefenseControlNew 的 features 字典，找类型为 TowerDefenseBattleFeatureWave 的实例
-        /// （GetFeature("Wave") 失败时的兜底，不依赖 key 名）。</summary>
+        
+        
         static object FindWaveFeatureInstance(object control)
         {
             try
@@ -156,13 +156,13 @@ namespace PvzheMod
             {
                 var t = obj.GetType();
                 if (t == null) return false;
-                // 卡牌冷却：TowerDefenseInGamePacketShow 用 coldDownOpen / coldDownTimer
+                
                 if (t.Name.Contains("PacketShow"))
                 {
                     var p = t.GetProperty("coldDownOpen", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
                     if (p != null && p.PropertyType == typeof(bool) && (bool)p.GetValue(obj))
                     {
-                        // 注意：.NET 9 下 PropertyInfo.SetValue 会 MissingMethodException，必须用 setter Invoke
+                        
                         var setter = p.GetSetMethod(true);
                         if (setter != null) setter.Invoke(obj, new object[] { false });
                     }
@@ -171,7 +171,7 @@ namespace PvzheMod
                         tf.SetValue(obj, 0.0);
                     return true;
                 }
-                // 旧逻辑（部分配置/其他组件）
+                
                 var f = t.GetField("overridePacketCooldown", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
                 if (f != null && f.FieldType == typeof(double))
                 {
@@ -184,7 +184,7 @@ namespace PvzheMod
             return false;
         }
 
-        /// <summary>无限阳光：把 TowerDefenseManager 的阳光设为 9999。</summary>
+        
         static void ApplySun()
         {
             try

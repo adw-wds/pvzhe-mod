@@ -4,20 +4,20 @@ using System.Text;
 
 namespace PvzheMod;
 
-/// <summary>
-/// 自定义卡牌（子项目3，MVP 占位）：仅解析 config.json + 缓存定义字典，不注册进游戏。
-/// MVP 语义：卡牌=植物/僵尸的"卡面"绑定（displayName + 图 + 阳光），实际种植走其引用对象，
-/// 完整卡牌展示/种植逻辑留 SP4 或后续扩展。
-/// AOT 纪律：禁 System.IO/Path/System.Text.Json；文件 Godot.FileAccess，JSON Godot.Json 手写。
-/// </summary>
+
+
+
+
+
+
 public static class CustomCardManager
 {
-    /// <summary>卡牌名 → 解析后的 def（MVP 仅缓存定义，List/Remove 用）。</summary>
+    
     static readonly Dictionary<string, CustomCardDef> _cards = new();
 
-    // ==================== 命令入口 ====================
+    
 
-    /// <summary>CustomCardLoad：读 config.json → 解析 → 缓存 def → 返回 ok。MVP 仅存定义。</summary>
+    
     public static string Load(string file)
     {
         try
@@ -31,7 +31,7 @@ public static class CustomCardManager
             if (def == null || string.IsNullOrWhiteSpace(def.Name)) return "err:bad-config";
             def.Dir = GetDirOf(file);
             _cards[def.Name] = def;
-            // SP8: 卡牌图标：项目目录有 icon.png 则替换卡牌图标（探测式，失败仅日志）
+            
             CustomProjectManager.ApplyCardIcon(def.Dir, def);
             Bootstrap.Log("自定义卡牌已加载: " + def.Name + " 费用=" + def.Cost + " 冷却=" + def.Cooldown
                 + " 图鉴名=" + def.DisplayName);
@@ -40,7 +40,7 @@ public static class CustomCardManager
         catch (Exception ex) { Bootstrap.Log("自定义卡牌 Load 异常: " + ex.Message); return "err:bad-config"; }
     }
 
-    /// <summary>CustomCardList：JSON [{name,cost,cooldown,displayName}]。</summary>
+    
     public static string List()
     {
         var sb = new StringBuilder("[");
@@ -58,13 +58,13 @@ public static class CustomCardManager
         return sb.ToString();
     }
 
-    /// <summary>CustomCardRemove：清 _cards。返回 ok/err:not-found。</summary>
+    
     public static string Remove(string name)
     {
         return _cards.Remove(name) ? "ok" : "err:not-found";
     }
 
-    /// <summary>已加载卡牌项目名（游戏内面板列出用）。</summary>
+    
     public static System.Collections.Generic.List<string> LoadedNames()
     {
         return new System.Collections.Generic.List<string>(_cards.Keys);
@@ -75,8 +75,8 @@ public static class CustomCardManager
         return string.IsNullOrEmpty(s) ? "" : s.Replace("\\", "\\\\").Replace("\"", "\\\"");
     }
 
-    // ==================== 手写 JSON 解析（Godot.Json） ====================
-    // 兼容统一模型（spec）：卡牌属性可放顶层（cost/cooldown/displayName/desc），也可放 "card" 子对象。
+    
+    
 
     static CustomCardDef ParseCardDef(string text)
     {
@@ -94,7 +94,7 @@ public static class CustomCardManager
                 DisplayName = GetStr(d, "displayName", name),
                 Desc = GetStr(d, "desc", ""),
             };
-            // spec 统一模型：卡牌属性在 "card" 子对象（覆盖顶层默认）
+            
             var cd = GetDict(d, "card");
             if (cd != null)
             {
@@ -152,7 +152,7 @@ public static class CustomCardManager
         return def;
     }
 
-    /// <summary>取 config 文件所在目录（不含文件名）。</summary>
+    
     static string GetDirOf(string path)
     {
         int idx = -1;
@@ -162,15 +162,15 @@ public static class CustomCardManager
     }
 }
 
-/// <summary>自定义卡牌定义（config.json 数据）。字段名与 spec/plan 一致；Frame 复用 CustomFrameDef（卡面图标用 idle）。</summary>
+
 public sealed class CustomCardDef
 {
     public string Name = "";
     public int Cost = 125;
     public double Cooldown = 7.5;
-    public string DisplayName = "";   // 图鉴名（默认=项目名）
-    public string Desc = "";          // 图鉴描述
+    public string DisplayName = "";   
+    public string Desc = "";          
     public string Dir = "";
-    public Godot.Texture2D cardIcon = null;   // SP8: 应用 icon.png 后存入（卡牌卡面图标，游戏内面板可显示）
+    public Godot.Texture2D cardIcon = null;   
     public CustomFrameDef Frame = new();
 }

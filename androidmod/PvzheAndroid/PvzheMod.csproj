@@ -7,7 +7,7 @@
     <RootNamespace>PvzheMod</RootNamespace>
     <EnableDynamicLoading>true</EnableDynamicLoading>
 
-    <!-- ★ 2026-10-08 修正：原 HintPath 指向 <你的游戏目录>
+    <!-- ★ 2026-10-08 修正：原 HintPath 指向 PATH_TO_GAME_DATA
          ⇒ 826 个 "未能找到类型或命名空间名 Godot"。
          手机版 APK 解压目录是 CHANGE_ME_ANDROID_APK_DIR（2026-11-21 从 032 改）。
          换版本时可用 -p:AndroidAssetsDir="...\assets" 覆盖，不用改文件。

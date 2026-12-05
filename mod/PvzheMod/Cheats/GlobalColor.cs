@@ -4,27 +4,27 @@ using Godot;
 
 namespace PvzheMod
 {
-    /// <summary>
-    /// 文字律动组件（v1.0 架构重构）：只负责"非战斗场景"的文字彩虹 shader + 主题色。
-    /// 调度由 FrameDriver 统一管理（加载检测/战斗检测/游戏速度/模块顺序），这里不包含任何调度逻辑。
-    /// 性能关键：颜色 Meta 缓存（同色跳过 AddThemeColorOverride）；收集只在场景切换 + 低频刷新。
-    /// </summary>
+    
+    
+    
+    
+    
     public static class GlobalColor
     {
         private static float _t;
-        private static float _tq;               // 量化时间：色相每 0.2 步进（约 10 帧同色），ApplyColor 缓存命中免全量重算
+        private static float _tq;               
         private static int _refresh;
         private static int _btnTimer;
         private static bool _logged;
         private static Node _collectedScene;
-        private static readonly List<Control> _labels = new List<Control>();   // Label/RichTextLabel（shader 渐变）
-        private static readonly List<Control> _buttons = new List<Control>();  // Button（主题色渐变）
+        private static readonly List<Control> _labels = new List<Control>();   
+        private static readonly List<Control> _buttons = new List<Control>();  
         private static Shader _shader;
-        private static ShaderMaterial _sharedMat;   // 所有 Label 共享，性能优化
-        private static float _lastSpeed = -1f;      // 缓存上次 speed，变化才 SetShaderParameter
-        private static float _lastStyle = -1f;      // 缓存上次 style
-        private static int _mountTimer;             // shader 挂载遍历降频器
-        private const string ColorMetaKey = "pzmColorCache";   // 颜色缓存 meta（同色跳过 AddThemeColorOverride）
+        private static ShaderMaterial _sharedMat;   
+        private static float _lastSpeed = -1f;      
+        private static float _lastStyle = -1f;      
+        private static int _mountTimer;             
+        private const string ColorMetaKey = "pzmColorCache";   
 
         static string ShaderCode()
         {
@@ -61,18 +61,18 @@ namespace PvzheMod
                 + "}\n";
         }
 
-        /// <summary>由 FrameDriver 每帧调用（仅非战斗场景）：文字律动主逻辑（纯组件，无调度）。</summary>
+        
         public static void Tick(Node root)
         {
             try
             {
                 if (root == null || !GodotObject.IsInstanceValid(root)) return;
-                // 律动开关：Enabled 可彻底关闭律动
+                
                 if (!ModSettings.Enabled) return;
                 if (!_logged) { _logged = true; Bootstrap.Log("OnFrame 运行中"); }
 
                 _t += 0.02f * ModSettings.Speed;
-                _tq = (float)Math.Round(_t * 5f) / 5f;   // 量化：同色保持约 10 帧 → 缓存命中 → 少 AddThemeColorOverride
+                _tq = (float)Math.Round(_t * 5f) / 5f;   
 
                 if (_shader == null)
                 {
@@ -83,11 +83,11 @@ namespace PvzheMod
                 }
 
                 var tree = root.GetTree();
-                // 从场景树根收集，覆盖弹窗/CanvasLayer/HUD 等所有层
+                
                 Node target = tree != null && tree.Root != null ? tree.Root : root;
 
-                // 场景变化时立即重收集；每 120 帧刷新一次（性能模式 360 帧），覆盖动态新增控件
-                // 关键：必须用 includeInternal 遍历（GetChildren(true)），UI/角色在 internal 节点下
+                
+                
                 if (_collectedScene != target || ++_refresh >= (ModSettings.PerfMode ? 360 : 120))
                 {
                     _refresh = 0;
@@ -95,7 +95,7 @@ namespace PvzheMod
                     _labels.Clear();
                     _buttons.Clear();
                     CollectControls(target);
-                    // 文字单色模式 或 大量文字（如图鉴）：不挂 shader，走纯色主题
+                    
                     if (ModSettings.TextColorMode != 0 || _labels.Count > 200)
                     {
                         foreach (var l in _labels) _buttons.Add(l);
@@ -103,13 +103,13 @@ namespace PvzheMod
                     }
                 }
 
-                // 共享材质：time 每帧必须更新；speed/style 缓存后仅变化时设置
+                
                 _sharedMat.SetShaderParameter("time", _t);
                 if (_lastSpeed != ModSettings.Speed) { _lastSpeed = ModSettings.Speed; _sharedMat.SetShaderParameter("speed", _lastSpeed); }
                 if (_lastStyle != (float)ModSettings.Style) { _lastStyle = (float)ModSettings.Style; _sharedMat.SetShaderParameter("style", _lastStyle); }
                 if (_sharedMat.GetShaderParameter("sat").VariantType == Variant.Type.Nil) _sharedMat.SetShaderParameter("sat", 0.6f);
 
-                // Label/RichTextLabel：shader 渐变材质挂载（每 20 帧遍历一次；已挂的跳过）
+                
                 if (_labels.Count > 0 && ++_mountTimer >= 20)
                 {
                     _mountTimer = 0;
@@ -126,8 +126,8 @@ namespace PvzheMod
                     }
                 }
 
-                // 主题色：带缓存（同色跳过 AddThemeColorOverride——Godot theme 重算开销大，是卡顿根因）；
-                // 控件多时自动降频；性能模式 30 帧。量化色相保证同色持续约 10 帧 → 缓存大量命中。
+                
+                
                 int btnEvery = ModSettings.PerfMode ? 30 : (_labels.Count + _buttons.Count > 100 ? 12 : 8);
                 if ((_labels.Count > 0 || _buttons.Count > 0) && ++_btnTimer >= btnEvery)
                 {
@@ -146,7 +146,7 @@ namespace PvzheMod
             }
         }
 
-        /// <summary>带缓存设置主题色：同色跳过 AddThemeColorOverride（Godot theme 重算开销大——卡顿根因）。</summary>
+        
         static void ApplyColor(List<Control> list, Color c)
         {
             for (int i = 0; i < list.Count; i++)
@@ -157,7 +157,7 @@ namespace PvzheMod
                 {
                     Color pc;
                     try { pc = (Color)ctl.GetMeta(ColorMetaKey); } catch { pc = new Color(-1f, -1f, -1f, -1f); }
-                    if (pc == c) continue;   // 同色跳过（避免重复 AddThemeColorOverride）
+                    if (pc == c) continue;   
                 }
                 ctl.SetMeta(ColorMetaKey, c);
                 ctl.AddThemeColorOverride("font_color", c);
@@ -193,8 +193,8 @@ namespace PvzheMod
             }
         }
 
-        /// <summary>includeInternal 递归收集 Label/RichTextLabel（_labels）和 Button/ItemList/Tree（_buttons）。
-        /// 战斗 UI/角色在 internal 节点下，必须用 GetChildren(true)。</summary>
+        
+        
         static void CollectControls(Node node)
         {
             foreach (var child in node.GetChildren(true))

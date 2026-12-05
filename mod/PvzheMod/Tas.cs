@@ -6,23 +6,23 @@ using Godot;
 
 namespace PvzheMod
 {
-    /// <summary>
-    /// TAS（仅电脑端）：暂停 / 单帧步进 / 变速 / 帧号 / 帧级命令录制回放。
-    ///
-    /// 为什么能暂停整个游戏：FrameDriver 的 Tick 挂在 SceneTree.ProcessFrame 上（暂停也照常触发），
-    /// 所以本类每帧都能跑；暂停用 SceneTree.Paused（游戏节点默认 Inherit → 全部停住），
-    /// 单帧则「解除暂停 → 放过 1 个 ProcessFrame → 立刻再暂停」，等价推进约 1 个物理帧。
-    ///
-    /// 边界（如实说明）：
-    ///   · 变速走 Engine.TimeScale，和「游戏速度」相乘；暂停时 TimeScale 不动（靠 Paused 停）。
-    ///   · 存档 = 复用布阵快照（战场单位 + 阳光 + 波次由 BoardSave 覆盖），不含 RNG 内部状态。
-    ///   · 录制的是「发进来的指令流」（/cmd、/set 等），不是原始键鼠；回放按帧号重放。
-    /// </summary>
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
     public static class Tas
     {
         const string TAG = "[TAS]";
 
-        /// <summary>仅电脑端开放（手机版同一份 DLL，用系统名判）。</summary>
+        
         public static bool Supported
         {
             get
@@ -37,20 +37,20 @@ namespace PvzheMod
         public static bool Replaying { get { return _replaying; } }
 
         static bool _paused;
-        static int _stepLeft;          // >0 = 还要放行几个 ProcessFrame
+        static int _stepLeft;          
         static long _frame;
         static SceneTree _tree;
 
-        // 热键边沿检测（F7 单帧 / F8 暂停 / F9 录制 / F10 回放）
+        
         static bool _pF7, _pF8, _pF9, _pF10;
 
-        // 命令流录制：每条 "帧号\t指令"
+        
         static readonly List<string> _rec = new List<string>();
         static bool _recording;
         static bool _replaying;
         static int _replayCursor;
 
-        /// <summary>由 FrameDriver 每帧调用（ProcessFrame，暂停也会触发）。</summary>
+        
         public static void Tick(Node root)
         {
             if (!Supported) return;
@@ -65,7 +65,7 @@ namespace PvzheMod
                 PollHotkeys(tree);
                 ApplyTimeScale();
 
-                // 单帧：放行期间不重复暂停
+                
                 if (_stepLeft > 0)
                 {
                     if (tree.Paused) tree.Paused = false;
@@ -109,7 +109,7 @@ namespace PvzheMod
             if (KeyEdge(Key.F10, ref _pF10)) { if (_replaying) StopReplay(); else StartReplay(); }
         }
 
-        // ---------------- 暂停 / 步进 ----------------
+        
         public static bool TogglePause()
         {
             _paused = !_paused;
@@ -124,7 +124,7 @@ namespace PvzheMod
             if (_paused != on) TogglePause();
         }
 
-        /// <summary>推进 n 帧（会自动先暂停）。</summary>
+        
         public static void Step(int n)
         {
             if (!Supported) return;
@@ -132,10 +132,10 @@ namespace PvzheMod
             if (n > 600) n = 600;
             _paused = true;
             _stepLeft = n;
-            if (_tree != null) _tree.Paused = false;   // 先放行，Tick 里倒数
+            if (_tree != null) _tree.Paused = false;   
         }
 
-        // ---------------- 变速 ----------------
+        
         public static void SetSpeed(float s)
         {
             if (s < 0.1f) s = 0.1f;
@@ -144,7 +144,7 @@ namespace PvzheMod
             try { ModSettings.Save(); } catch { }
         }
 
-        // ---------------- 存档 / 读档（复用布阵快照） ----------------
+        
         public static string SaveSlot(int slot)
         {
             if (slot < 1 || slot > 9) return "err:slot";
@@ -163,7 +163,7 @@ namespace PvzheMod
             return r;
         }
 
-        // ---------------- 命令流录制 / 回放 ----------------
+        
         public static void StartRecord()
         {
             _rec.Clear();
@@ -193,7 +193,7 @@ namespace PvzheMod
             Bootstrap.Log(TAG + " 回放停止");
         }
 
-        /// <summary>录制钩子：RemoteServer 处理完一条指令后调用（回放期间不重复录）。</summary>
+        
         public static void NoteCommand(string path)
         {
             if (!Supported || !_recording || _replaying) return;
@@ -223,7 +223,7 @@ namespace PvzheMod
             }
         }
 
-        // ---------------- 状态 ----------------
+        
         public static string StatusText()
         {
             if (!Supported) return "pc-only";

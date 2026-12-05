@@ -4,17 +4,17 @@ using Godot;
 
 namespace PvzheMod
 {
-    /// <summary>
-    /// 游戏内自定义项目面板（子项目8 Task 1）。
-    /// CanvasLayer Layer=150 ProcessMode=Always 挂 SceneTree.Root：列出全部已加载自定义项目
-    /// （植物/僵尸/子弹/卡牌），一键种植/刷出，不依赖外置修改器。
-    /// 打开：F9（GameCheats.OnFrame 边沿轮询）或外置 /cmd OpenProjectPanel。
-    /// AOT 纪律：禁 System.IO/Path/System.Text.Json/PropertyInfo.SetValue；纯 Godot Control 构建，
-    /// 数据直接读各 Manager 公开注册表（植物 CustomPlantManager.Dict / 僵尸/子弹/卡牌 LoadedNames 访问器）。
-    /// </summary>
+    
+    
+    
+    
+    
+    
+    
+    
     public sealed class CustomProjectPanel : CanvasLayer
     {
-        static CustomProjectPanel _inst;   // 唯一实例（懒加载，首次打开创建）
+        static CustomProjectPanel _inst;   
         static readonly Dictionary<string, string> _typeNames = new()
         {
             ["plant"] = "植物",
@@ -32,7 +32,7 @@ namespace PvzheMod
         string _curType = "plant";
         readonly Dictionary<string, Button> _tabBtns = new();
 
-        /// <summary>显示/隐藏切换（懒加载：首次构建并挂 root）。外部入口（RemoteServer/GameCheats）。</summary>
+        
         public static void Toggle()
         {
             try
@@ -47,7 +47,7 @@ namespace PvzheMod
             catch (Exception ex) { Bootstrap.Log("自定义项目面板 Toggle 异常: " + ex.Message); }
         }
 
-        /// <summary>创建实例：挂 SceneTree.Root + 构建 UI。失败返回 null（已记录日志）。</summary>
+        
         static CustomProjectPanel Create()
         {
             try
@@ -80,14 +80,14 @@ namespace PvzheMod
             Bootstrap.Log("自定义项目面板: " + (_panel.Visible ? "打开" : "关闭"));
         }
 
-        // ==================== UI 构建 ====================
+        
 
         void _Build()
         {
             _panel = new PanelContainer();
             _panel.Name = "Panel";
             var sb = new StyleBoxFlat();
-            sb.BgColor = new Color(0.07f, 0.09f, 0.12f, 0.94f);          // 深色半透明底
+            sb.BgColor = new Color(0.07f, 0.09f, 0.12f, 0.94f);          
             sb.SetBorderWidthAll(1);
             sb.BorderColor = new Color(0.35f, 0.55f, 0.85f, 0.9f);
             sb.SetCornerRadiusAll(8);
@@ -95,7 +95,7 @@ namespace PvzheMod
             sb.ShadowSize = 12;
             sb.SetContentMarginAll(10);
             _panel.AddThemeStyleboxOverride("panel", sb);
-            // 居中固定尺寸（CanvasLayer 无父布局，用锚点+偏移）
+            
             _panel.AnchorLeft = _panel.AnchorRight = 0.5f;
             _panel.AnchorTop = _panel.AnchorBottom = 0.5f;
             _panel.OffsetLeft = -200f; _panel.OffsetTop = -250f;
@@ -107,7 +107,7 @@ namespace PvzheMod
             _rootBox.AddThemeConstantOverride("separation", 8);
             _panel.AddChild(_rootBox);
 
-            // 标题行：标题 + 关闭
+            
             var header = new HBoxContainer();
             header.AddThemeConstantOverride("separation", 8);
             _rootBox.AddChild(header);
@@ -127,7 +127,7 @@ namespace PvzheMod
             close.Pressed += () => ToggleVisible();
             header.AddChild(close);
 
-            // tab 行：植物/僵尸/子弹/卡牌
+            
             _tabs = new HBoxContainer();
             _tabs.AddThemeConstantOverride("separation", 6);
             _rootBox.AddChild(_tabs);
@@ -143,7 +143,7 @@ namespace PvzheMod
                 _tabBtns[type] = tb;
             }
 
-            // 列表滚动区
+            
             _scroll = new ScrollContainer();
             _scroll.CustomMinimumSize = new Vector2(360, 360);
             _scroll.SizeFlagsVertical = Control.SizeFlags.ExpandFill;
@@ -153,7 +153,7 @@ namespace PvzheMod
             _list.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
             _scroll.AddChild(_list);
 
-            // 状态文字
+            
             _status = new Label();
             _status.Text = "";
             _status.AddThemeFontSizeOverride("font_size", 13);
@@ -164,7 +164,7 @@ namespace PvzheMod
             RefreshTabHighlight();
         }
 
-        // ==================== 数据 / 列表 ====================
+        
 
         void SwitchTab(string type)
         {
@@ -182,7 +182,7 @@ namespace PvzheMod
             }
         }
 
-        /// <summary>按当前 tab 从对应 Manager 注册表读取项目名列表并重建列表 UI。</summary>
+        
         void RefreshList()
         {
             try
@@ -202,7 +202,7 @@ namespace PvzheMod
 
         static string TypeName(string type) => _typeNames.TryGetValue(type, out var n) ? n : type;
 
-        /// <summary>从各 Manager 注册表取已加载项目名（植物走公开 Dict；僵尸/子弹/卡牌走 LoadedNames 访问器）。</summary>
+        
         static List<string> GetLoadedNames(string type)
         {
             switch (type)
@@ -243,7 +243,7 @@ namespace PvzheMod
             _list.AddChild(row);
         }
 
-        // ==================== 动作 ====================
+        
 
         void SpawnPlant(string name)
         {
@@ -275,10 +275,10 @@ namespace PvzheMod
             }
         }
 
-        /// <summary>随机可种植格：行/列都在**地图实际范围**内随机（GetMapRowCount/GetMapColCount 探测，
-        /// 兜底 5 行 9 列）。★ 这里用 0-based（与 CustomProject 种植流程的约定一致），
-        /// 而 SpawnUI 那边是 1-based（GetMapGridPos 会 +1）—— 两者不要互相抄。
-        /// 原来列写死成 0..8，换到列数不同的自制关卡就会越界或刷不到边列。</summary>
+        
+        
+        
+        
         static Vector2I RandomGridPos()
         {
             int rows = GameCheats.GetMapRowCount();

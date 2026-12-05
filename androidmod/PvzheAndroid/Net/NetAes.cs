@@ -1,19 +1,19 @@
 using System;
 
-/// <summary>
-/// 纯托管 AES-256-GCM（认证加密）。
-/// ★ 严禁改用 System.Security.Cryptography.AesGcm：手机版 Godot Mono AOT 下该类型
-///   依赖原生库且会被裁剪（见 NetCrypto.cs 同款约定）。
-/// 实现范围：AES-256（Nr=14）块加密 + CTR + GHASH + GCM AEAD。
-/// 只实现加密方向（CTR 与 GCM 都只需要正向块加密），因此不含逆 S-box / 解密轮。
-/// 正确性由 NIST GCM 标准测试向量保证（relay/PvzheCryptoTests）。
-///
-/// 线程模型：一个实例持有一份轮密钥与复用缓冲，**不保证线程安全**。
-/// 协议层应每个方向（或每条连接）各持一个实例。
-/// </summary>
+
+
+
+
+
+
+
+
+
+
+
 public sealed class NetAesGcm
 {
-    // ---------- AES S-box（FIPS 197） ----------
+    
     static readonly byte[] Sbox = new byte[256]
     {
         0x63,0x7c,0x77,0x7b,0xf2,0x6b,0x6f,0xc5,0x30,0x01,0x67,0x2b,0xfe,0xd7,0xab,0x76,
@@ -34,17 +34,17 @@ public sealed class NetAesGcm
         0x8c,0xa1,0x89,0x0d,0xbf,0xe6,0x42,0x68,0x41,0x99,0x2d,0x0f,0xb0,0x54,0xbb,0x16,
     };
 
-    /// <summary>轮常量（AES-256 需要 rcon[1..7]）。</summary>
+    
     static readonly byte[] Rcon = { 0x00, 0x01, 0x02, 0x04, 0x08, 0x10, 0x20, 0x40, 0x80, 0x1b, 0x36 };
 
-    const int Nr = 14;         // AES-256 轮数
-    const int Nk = 8;          // AES-256 密钥字数
-    const int RkWords = 4 * (Nr + 1);   // 60
+    const int Nr = 14;         
+    const int Nk = 8;          
+    const int RkWords = 4 * (Nr + 1);   
 
     readonly uint[] _rk = new uint[RkWords];
-    readonly byte[] _s = new byte[16];   // 轮状态（列主序 + 行位移暂存别处）
+    readonly byte[] _s = new byte[16];   
     readonly byte[] _t = new byte[16];
-    readonly byte[] _h = new byte[16];   // GHASH 子密钥 H = E(K, 0^16)
+    readonly byte[] _h = new byte[16];   
 
     public NetAesGcm(byte[] key32)
     {
@@ -54,7 +54,7 @@ public sealed class NetAesGcm
         BlocksEncryptRaw(_h, 0, _h, 0);
     }
 
-    // ================= AES 核心 =================
+    
 
     static byte Xtime(byte x) => (byte)((x << 1) ^ ((x & 0x80) != 0 ? 0x1b : 0));
 
@@ -72,22 +72,22 @@ public sealed class NetAesGcm
             uint temp = _rk[i - 1];
             if (i % Nk == 0)
             {
-                temp = (temp << 8) | (temp >> 24);      // RotWord
+                temp = (temp << 8) | (temp >> 24);      
                 temp = SubWord(temp);
                 temp ^= (uint)(Rcon[i / Nk] << 24);
             }
             else if (i % Nk == 4)
             {
-                temp = SubWord(temp);                    // AES-256 额外 SubWord
+                temp = SubWord(temp);                    
             }
             _rk[i] = _rk[i - Nk] ^ temp;
         }
     }
 
-    /// <summary>加密一个 16 字节块。src/dst 可同缓冲。</summary>
+    
     void BlocksEncryptRaw(byte[] src, int si, byte[] dst, int di)
     {
-        // 初始 AddRoundKey（列主序：state[c*4+r] 对应 input[r + 4c]）
+        
         for (int c = 0; c < 4; c++)
         {
             uint k = _rk[c];
@@ -99,7 +99,7 @@ public sealed class NetAesGcm
 
         for (int round = 1; round <= Nr; round++)
         {
-            // SubBytes + ShiftRows：out[r][c] = Sbox(in[r][(c+r) mod 4])
+            
             for (int c = 0; c < 4; c++)
             {
                 for (int r = 0; r < 4; r++)
@@ -108,7 +108,7 @@ public sealed class NetAesGcm
 
             if (round != Nr)
             {
-                // MixColumns
+                
                 for (int c = 0; c < 4; c++)
                 {
                     byte a0 = _t[c * 4], a1 = _t[c * 4 + 1], a2 = _t[c * 4 + 2], a3 = _t[c * 4 + 3];
@@ -123,7 +123,7 @@ public sealed class NetAesGcm
                 for (int i = 0; i < 16; i++) _s[i] = _t[i];
             }
 
-            // AddRoundKey
+            
             for (int c = 0; c < 4; c++)
             {
                 uint k = _rk[round * 4 + c];
@@ -137,12 +137,12 @@ public sealed class NetAesGcm
         for (int i = 0; i < 16; i++) dst[di + i] = _s[i];
     }
 
-    // ================= CTR =================
+    
 
-    /// <summary>
-    /// CTR 模式异或（加密与解密同一操作）。iv 为 12 字节前缀，counter 为 4 字节大端计数器起始值。
-    /// data 原地修改。
-    /// </summary>
+    
+    
+    
+    
     public void CtrXor(byte[] iv12, uint counter, byte[] data, int off, int len)
     {
         if (data == null || len <= 0) return;
@@ -167,18 +167,18 @@ public sealed class NetAesGcm
         }
     }
 
-    // ================= GHASH =================
+    
 
     void Xor16(byte[] a, byte[] b)
     {
         for (int i = 0; i < 16; i++) a[i] ^= b[i];
     }
 
-    /// <summary>
-    /// GHASH 单步：y = (y ^ x) * H。
-    /// ★ 必须「先异或再乘」，不是「y ^= x*H」—— 两者不等价，写成后者会让 tag 全错
-    ///   （NIST 向量 TC14/TC15/TC16 会立即暴露，而空输入的 TC13 依然通过，很有迷惑性）。
-    /// </summary>
+    
+    
+    
+    
+    
     void GfMulStep(byte[] y, byte[] x)
     {
         var t = new byte[16];
@@ -218,7 +218,7 @@ public sealed class NetAesGcm
         for (int i = 0; i < 8; i++) b[off + i] = (byte)(v >> (56 - 8 * i));
     }
 
-    /// <summary>S = GHASH(H, A, C)，含尾部长度块。</summary>
+    
     void GHash(byte[] y, byte[] aad, int aOff, int aLen, byte[] cipher, int cOff, int cLen)
     {
         for (int i = 0; i < 16; i++) y[i] = 0;
@@ -238,9 +238,9 @@ public sealed class NetAesGcm
         b[12] = (byte)(c >> 24); b[13] = (byte)(c >> 16); b[14] = (byte)(c >> 8); b[15] = (byte)c;
     }
 
-    /// <summary>
-    /// 计算 J0。96 位 IV 直接用 IV||0x00000001；其他长度按规范用 GHASH 派生。
-    /// </summary>
+    
+    
+    
     void DeriveJ0(byte[] iv, byte[] j0)
     {
         if (iv != null && iv.Length == 12)
@@ -250,7 +250,7 @@ public sealed class NetAesGcm
         }
         else
         {
-            // J0 = GHASH(H, {}, IV)
+            
             for (int i = 0; i < 16; i++) j0[i] = 0;
             int len = iv != null ? iv.Length : 0;
             if (len > 0) GHashBlocks(j0, iv, 0, len);
@@ -260,12 +260,12 @@ public sealed class NetAesGcm
         }
     }
 
-    // ================= GCM AEAD =================
+    
 
-    /// <summary>
-    /// 认证加密。返回 密文 || tag16（长度 = plain.Length + 16）。
-    /// nonce 推荐 12 字节；aad 可为 null。
-    /// </summary>
+    
+    
+    
+    
     public byte[] Seal(byte[] nonce, byte[] aad, byte[] plain)
     {
         int pLen = plain != null ? plain.Length : 0;
@@ -276,7 +276,7 @@ public sealed class NetAesGcm
 
         var outBuf = new byte[pLen + 16];
 
-        // C = GCTR(K, inc32(J0), P)
+        
         var ctr = new byte[16];
         for (int i = 0; i < 16; i++) ctr[i] = j0[i];
         Inc32(ctr);
@@ -296,7 +296,7 @@ public sealed class NetAesGcm
             pos += n; c++;
         }
 
-        // T = E(K, J0) ^ GHASH(H, A, C)
+        
         var s = new byte[16];
         GHash(s, aad, 0, aLen, outBuf, 0, pLen);
         var ej0 = new byte[16];
@@ -306,9 +306,9 @@ public sealed class NetAesGcm
         return outBuf;
     }
 
-    /// <summary>
-    /// 认证解密。sealedData 为 密文||tag16。认证失败返回 null（绝不返回未认证明文）。
-    /// </summary>
+    
+    
+    
     public byte[] Open(byte[] nonce, byte[] aad, byte[] sealedData)
     {
         if (sealedData == null || sealedData.Length < 16) return null;
@@ -318,7 +318,7 @@ public sealed class NetAesGcm
         var j0 = new byte[16];
         DeriveJ0(nonce, j0);
 
-        // 先校验 tag（先认证后解密）
+        
         var s = new byte[16];
         GHash(s, aad, 0, aLen, sealedData, 0, pLen);
         var ej0 = new byte[16];
@@ -353,12 +353,12 @@ public sealed class NetAesGcm
         return plain;
     }
 
-    // ================= 低层便捷封装（协议层用） =================
+    
 
-    /// <summary>
-    /// 用「4 字节方向前缀 + 8 字节序号」组成 12 字节 nonce 加密（序号单调递增，天然防重放）。
-    /// aad 可为 null。
-    /// </summary>
+    
+    
+    
+    
     public static byte[] SealWithSeq(byte[] key32, uint prefix, ulong seq, byte[] aad, byte[] plain)
     {
         var nonce = MakeNonce(prefix, seq);
@@ -366,7 +366,7 @@ public sealed class NetAesGcm
         return aes.Seal(nonce, aad, plain);
     }
 
-    /// <summary>配合 SealWithSeq 的解密；失败返回 null。</summary>
+    
     public static byte[] OpenWithSeq(byte[] key32, uint prefix, ulong seq, byte[] aad, byte[] sealedData)
     {
         var nonce = MakeNonce(prefix, seq);

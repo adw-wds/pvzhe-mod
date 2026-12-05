@@ -3,21 +3,21 @@ using Godot;
 
 namespace PvzheMod
 {
-    /// <summary>
-    /// 刷怪 / 刷卡选择栏：枚举所有植物/僵尸 ID（GetPlantList/GetZombieList），
-    /// 点击条目按当前模式操作：0=加入物品栏 1=刷出卡牌 2=刷出实物。
-    /// 用 ItemList 避免信号闭包（便于合并进主程序集）。
-    /// </summary>
+    
+    
+    
+    
+    
     public static class SpawnUI
     {
         private static CanvasLayer _layer;
         private static PanelContainer _panel;
-        private static int _mode;          // 0=加物品栏 1=刷卡牌 2=刷实物
+        private static int _mode;          
         private static bool _showPlant = true;
         private static ItemList _list;
         private static Label _status;
         private static List<string> _ids = new List<string>();
-        private static bool _charmSpawn;   // 刷出魅惑阵营（反转 camp）
+        private static bool _charmSpawn;   
 
         public static void Toggle(Node root)
         {
@@ -51,7 +51,7 @@ namespace PvzheMod
                 title.AddThemeFontSizeOverride("font_size", 20);
                 vb.AddChild(title);
 
-                // 模式行
+                
                 var modeRow = new HBoxContainer();
                 modeRow.AddThemeConstantOverride("separation", 4);
                 vb.AddChild(modeRow);
@@ -60,7 +60,7 @@ namespace PvzheMod
                 var m2 = new Button(); m2.Text = "刷实物"; m2.Pressed += OnMode2; modeRow.AddChild(m2);
                 var close = new Button(); close.Text = "关闭"; close.Pressed += OnClose; modeRow.AddChild(close);
 
-                // 植物/僵尸切换
+                
                 var catRow = new HBoxContainer();
                 catRow.AddThemeConstantOverride("separation", 4);
                 vb.AddChild(catRow);
@@ -70,7 +70,7 @@ namespace PvzheMod
                 _status.AddThemeFontSizeOverride("font_size", 13);
                 catRow.AddChild(_status);
 
-                // 魅惑阵营开关
+                
                 var charmRow = new HBoxContainer();
                 charmRow.AddThemeConstantOverride("separation", 4);
                 vb.AddChild(charmRow);
@@ -80,7 +80,7 @@ namespace PvzheMod
                 charmChk.Toggled += OnCharmSpawnToggled;
                 charmRow.AddChild(charmChk);
 
-                // 全场填充（自选卡刷满全场）
+                
                 var fillRow = new HBoxContainer();
                 fillRow.AddThemeConstantOverride("separation", 4);
                 vb.AddChild(fillRow);
@@ -89,7 +89,7 @@ namespace PvzheMod
                 fillBtn.Pressed += OnFillField;
                 fillRow.AddChild(fillBtn);
 
-                // 列表（ItemList：ItemSelected 带索引，无需闭包）
+                
                 var scroll = new ScrollContainer();
                 scroll.SizeFlagsVertical = Control.SizeFlags.ExpandFill;
                 vb.AddChild(scroll);
@@ -136,8 +136,8 @@ namespace PvzheMod
                     for (int i = 0; i < _ids.Count; i++)
                     {
                         string id = _ids[i];
-                        _list.AddItem(GameCheats.GetPacketDisplayName(id));   // 显示图鉴中文名
-                        _list.SetItemMetadata(i, id);                          // metadata 存真实 ID
+                        _list.AddItem(GameCheats.GetPacketDisplayName(id));   
+                        _list.SetItemMetadata(i, id);                          
                     }
                 }
                 if (_status != null && GodotObject.IsInstanceValid(_status))
@@ -158,7 +158,7 @@ namespace PvzheMod
                 else
                     id = _ids[(int)index];
                 if (string.IsNullOrEmpty(id)) return;
-                // 行索引从 1 开始（GetMapGridPos 返回 +1），有效行 1..5——之前用 0..4 会往上错一格
+                
                 var grid = new Vector2I(GD.RandRange(2, 7), GD.RandRange(1, 5));
                 bool ok;
                 if (_mode == 0) ok = GameCheats.AddPacketToInventory(id, _charmSpawn);

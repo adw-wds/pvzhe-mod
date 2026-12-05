@@ -3,18 +3,18 @@ using System.Collections.Generic;
 using Godot;
 using PvzheMod;
 
-/// <summary>
-/// 联机面板（游戏内）。
-/// 手机：由 ModUI 的「联机面板」按钮调用 Toggle()；电脑：游戏内面板已下线，改用外置修改器的「联机」窗口。
-///
-/// ★ 2026-09-12 重做：旧版是「固定位置 (12,40) 的 384×460 滚动条」，没有标题栏/关闭按钮，
-///   状态、服务器、建房、玩家、15 项作弊、踢人、聊天全挤在一条竖列里 —— 手机上既拖不动也关不掉。
-///   新版对齐电脑版结构：**可拖动标题栏 + ✕ 关闭 + 四个页签（大厅/创建/加入/房间）+ 触摸滚动内容区**。
-///   服务器只显示区域名（香港1区…），不再暴露裸域名。
-/// </summary>
+
+
+
+
+
+
+
+
+
 public static class NetUI
 {
-    // ---- 面板尺寸/定位 ----
+    
     const float PanelW = 560f;
     const float PanelH = 620f;
     const float MinPanelW = 360f;
@@ -26,16 +26,16 @@ public static class NetUI
     static bool _built;
     static ulong _lastRefreshMs;
 
-    // ---- 拖动 ----
+    
     static bool _dragging;
 
-    // ---- 页签 ----
+    
     static string _page = "lobby";
     static readonly Dictionary<string, Button> _tabs = new Dictionary<string, Button>();
     static readonly Dictionary<string, ScrollContainer> _pages = new Dictionary<string, ScrollContainer>();
     static bool _autoSwitchedToRoom;
 
-    // ---- 各页控件 ----
+    
     static Label _statusBar, _noticeBar;
     static Label _lobbyHint;
     static VBoxContainer _roomListBox;
@@ -44,14 +44,14 @@ public static class NetUI
 
     static LineEdit _cNameEdit, _cTtlEdit, _cPassEdit;
     static CheckButton _cLate;
-    // ---- 对战模式 ----
-    static CheckButton _cBattle;      // 建房页：对战模式
-    static CheckButton _cBalance;     // 建房页：人数平衡
-    static CheckButton _sBattle;      // 房间页房主设置：对战模式
-    static CheckButton _sBalance;     // 房间页房主设置：人数平衡
-    static Label _factionHint;        // 房间页：分边提示
-    static Button _factionPlant;      // 房间页：加入植物方
-    static Button _factionZombie;     // 房间页：加入僵尸方
+    
+    static CheckButton _cBattle;      
+    static CheckButton _cBalance;     
+    static CheckButton _sBattle;      
+    static CheckButton _sBalance;     
+    static Label _factionHint;        
+    static Button _factionPlant;      
+    static Button _factionZombie;     
     static OptionButton _cMaxBox;
 
     static LineEdit _jCodeEdit, _jPassEdit;
@@ -68,7 +68,7 @@ public static class NetUI
     static readonly List<string> _lines = new List<string>();
     static readonly List<string> _chatSeen = new List<string>();
 
-    // ================= 构建 =================
+    
     public static void Ensure(Node root)
     {
         if (_layer != null && GodotObject.IsInstanceValid(_layer)) return;
@@ -92,7 +92,7 @@ public static class NetUI
         root3.AddThemeConstantOverride("separation", 8);
         _panel.AddChild(root3);
 
-        // ---- 标题栏（拖动把手 + 关闭）----
+        
         var title = new PanelContainer();
         var tsb = new StyleBoxFlat();
         tsb.BgColor = new Color(0.16f, 0.30f, 0.26f, 0.95f);
@@ -114,7 +114,7 @@ public static class NetUI
         title.GuiInput += OnTitleGuiInput;
         root3.AddChild(title);
 
-        // ---- 页签 ----
+        
         var tabRow = new HBoxContainer();
         root3.AddChild(tabRow);
         AddTab(tabRow, "lobby", "联机大厅");
@@ -122,13 +122,13 @@ public static class NetUI
         AddTab(tabRow, "join", "加入房间");
         AddTab(tabRow, "room", "我的房间");
 
-        // ---- 内容宿主：每页一个 ScrollContainer，叠放铺满 ----
+        
         var host = new Control
         {
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
             SizeFlagsVertical = Control.SizeFlags.ExpandFill,
             ClipContents = true,
-            // ★ 这个最小值不能大：手机上视口矮的时候，300 会把底部的状态栏/提示栏挤到面板外面去
+            
             CustomMinimumSize = new Vector2(0, 80)
         };
         root3.AddChild(host);
@@ -137,7 +137,7 @@ public static class NetUI
         BuildJoinPage(host);
         BuildRoomPage(host);
 
-        // ---- 底部状态条 ----
+        
         root3.AddChild(new HSeparator());
         _statusBar = new Label { Text = "状态：Offline", AutowrapMode = TextServer.AutowrapMode.WordSmart };
         root3.AddChild(_statusBar);
@@ -202,7 +202,7 @@ public static class NetUI
         return l;
     }
 
-    // ================= 页：联机大厅 =================
+    
     static void BuildLobbyPage(Node host)
     {
         var vb = PageBox(NewPage(host, "lobby"));
@@ -251,7 +251,7 @@ public static class NetUI
         vb.AddChild(_roomListBox);
     }
 
-    // ================= 页：创建房间 =================
+    
     static void BuildCreatePage(Node host)
     {
         var vb = PageBox(NewPage(host, "create"));
@@ -267,7 +267,7 @@ public static class NetUI
         rowMax.AddChild(new Label { Text = "人数上限" });
         _cMaxBox = new OptionButton();
         for (int i = 2; i <= NetConstants.MaxPlayers; i++) _cMaxBox.AddItem(i + " 人");
-        _cMaxBox.Selected = 2;   // 默认 4 人
+        _cMaxBox.Selected = 2;   
         rowMax.AddChild(_cMaxBox);
         rowMax.AddChild(new Label { Text = "存活(分)" });
         _cTtlEdit = new LineEdit { Text = "120", CustomMinimumSize = new Vector2(70, 0) };
@@ -280,12 +280,12 @@ public static class NetUI
         rowPass.AddChild(_cPassEdit);
         vb.AddChild(rowPass);
 
-        // 联机时修改器一律强制关闭（两端必须一致，否则表现不同步），所以建房页不再提供作弊开关；
-        // 同理也没有“逐项允许”——那些勾选框和“强制关作弊”相互矛盾，已移除。
+        
+        
         _cLate = new CheckButton { Text = "允许中途加入", ButtonPressed = true };
         vb.AddChild(_cLate);
 
-        // 对战模式：开了之后房间页会出现分边入口，双方各占草坪一半互相对打
+        
         _cBattle = new CheckButton { Text = "对战模式（植物 vs 僵尸）" };
         vb.AddChild(_cBattle);
         _cBalance = new CheckButton { Text = "人数平衡（两边人数差不超过 1）", ButtonPressed = true };
@@ -299,7 +299,7 @@ public static class NetUI
                 MaxPlayers = (byte)(_cMaxBox.Selected + 2),
                 TtlMinutes = ParseByte(_cTtlEdit.Text, RoomSettings.MaxTtlMinutes, 0, RoomSettings.MaxTtlMinutes),
                 Password = _cPassEdit.Text ?? "",
-                AllowCheats = false,          // 联机强制关作弊（UI 已不提供开关）
+                AllowCheats = false,          
                 AllowLateJoin = _cLate.ButtonPressed,
                 BattleMode = _cBattle.ButtonPressed,
                 BalanceTeams = _cBalance.ButtonPressed,
@@ -321,7 +321,7 @@ public static class NetUI
         });
     }
 
-    // ================= 页：加入房间 =================
+    
     static void BuildJoinPage(Node host)
     {
         var vb = PageBox(NewPage(host, "join"));
@@ -358,8 +358,8 @@ public static class NetUI
         vb.AddChild(joinBtn);
     }
 
-    // ================= 房间内：选关（房主） =================
-    // ★ 与电脑版外置修改器一致：选关卡片就放在「我的房间」页里（不单开页签），只有房主能点。
+    
+    
     static string _levelCat = "adv";
     static VBoxContainer _levelListBox;
     static Label _levelCurText;
@@ -382,7 +382,7 @@ public static class NetUI
         _levelCountText = new Label { Text = "", AutowrapMode = TextServer.AutowrapMode.WordSmart, Modulate = new Color(0.7f, 0.76f, 0.82f) };
         vb.AddChild(_levelCountText);
 
-        // 分类行（两行铺开，手机上不挤）
+        
         var cats = new string[] { "adv", "fun", "challenge", "puzzle", "survival", "daily", "online" };
         var catNames = new string[] { "冒险", "娱乐", "挑战", "拼图", "生存", "每日", "在线" };
         var catRow = new HBoxContainer();
@@ -425,7 +425,7 @@ public static class NetUI
         });
     }
 
-    /// <summary>重建关卡列表（分类切换/刷新时调用）。列表最多渲染 200 条，防手机卡顿。</summary>
+    
     static void RefreshLevelList()
     {
         if (_levelListBox == null || !GodotObject.IsInstanceValid(_levelListBox)) return;
@@ -478,7 +478,7 @@ public static class NetUI
             _levelCountText.Text = "共 " + list.Count + " 关" + (editable ? "" : "（只有房主可以选择）");
     }
 
-    // ================= 页：我的房间 =================
+    
     static void BuildRoomPage(Node host)
     {
         var vb = PageBox(NewPage(host, "room"));
@@ -505,12 +505,12 @@ public static class NetUI
         rowBattle.AddChild(_endBtn);
         vb.AddChild(rowBattle);
 
-        // ★ 选关卡片就在房间页里（和电脑版一致）
+        
         BuildLevelSection(vb);
 
-        // ★ 对战模式：分边入口（仅对战模式显示）。
-        //   两边人数与按钮可用性在 Refresh() 里按中继下发的名单实时刷新：
-        //   人数多的一方按钮置灰，真正仲裁仍在中继（客户端只做提示）。
+        
+        
+        
         vb.AddChild(Section("对战阵营"));
         _factionHint = new Label { Text = "", AutowrapMode = TextServer.AutowrapMode.WordSmart, Modulate = new Color(0.8f, 0.88f, 0.95f) };
         vb.AddChild(_factionHint);
@@ -547,15 +547,15 @@ public static class NetUI
         rowPass2.AddChild(_sPassEdit);
         vb.AddChild(rowPass2);
 
-        // ★ 联机一律强制关闭修改器，这里不再提供任何作弊相关选项。
-        //   原来有一个禁用的「强制关闭」展示项 + 15 项「逐项允许」勾选框，
-        //   后者明明写着强制关却还能勾选，自相矛盾（用户实测后要求删掉）。
+        
+        
+        
         _sLate = new CheckButton { Text = "允许中途加入", ButtonPressed = true };
         _sLate.Toggled += _ => ApplySettingsFromUI();
         vb.AddChild(_sLate);
 
-        // 对战模式：开战后房间页的「对战阵营」分区才可用；开战中途改会与已锁定的阵营冲突，
-        // 所以这里不做本地禁用（中继对已开战的房间会拒绝分边），只在提示里说明。
+        
+        
         _sBattle = new CheckButton { Text = "对战模式（植物 vs 僵尸）" };
         _sBattle.Toggled += _ => ApplySettingsFromUI();
         vb.AddChild(_sBattle);
@@ -600,10 +600,10 @@ public static class NetUI
 
     static void BuildCheatChecks()
     {
-        // 已废弃：联机强制关作弊，不再提供逐项允许（保留空方法避免旧引用报错）
+        
     }
 
-    // ================= 页签切换 =================
+    
     static void ShowPage(string key)
     {
         _page = key;
@@ -613,7 +613,7 @@ public static class NetUI
             bool on = (kv.Key == key);
             kv.Value.Modulate = on ? new Color(1f, 0.92f, 0.6f) : new Color(0.75f, 0.8f, 0.86f);
         }
-        // 选关列表懒加载：第一次进房间才去扫关卡（扫一遍不便宜）
+        
         if (key == "room" && !_levelsLoaded && _levelListBox != null && GodotObject.IsInstanceValid(_levelListBox))
         {
             _levelsLoaded = true;
@@ -631,7 +631,7 @@ public static class NetUI
         if (v)
         {
             FitPanel();
-            // 下一帧再修正一次尺寸（首次打开时视口还没量准 → 底栏被挤出面板）
+            
             try
             {
                 var tree = _panel != null && GodotObject.IsInstanceValid(_panel) ? _panel.GetTree() : null;
@@ -642,7 +642,7 @@ public static class NetUI
         Refresh();
     }
 
-    /// <summary>按视口自适应尺寸并居中（手机上竖屏/横屏比例差别大，不能写死）。</summary>
+    
     static void FitPanel()
     {
         try
@@ -653,8 +653,8 @@ public static class NetUI
             if (vs.X < 10 || vs.Y < 10) vs = new Vector2(1280, 720);
             float w = Mathf.Clamp(vs.X * 0.74f, MinPanelW, PanelW);
             float h = Mathf.Clamp(vs.Y * 0.88f, MinPanelH, PanelH);
-            // ★ 底栏会“消失”就是因为高度算得比内容的固定部分还小：
-            //   标题栏 + 页签行 + 状态栏 + 提示栏 是固定高度，先把它们兜住再夹到视口内。
+            
+            
             float need = 0f;
             try { need = _panel.GetCombinedMinimumSize().Y; } catch { }
             if (h < need) h = need;
@@ -669,9 +669,9 @@ public static class NetUI
         catch { }
     }
 
-    /// <summary>下一帧再量一次尺寸。
-    /// ★ 首次显示时视口尺寸 / 内容最小尺寸还没算好，`FitPanel` 量出来偏小 → 底栏被挤出面板。
-    ///   （用户报过：手机端第一次点开联机界面底栏就没了）</summary>
+    
+    
+    
     static void RefitNextFrame()
     {
         try
@@ -686,7 +686,7 @@ public static class NetUI
         FitPanel();
     }
 
-    // ================= 拖动 / 滚动 =================
+    
     static void OnTitleGuiInput(InputEvent @event)
     {
         try
@@ -706,7 +706,7 @@ public static class NetUI
             }
             else if (@event is InputEventScreenDrag sd && _dragging)
             {
-                // 高 DPI 手机上触摸坐标与画布坐标有缩放，必须换算，否则拖动会飘
+                
                 Vector2 scale = TouchScale(_panel);
                 _panel.Position += new Vector2(sd.Relative.X * scale.X, sd.Relative.Y * scale.Y);
             }
@@ -732,7 +732,7 @@ public static class NetUI
     static float _scrollDragStartY, _scrollDragScale = 1f;
     static int _scrollDragStartVal;
 
-    /// <summary>手机上内容区触摸拖动即滚动（跟手），取代“只能拖右侧滑块”。</summary>
+    
     static void OnScrollGuiInput(ScrollContainer scroll, InputEvent @event)
     {
         try
@@ -747,7 +747,7 @@ public static class NetUI
                     _scrollDragScale = TouchScale(scroll).Y;
                 }
                 else _scrollDragTarget = null;
-                scroll.AcceptEvent();   // 别冒泡到面板，否则滑内容会拖走整个面板
+                scroll.AcceptEvent();   
             }
             else if (@event is InputEventScreenDrag sd && _scrollDragTarget == scroll)
             {
@@ -759,14 +759,14 @@ public static class NetUI
         catch { }
     }
 
-    // ================= 设置下发 =================
+    
     static void ApplySettingsFromUI()
     {
         if (!_built || !NetSession.IsHost) return;
         var s = new RoomSettings
         {
             MaxPlayers = (byte)(_sMaxBox.Selected + 2),
-            // ★ 强制关闭：不再从 UI 取值（就算有人改了也无效，CheatPolicy 会强制全锁）
+            
             AllowCheats = false,
             AllowLateJoin = _sLate.ButtonPressed,
             TtlMinutes = ParseByte(_sTtlEdit.Text, RoomSettings.MaxTtlMinutes, 0, RoomSettings.MaxTtlMinutes),
@@ -774,15 +774,15 @@ public static class NetUI
             BattleMode = _sBattle != null && _sBattle.ButtonPressed,
             BalanceTeams = _sBalance != null && _sBalance.ButtonPressed,
             IpWhitelist = NetSession.Settings.IpWhitelist,
-            // 掩码不再由 UI 控制（逐项勾选已移除）；CheatPolicy 会强制全锁
+            
             CheatMask = CheatBits.All
         };
         NetSession.SendRoomSettings(s);
     }
 
-    /// <summary>人数平衡下能否加入某一边。与中继的仲裁用同一套算法，客户端只用它来置灰按钮
-    /// （真正的裁定在中继，这里算错也不会导致不公平）。
-    /// ★ 关键：先把自己从原阵营摘掉再算 —— 否则切边时自己会被重复计入。</summary>
+    
+    
+    
     static bool CanJoinFaction(byte want, byte mine, int pc, int zc)
     {
         if (!NetSession.IsBalanceTeams) return true;
@@ -816,7 +816,7 @@ public static class NetUI
         if (cur >= 0) _regionBox.Selected = cur;
     }
 
-    // ================= 刷新 =================
+    
     static void Refresh()
     {
         if (!_built || _statusBar == null) return;
@@ -837,12 +837,12 @@ public static class NetUI
             : ("错误：" + NetSession.LastError);
         _noticeBar.Text = string.IsNullOrEmpty(notice) ? "" : Cut("提示：" + notice, 110);
 
-        // ---- 大厅 ----
+        
         if (_lobbyHint != null)
         {
             int n = NetSession.RoomList != null ? NetSession.RoomList.Count : 0;
-            // ★ 在线统计：与电脑版外置修改器对齐（那里显示「· 在线 N」）。
-            //   手机端原本只在房间页显示「人数：己方/N」，大厅里看不到服务器上有多少人。
+            
+            
             string stats = NetSession.Authenticated
                 ? ("　在线 " + NetSession.LiveCount + " 人 · 今日 " + NetSession.TodayCount + " 人")
                 : "";
@@ -852,7 +852,7 @@ public static class NetUI
         TextEntered(_nickEdit, string.IsNullOrEmpty(NetSession.MyNick) ? "玩家" : NetSession.MyNick);
         if (_roomListBox != null) RebuildRoomList();
 
-        // ---- 房间页 ----
+        
         bool inRoom = NetSession.InRoom;
         bool editable = NetSession.IsHost;
         if (_roomTitle != null)
@@ -865,7 +865,7 @@ public static class NetUI
         }
         if (_peerList != null) RebuildPeers();
 
-        // ---- 对战阵营（仅对战模式可用）----
+        
         if (_factionHint != null)
         {
             bool battle = inRoom && NetSession.IsBattleMode;
@@ -905,11 +905,11 @@ public static class NetUI
             _sMaxBox.Disabled = !editable;
             _sTtlEdit.Editable = editable;
             _sPassEdit.Editable = editable;
-            // 只有房主才把服务端设置回填到输入框；客机回填会覆盖用户正在输入的内容
+            
             if (editable)
             {
                 _sLate.ButtonPressed = s.AllowLateJoin;
-                // 注：赋同值不会触发 Toggled（Godot 只在真正变化时发），所以这里不会造成回写循环
+                
                 if (_sBattle != null) _sBattle.ButtonPressed = s.BattleMode;
                 if (_sBalance != null) _sBalance.ButtonPressed = s.BalanceTeams;
                 int mi = s.MaxPlayers - 2;
@@ -920,7 +920,7 @@ public static class NetUI
 
         if (_chatList != null) RebuildChat();
 
-        // 选关（房间页内）：显示当前已选 + 只有房主能操作（与电脑版 LevelCard.IsEnabled = isHost 对齐）
+        
         if (_levelCurText != null && GodotObject.IsInstanceValid(_levelCurText))
         {
             bool has = !string.IsNullOrEmpty(NetSession.LevelOverrideKey);
@@ -939,12 +939,12 @@ public static class NetUI
             }
         }
 
-        // 进房后自动跳到「我的房间」（只自动跳一次，之后用户可以自由切页）
+        
         if (inRoom && !_autoSwitchedToRoom) { _autoSwitchedToRoom = true; ShowPage("room"); }
         if (!inRoom) _autoSwitchedToRoom = false;
     }
 
-    /// <summary>截断长文本（单行化）。底栏会换行 → 行数多了会把面板内容顶出去。</summary>
+    
     static string Cut(string s, int max)
     {
         if (string.IsNullOrEmpty(s)) return "";
@@ -956,7 +956,7 @@ public static class NetUI
     static void TextEntered(LineEdit e, string fallback)
     {
         if (e == null || !GodotObject.IsInstanceValid(e)) return;
-        if (e.HasFocus()) return;                       // 别打断用户输入
+        if (e.HasFocus()) return;                       
         if (string.IsNullOrEmpty(e.Text)) e.Text = fallback;
     }
 
@@ -1002,7 +1002,7 @@ public static class NetUI
             {
                 if (r.NeedPass)
                 {
-                    // 需要口令：把人送到「加入房间」页填口令（那里有口令框）
+                    
                     _jCodeEdit.Text = code;
                     ShowPage("join");
                     NetSession.PostNotice("该房间需要口令，请填口令后点加入");
@@ -1042,7 +1042,7 @@ public static class NetUI
 
     static void RebuildChat()
     {
-        // 只在内容变化时重建，避免每秒把历史消息的滚动位置重置
+        
         bool same = _chatSeen.Count == _lines.Count;
         if (same)
         {
@@ -1058,7 +1058,7 @@ public static class NetUI
             _chatList.AddChild(new Label { Text = line, AutowrapMode = TextServer.AutowrapMode.WordSmart });
     }
 
-    // ================= 每帧 =================
+    
     public static void Tick(Node root)
     {
         Ensure(root);
@@ -1072,6 +1072,6 @@ public static class NetUI
         }
     }
 
-    /// <summary>面板是否已创建（供外部判断是否需要 Init）。</summary>
+    
     public static bool Built { get { return _built; } }
 }

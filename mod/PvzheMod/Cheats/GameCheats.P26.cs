@@ -6,7 +6,7 @@ namespace PvzheMod
 {
     public static partial class GameCheats
     {
-        // ===== IL 补丁回调：由 patcher 注入到游戏方法里调用（不依赖每帧反射遍历） =====
+        
 
         static bool _ilAttackLogged;
         static bool _ilScaleLogged;
@@ -28,8 +28,8 @@ namespace PvzheMod
             try { System.IO.File.WriteAllText(@"mod\il_probe.txt", "IL callbacks executed\r\n"); } catch { }
         }
 
-        /// <summary>攻速：被注入到 AttackComponent.Refresh，把 attackInterval 按阵营倍率缩放。
-        /// 全关（攻速=1）快速返回——攻击热路径避免反射/日志。</summary>
+        
+        
         public static double ScaleAttackInterval(object comp, double interval)
         {
             if (ModSettings.PlantAttackSpeed == 1.0f && ModSettings.ZombieAttackSpeed == 1.0f)
@@ -50,8 +50,8 @@ namespace PvzheMod
             return interval;
         }
 
-        /// <summary>伤害缩放：被注入到 HurtComponent 的 float 伤害方法，按阵营做无敌/血量倍率。
-        /// 全关快速返回——僵尸受击热路径。</summary>
+        
+        
         public static float ScaleDamageFloat(object hurtComp, float num)
         {
             if (ModSettings.PlantHP == 1.0f && ModSettings.ZombieHP == 1.0f &&
@@ -63,7 +63,7 @@ namespace PvzheMod
                 if (owner is Node2D n2)
                 {
                     var camp = ESP.GetCamp(n2);
-                    // 血量倍率由 hitpointScale 实现（hitpoints 真正翻倍），伤害保持原值——不再除以倍率（否则伤害显示只剩 1~2 点）
+                    
                     if (camp == "Plant" && ModSettings.PlantInvincible) return 0f;
                     if (camp == "Zombie" && ModSettings.ZombieInvincible) return 0f;
                 }
@@ -72,8 +72,8 @@ namespace PvzheMod
             return num;
         }
 
-        /// <summary>无敌屏蔽：被注入到 HurtComponent 的攻击配置类伤害方法（如僵尸咬），无敌时返回 true 直接 0 伤害。
-        /// 无敌全关快速返回 false——攻击热路径。</summary>
+        
+        
         public static bool IsDamageBlocked(object hurtComp)
         {
             if (!ModSettings.PlantInvincible && !ModSettings.ZombieInvincible)

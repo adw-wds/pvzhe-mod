@@ -15,7 +15,7 @@ using Microsoft.Win32;
 
 namespace PvzheRemote;
 
-// ============ 数据类（字段名与 MOD 侧 CustomPlantManager.ParseDef 严格一致，键大小写不敏感） ============
+
 
 sealed class CustomPlantDef
 {
@@ -27,10 +27,10 @@ sealed class CustomPlantDef
     public double Scale { get; set; } = 1.0;
     public CustomAttackDef Attack { get; set; } = new();
     public CustomFrameDef Frame { get; set; } = new();
-    // Task 5 绑定：图鉴名（默认=项目名）+ 关卡限制（逗号分隔；MOD 生效留验证，WPF 只存字段）
+    
     public string DisplayName { get; set; } = "";
     public string LevelRestrict { get; set; } = "";
-    // SP4 被动能力（MOD 读 passive 子对象：kind/value，键大小写不敏感）
+    
     public PassiveDef Passive { get; set; } = new();
 }
 
@@ -50,14 +50,14 @@ sealed class CustomFrameDef
     public string Attack { get; set; } = "attack.png";
 }
 
-/// <summary>植物被动能力（SP4）：Kind = none/sun/shield/slowaura/coin/buffaura；Value = 周期秒/半径。</summary>
+
 sealed class PassiveDef
 {
     public string Kind { get; set; } = "none";
     public double Value { get; set; } = 0;
 }
 
-// ============ 自制子弹数据类（字段名与 MOD 侧 CustomBulletDef 严格一致） ============
+
 
 sealed class CustomBulletDef
 {
@@ -71,39 +71,39 @@ sealed class CustomBulletDef
     public string Effect { get; set; } = "none";
     public double EffectValue { get; set; } = 2.0;
     public string Audio { get; set; } = "Ignite";
-    // SP8 命中特效：none/explode/freeze/lightning/fire（MOD 解析 splat 键）
+    
     public string Splat { get; set; } = "none";
 }
 
-// ============ 自定义僵尸数据类（字段名与 MOD 侧 CustomZombieDef 严格一致；Template 存 MOD TEMPLATES 键） ============
+
 
 sealed class CustomZombieDef
 {
     public string Name { get; set; } = "";
-    public string Template { get; set; } = "zombie_normal";   // 见 ZombieTemplates：显示键→存储键映射
+    public string Template { get; set; } = "zombie_normal";   
     public double Hp { get; set; } = 200;
     public double Speed { get; set; } = 0.3;
     public double Damage { get; set; } = 100;
     public CustomFrameDef Frame { get; set; } = new();
     public double Scale { get; set; } = 1.0;
-    public string DisplayName { get; set; } = "";   // Task 5 图鉴名
-    // SP4 僵尸行为（MOD 读顶层 move/attack/rangedBullet/special/specialValue，键大小写不敏感）
-    public string Move { get; set; } = "walk";          // walk/flight/burrow/dash
-    public string Attack { get; set; } = "bite";        // bite/ranged/selfdestruct
-    public string RangedBullet { get; set; } = "Pea";   // 远程子弹名（attack=ranged 时生效）
-    public string Special { get; set; } = "none";       // none/summon/buff/split
-    public double SpecialValue { get; set; } = 2.0;     // 技能数值（召唤间隔/分裂数等）
+    public string DisplayName { get; set; } = "";   
+    
+    public string Move { get; set; } = "walk";          
+    public string Attack { get; set; } = "bite";        
+    public string RangedBullet { get; set; } = "Pea";   
+    public string Special { get; set; } = "none";       
+    public double SpecialValue { get; set; } = 2.0;     
 }
 
-// ============ 自定义卡牌数据类（字段名与 MOD 侧 CustomCardDef 严格一致） ============
+
 
 sealed class CustomCardDef
 {
     public string Name { get; set; } = "";
     public int Cost { get; set; } = 125;
     public double Cooldown { get; set; } = 7.5;
-    public string DisplayName { get; set; } = "";   // 图鉴名（默认=项目名）
-    public string Desc { get; set; } = "";          // 图鉴描述
+    public string DisplayName { get; set; } = "";   
+    public string Desc { get; set; } = "";          
     public CustomFrameDef Frame { get; set; } = new();
 }
 
@@ -112,19 +112,19 @@ public partial class CustomPlantWindow : Window
     readonly Func<string, Task<string?>> _get;
     static CustomPlantWindow _inst;
 
-    // ---- 画板 ----
+    
     readonly PixelCanvas _canvas = new();
     bool _frameAttack;
-    // ---- 画布 chrome：分辨率 / 网格 / 标题 / 状态栏 / 自动 Fit ----
+    
     int _lastRes = 64;
     bool _autoFitPending = true;
     (int X, int Y) _lastHover = (0, 0);
     System.Windows.Shapes.Rectangle _hoverCell = null!;
-    // ---- 帧生成：结果缓存与预览 ----
+    
     byte[][] _generatedFrames = Array.Empty<byte[]>();
     string _generatedFolder = "";
 
-    // ---- 参数表单控件 ----
+    
     TextBox _tbName = null!, _tbCost = null!, _tbCooldown = null!, _tbHp = null!,
             _tbDamage = null!, _tbInterval = null!, _tbRange = null!, _tbSun = null!,
             _tbDisplayName = null!, _tbLevelRestrict = null!, _tbPassiveValue = null!;
@@ -132,42 +132,42 @@ public partial class CustomPlantWindow : Window
     TextBlock StatusText = null!;
     Panel _attackPanel = null!, _sunPanel = null!;
     Panel _plantPanel = null!, _bulletPanel = null!;
-    string _editingPath = "";   // 当前载入 config 路径（用于重名覆盖确认）
+    string _editingPath = "";   
 
-    // ---- 类型系统（Task 4）：plant/zombie/bullet/card ----
+    
     string _type = "plant";
 
-    // ---- 子弹表单（Task 3 + SP8 特效音效） ----
+    
     TextBox _tbBName = null!, _tbBDamage = null!, _tbBSpeed = null!, _tbBRange = null!,
             _tbBPenetrate = null!, _tbBScale = null!;
     ComboBox _cbEffect = null!, _cbSplat = null!, _cbAudio = null!;
 
-    // ---- 僵尸表单（Task 4 + SP4 行为） ----
+    
     Panel _zombiePanel = null!, _zBulletPanel = null!;
     TextBox _tbZName = null!, _tbZHp = null!, _tbZSpeed = null!, _tbZDamage = null!, _tbZDisplayName = null!,
             _tbZSpecialValue = null!;
     ComboBox _cbZTemplate = null!, _cbZMove = null!, _cbZAtk = null!, _cbZSpecial = null!, _cbZBullet = null!;
 
-    // ---- 卡牌表单（Task 4） ----
+    
     Panel _cardPanel = null!;
     TextBox _tbCName = null!, _tbCCost = null!, _tbCCooldown = null!, _tbCDisplayName = null!, _tbCDesc = null!;
 
-    // ---- SP8 卡牌图标（四类型编辑面板各一个状态文字，key=type） ----
+    
     readonly Dictionary<string, TextBlock> _iconStatus = new();
 
     const string BaseRoot = @"CHANGE_ME_PROJECT_DIR";
     const string PlantRoot = @"CHANGE_ME_PROJECT_DIR\custom_plants";
 
-    /// <summary>导出目录：custom_projects\导出（.cproj 包）。</summary>
+    
     static string ExportRoot => Path.Combine(BaseRoot, "custom_projects", "导出");
 
-    // ---- 分享分类页（SP7）：导出包列表 ----
+    
     WrapPanel _shareList = null!;
     TextBlock _shareHint = null!;
 
-    // 僵尸模板：Combo 项文本 = key:中文名（zombie_normal:普通僵尸…）；存储值 = 游戏模板 id（MOD TEMPLATES 键，PascalCase）。
-    // 注意：MOD CustomZombieManager.TEMPLATES 键是 ZombieNormal/ZombieConehead/…（PascalCase），
-    // CustomZombieLoad 若收到未知模板会返回 err:bad-template，故保存时必须映射为 PascalCase 存储值。
+    
+    
+    
     static readonly (string Key, string Stored, string Label)[] ZombieTemplates = new[]
     {
         ("zombie_normal", "ZombieNormal", "普通僵尸"),
@@ -178,7 +178,7 @@ public partial class CustomPlantWindow : Window
         ("zombie_bungi", "ZombieBungi", "飞贼"),
     };
 
-    // 植物模板：内置攻击方式 key（snake_case）→ 游戏植物 id（与 MOD TEMPLATES 一致）；全量加载后用于保留当前选中
+    
     static readonly (string Key, string Id)[] PlantTemplateMap = new[]
     {
         ("shooter", "PlantPeaShooter"), ("catapult", "PlantCabbagepult"), ("cannon", "PlantCobCannon"),
@@ -187,7 +187,7 @@ public partial class CustomPlantWindow : Window
         ("iceberg", "PlantIcePea"), ("doom", "PlantDoomShroom"), ("fume", "PlantFumeShroom"), ("puff", "PlantPuffShroom"),
     };
 
-    /// <summary>目录约定（与 MOD CustomProjectManager.GetTypeDir 一致）：plant 兼容旧 custom_plants。</summary>
+    
     static string GetTypeDir(string type) => type switch
     {
         "plant" => Directory.Exists(PlantRoot) ? PlantRoot : System.IO.Path.Combine(BaseRoot, "custom_projects", "plant"),
@@ -206,11 +206,11 @@ public partial class CustomPlantWindow : Window
         BuildColorBar();
         BuildParamForm(ParamPanel);
         UpdatePassiveVisibility();
-        SetProjectType("plant");   // 统一入口：左栏列表 + 右栏面板 + 画板帧模式
-        _ = LoadBulletTypesAsync();   // Task 1：fire-and-forget 拉全量子弹库（失败回退内置 5 个）
-        _ = LoadZombieTemplatesAsync();   // SP6：fire-and-forget 拉全量僵尸模板（失败回退内置 6 个）
-        _ = LoadPlantTemplatesAsync();    // 全量游戏植物模板（任意游戏内植物可作自定义植物模板）
-        BuildShareView();   // SP7：分享分类页（导出包列表 + 导入/导出全部）
+        SetProjectType("plant");   
+        _ = LoadBulletTypesAsync();   
+        _ = LoadZombieTemplatesAsync();   
+        _ = LoadPlantTemplatesAsync();    
+        BuildShareView();   
     }
 
     public static void ShowCustomPlant(Func<string, Task<string?>> get)
@@ -220,7 +220,7 @@ public partial class CustomPlantWindow : Window
         _inst.Activate();
     }
 
-    // ================= 窗口：拖动 / 关闭 =================
+    
 
     void TitleBar_MouseDown(object sender, MouseButtonEventArgs e)
     {
@@ -229,7 +229,7 @@ public partial class CustomPlantWindow : Window
 
     void OnWinClose(object sender, RoutedEventArgs e) => Close();
 
-    // ================= 画板：输入转发 =================
+    
 
     void SetupCanvas()
     {
@@ -237,14 +237,14 @@ public partial class CustomPlantWindow : Window
         _canvas.Height = 480;
         _canvas.PixelChanged += (x, y) => { CanvasImage.Source = _canvas.Bitmap; UpdatePreview(); };
         CanvasImage.Source = _canvas.Bitmap;
-        // 输入表面是 CanvasImage（PixelCanvas 仅作位图引擎，不在可视树）；坐标经公开 API 转发给画板
-        // 笔画级撤销：按下压快照、抬起结束，拖动不重复压栈（对应 PixelCanvas.BeginStroke/EndStroke）
+        
+        
         CanvasImage.MouseLeftButtonDown += (s, e) => { _canvas.BeginStroke(); _canvas.ResetStroke(); OnCanvasMouse(s, e); };
         CanvasImage.MouseMove += (s, e) => { if (e.LeftButton == MouseButtonState.Pressed) OnCanvasMouse(s, e); };
         CanvasImage.MouseRightButtonDown += (s, e) => { _canvas.BeginStroke(); _canvas.ResetStroke(); PaintAt(e.GetPosition(CanvasImage), Colors.Transparent); };
         CanvasImage.MouseLeftButtonUp += (s, e) => { _canvas.EndStroke(); _canvas.ResetStroke(); };
         CanvasImage.MouseRightButtonUp += (s, e) => { _canvas.EndStroke(); _canvas.ResetStroke(); };
-        // 初始化笔刷大小与工具按钮 UI
+        
         try { _canvas.BrushSize = (int)PenSizeSlider.Value; } catch { _canvas.BrushSize = 1; }
         UpdateToolButtons();
     }
@@ -285,7 +285,7 @@ public partial class CustomPlantWindow : Window
         return (gx, gy);
     }
 
-    // ================= 帧切换 / 工具栏 =================
+    
 
     void BuildColorBar()
     {
@@ -363,7 +363,7 @@ public partial class CustomPlantWindow : Window
     void OnToolEyedropUpdated(object s, RoutedEventArgs e) { OnToolEyedrop(s, e); UpdateToolButtons(); }
     void OnToolFillUpdated(object s, RoutedEventArgs e) { OnToolFill(s, e); UpdateToolButtons(); }
 
-    // ================ 缩放 ================
+    
     void OnZoomChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
         try
@@ -380,7 +380,7 @@ public partial class CustomPlantWindow : Window
         catch { }
     }
 
-    /// <summary>让画布宿主的布局尺寸跟随缩放（RenderTransform 不影响布局，需手动同步，ScrollViewer 才能正确居中/滚动）。</summary>
+    
     void UpdateCanvasHostSize()
     {
         try
@@ -393,13 +393,13 @@ public partial class CustomPlantWindow : Window
         catch { }
     }
 
-    // ================ 画布 chrome：分辨率 / 网格 / 标题 / 状态栏 / 自动 Fit ================
+    
 
     void InitCanvasChrome()
     {
         try
         {
-            if (_canvas.GridSize < 64) _canvas.Resize(128);   // 默认 128×128
+            if (_canvas.GridSize < 64) _canvas.Resize(128);   
             for (int i = 0; i < ResolutionBox.Items.Count; i++)
             {
                 if (ResolutionBox.Items[i] is ComboBoxItem cbi && (string)cbi.Content == _canvas.GridSize.ToString())
@@ -443,7 +443,7 @@ public partial class CustomPlantWindow : Window
             int n = _canvas.GridSize;
             GridOverlay.Width = GridOverlay.Height = n;
             double zoom = 0; try { zoom = CanvasScale.ScaleX; } catch { }
-            bool showGrid = zoom >= 6.0 && n <= 256;   // 放大到很大才显示像素网格（Aseprite 风格）
+            bool showGrid = zoom >= 6.0 && n <= 256;   
             if (showGrid)
             {
                 var line = new SolidColorBrush(Color.FromArgb(45, 0, 0, 0));
@@ -532,9 +532,9 @@ public partial class CustomPlantWindow : Window
         catch { _autoFitPending = true; }
     }
 
-    // ================ 自动生成帧（统一渲染核心 + 三模式） ================
+    
 
-    /// <summary>中心变换渲染一帧：translate(tx,ty)+rotate(angle)+scale(sx,sy)，输出 PNG bytes。</summary>
+    
     static byte[] RenderFramePng(byte[] srcPng, int size,
         double tx, double ty, double angle, double sx, double sy)
     {
@@ -565,7 +565,7 @@ public partial class CustomPlantWindow : Window
         return ms2.ToArray();
     }
 
-    /// <summary>插值帧：当前帧按 t∈[-0.5,0.5] 线性变换生成 n 帧 PNG。</summary>
+    
     byte[][] GenInterpolatedFrames(byte[] srcPng, int n,
         string mode, double translateFactor, double rotateDegree, double scaleFactor)
     {
@@ -591,7 +591,7 @@ public partial class CustomPlantWindow : Window
         return frames;
     }
 
-    /// <summary>关键帧补间：待机帧→攻击帧。帧 i：idle 变换(t) 与 attack 变换(t) 交叉淡化（t=i/(n-1)）。</summary>
+    
     byte[][] GenTweenFrames(byte[] idlePng, int n, double tf, double rd, double sf)
     {
         int size = _canvas.GridSize;
@@ -616,7 +616,7 @@ public partial class CustomPlantWindow : Window
         return frames;
     }
 
-    /// <summary>两帧 PNG 按 alpha 比例混合（t=0 纯 a，t=1 纯 b）。</summary>
+    
     static byte[] BlendPng(byte[] aPng, byte[] bPng, int size, double t)
     {
         byte[] A(byte[] png)
@@ -648,7 +648,7 @@ public partial class CustomPlantWindow : Window
         return ms2.ToArray();
     }
 
-    /// <summary>动作模板：基于当前帧生成 n 帧。breath=呼吸缩放, swing=摆动旋转, shake=抖动, attack=攻击挥动。</summary>
+    
     byte[][] GenTemplateFrames(byte[] srcPng, int n, string template)
     {
         int size = _canvas.GridSize;
@@ -656,14 +656,14 @@ public partial class CustomPlantWindow : Window
         var rnd = new Random(12345);
         for (int i = 0; i < n; i++)
         {
-            double f = n == 1 ? 0 : (double)i / (n - 1);   // 0..1
+            double f = n == 1 ? 0 : (double)i / (n - 1);   
             double phase = 2.0 * Math.PI * f;
             double px = 0, py = 0, ang = 0, sx = 1, sy = 1;
             switch (template)
             {
                 case "breath":
                     double b = 1 + 0.04 * Math.Sin(phase);
-                    sx = b; sy = 1 + 0.10 * Math.Sin(phase);   // 主要垂直呼吸
+                    sx = b; sy = 1 + 0.10 * Math.Sin(phase);   
                     break;
                 case "swing":
                     ang = 10.0 * Math.Sin(2.0 * Math.PI * f);
@@ -672,7 +672,7 @@ public partial class CustomPlantWindow : Window
                     px = (rnd.NextDouble() - 0.5) * size * 0.06;
                     py = (rnd.NextDouble() - 0.5) * size * 0.06;
                     break;
-                default: // attack：前冲 + 旋转单程
+                default: 
                     px = f * size * 0.18;
                     ang = 12.0 * f;
                     sx = 1 - 0.08 * f; sy = 1 - 0.08 * f;
@@ -772,12 +772,12 @@ public partial class CustomPlantWindow : Window
     {
         try
         {
-            // 如果之前已生成目录，优先使用最新目录；否则用即时渲染帧
+            
             var baseDir = Path.Combine(ExportRoot, "auto_frames");
             string? folder = null;
             if (Directory.Exists(baseDir))
             {
-                // 取最近创建的子目录
+                
                 var dir = new DirectoryInfo(baseDir).GetDirectories().OrderByDescending(d => d.CreationTime).FirstOrDefault();
                 if (dir != null) folder = dir.FullName;
             }
@@ -788,7 +788,7 @@ public partial class CustomPlantWindow : Window
             }
             var files = Directory.GetFiles(folder, "frame_*.png").OrderBy(f => f).ToArray();
             if (files.Length == 0) { StatusText.Text = "在生成目录中找不到帧图片"; return; }
-            // 读取第一张确定尺寸
+            
             var first = new BitmapImage(new Uri(files[0]));
             int w = first.PixelWidth, h = first.PixelHeight;
             var target = new RenderTargetBitmap(w * files.Length, h, 96, 96, PixelFormats.Default);
@@ -834,9 +834,9 @@ public partial class CustomPlantWindow : Window
             var files = Directory.GetFiles(folder, "frame_*.png").OrderBy(f => f).ToArray();
             if (files.Length == 0) { StatusText.Text = "在生成目录中找不到帧图片"; return; }
 
-            // 使用 GifBitmapEncoder 写入带延迟的 GIF（延迟单位：1/100秒）
+            
             var encoder = new GifBitmapEncoder();
-            int delayCs = 10; // 默认每帧 100ms
+            int delayCs = 10; 
             foreach (var f in files)
             {
                 var bi = new BitmapImage();
@@ -844,7 +844,7 @@ public partial class CustomPlantWindow : Window
                 {
                     bi.BeginInit(); bi.CacheOption = BitmapCacheOption.OnLoad; bi.StreamSource = fs; bi.EndInit();
                 }
-                // 为每帧创建 metadata，设置延迟
+                
                 var meta = new BitmapMetadata("gif");
                 try { meta.SetQuery("/grctlext/Delay", (ushort)delayCs); } catch { }
                 var frame = BitmapFrame.Create(bi, null, meta, null);
@@ -877,7 +877,7 @@ public partial class CustomPlantWindow : Window
     void OnUndo(object sender, RoutedEventArgs e) { _canvas.Undo(); }
     void OnClear(object sender, RoutedEventArgs e) { _canvas.Clear(); }
 
-    // ================= 右栏参数表单 =================
+    
 
     void BuildParamForm(Panel panel)
     {
@@ -891,7 +891,7 @@ public partial class CustomPlantWindow : Window
         };
         panel.Children.Add(StatusText);
 
-        // ---- 植物表单（整体放入 _plantPanel，便于类型切换时整体显隐） ----
+        
         _plantPanel = new StackPanel();
         _tbName = AddRow(_plantPanel, "植物名称", "");
         _tbName.TextChanged += (s, e) => { UpdatePreview(); UpdateIconStatus(); };
@@ -935,7 +935,7 @@ public partial class CustomPlantWindow : Window
         _tbSun.TextChanged += (s, e) => UpdatePreview();
         _plantPanel.Children.Add(_sunPanel);
 
-        // ---- SP4 被动能力 ----
+        
         _plantPanel.Children.Add(AddLabel("被动能力"));
         _cbPassive = NewCombo();
         foreach (var kv in new[] {
@@ -949,13 +949,13 @@ public partial class CustomPlantWindow : Window
         _tbPassiveValue = AddRow(_plantPanel, "被动数值(周期秒/半径)", "5");
         _tbPassiveValue.TextChanged += (s, e) => UpdatePreview();
 
-        // ---- Task 5 绑定：图鉴名 + 关卡限制 ----
+        
         _tbDisplayName = AddRow(_plantPanel, "图鉴名（默认=项目名）", "");
         _tbDisplayName.TextChanged += (s, e) => UpdatePreview();
         _tbLevelRestrict = AddRow(_plantPanel, "关卡限制（逗号分隔，留空=不限）", "");
         _tbLevelRestrict.TextChanged += (s, e) => UpdatePreview();
 
-        AddIconSection(_plantPanel, "plant");   // SP8 卡牌图标
+        AddIconSection(_plantPanel, "plant");   
 
         var save = new Button { Content = "保存定义（当前帧）", Height = 40, Margin = new Thickness(0, 12, 0, 6) };
         save.Style = (Style)FindResource("CardBtn");
@@ -973,7 +973,7 @@ public partial class CustomPlantWindow : Window
         _plantPanel.Children.Add(del);
         panel.Children.Add(_plantPanel);
 
-        // ---- 子弹表单（Task 3，默认隐藏，切「子弹」后显示） ----
+        
         _bulletPanel = new StackPanel { Visibility = Visibility.Collapsed };
         _tbBName = AddRow(_bulletPanel, "子弹名称", "");
         _tbBName.TextChanged += (s, e) => { UpdatePreview(); UpdateIconStatus(); };
@@ -1004,14 +1004,14 @@ public partial class CustomPlantWindow : Window
         _cbEffect.SelectionChanged += (s, e) => UpdatePreview();
         _bulletPanel.Children.Add(_cbEffect);
 
-        // ---- SP8 命中特效 + 音效下拉 ----
+        
         _bulletPanel.Children.Add(AddLabel("命中特效"));
         _cbSplat = NewCombo();
         foreach (var kv in new[] {
             ("none", "无"), ("explode", "爆炸"), ("freeze", "冰冻"),
             ("lightning", "闪电"), ("fire", "火焰") })
             _cbSplat.Items.Add(kv.Item1 + ":" + kv.Item2);
-        _cbSplat.SelectedIndex = 0;   // 默认 none
+        _cbSplat.SelectedIndex = 0;   
         _cbSplat.SelectionChanged += (s, e) => UpdatePreview();
         _bulletPanel.Children.Add(_cbSplat);
 
@@ -1021,11 +1021,11 @@ public partial class CustomPlantWindow : Window
             ("Ignite", "点燃"), ("Freeze", "冰冻"), ("Explosion", "爆炸"),
             ("Splat", "溅射"), ("None", "无") })
             _cbAudio.Items.Add(kv.Item1 + ":" + kv.Item2);
-        _cbAudio.SelectedIndex = 0;   // 默认 Ignite
+        _cbAudio.SelectedIndex = 0;   
         _cbAudio.SelectionChanged += (s, e) => UpdatePreview();
         _bulletPanel.Children.Add(_cbAudio);
 
-        AddIconSection(_bulletPanel, "bullet");   // SP8 卡牌图标
+        AddIconSection(_bulletPanel, "bullet");   
 
         var bSave = new Button { Content = "保存子弹", Height = 40, Margin = new Thickness(0, 12, 0, 6) };
         bSave.Style = (Style)FindResource("CardBtn");
@@ -1043,7 +1043,7 @@ public partial class CustomPlantWindow : Window
         _bulletPanel.Children.Add(bDel);
         panel.Children.Add(_bulletPanel);
 
-        // ---- 僵尸表单（Task 4，默认隐藏；双帧画板） ----
+        
         _zombiePanel = new StackPanel { Visibility = Visibility.Collapsed };
         _tbZName = AddRow(_zombiePanel, "僵尸名称", "");
         _tbZName.TextChanged += (s, e) => { UpdatePreview(); UpdateIconStatus(); };
@@ -1061,7 +1061,7 @@ public partial class CustomPlantWindow : Window
         _tbZDamage = AddRow(_zombiePanel, "伤害", "100");
         _tbZDamage.TextChanged += (s, e) => UpdatePreview();
 
-        // ---- SP4 僵尸行为：移动 / 攻击 / 技能 ----
+        
         _zombiePanel.Children.Add(AddLabel("移动方式"));
         _cbZMove = NewCombo();
         foreach (var kv in new[] {
@@ -1080,7 +1080,7 @@ public partial class CustomPlantWindow : Window
         _cbZAtk.SelectionChanged += (s, e) => { UpdateZBulletVisibility(); UpdatePreview(); };
         _zombiePanel.Children.Add(_cbZAtk);
 
-        // 远程子弹（攻击方式 = 远程 时显示；复用全量子弹库 + ★自制）
+        
         _zBulletPanel = new StackPanel();
         _zBulletPanel.Children.Add(AddLabel("远程子弹"));
         _cbZBullet = NewCombo();
@@ -1102,12 +1102,12 @@ public partial class CustomPlantWindow : Window
         _zombiePanel.Children.Add(_cbZSpecial);
         _tbZSpecialValue = AddRow(_zombiePanel, "技能数值", "2");
         _tbZSpecialValue.TextChanged += (s, e) => UpdatePreview();
-        UpdateZBulletVisibility();   // 初始攻击=bite → 隐藏远程子弹
+        UpdateZBulletVisibility();   
 
-        _tbZDisplayName = AddRow(_zombiePanel, "图鉴名（默认=项目名）", "");   // Task 5
+        _tbZDisplayName = AddRow(_zombiePanel, "图鉴名（默认=项目名）", "");   
         _tbZDisplayName.TextChanged += (s, e) => UpdatePreview();
 
-        AddIconSection(_zombiePanel, "zombie");   // SP8 卡牌图标
+        AddIconSection(_zombiePanel, "zombie");   
 
         var zSave = new Button { Content = "保存僵尸", Height = 40, Margin = new Thickness(0, 12, 0, 6) };
         zSave.Style = (Style)FindResource("CardBtn");
@@ -1125,7 +1125,7 @@ public partial class CustomPlantWindow : Window
         _zombiePanel.Children.Add(zDel);
         panel.Children.Add(_zombiePanel);
 
-        // ---- 卡牌表单（Task 4，默认隐藏；单帧：保存导出 idle.png） ----
+        
         _cardPanel = new StackPanel { Visibility = Visibility.Collapsed };
         _tbCName = AddRow(_cardPanel, "卡牌名称", "");
         _tbCName.TextChanged += (s, e) => { UpdatePreview(); UpdateIconStatus(); };
@@ -1138,7 +1138,7 @@ public partial class CustomPlantWindow : Window
         _tbCDesc = AddRow(_cardPanel, "图鉴描述", "");
         _tbCDesc.TextChanged += (s, e) => UpdatePreview();
 
-        AddIconSection(_cardPanel, "card");   // SP8 卡牌图标
+        AddIconSection(_cardPanel, "card");   
 
         var cSave = new Button { Content = "保存卡牌", Height = 40, Margin = new Thickness(0, 12, 0, 6) };
         cSave.Style = (Style)FindResource("CardBtn");
@@ -1157,7 +1157,7 @@ public partial class CustomPlantWindow : Window
         panel.Children.Add(_cardPanel);
     }
 
-    // ================= 实时预览 =================
+    
 
     void UpdatePreview()
     {
@@ -1202,7 +1202,7 @@ public partial class CustomPlantWindow : Window
         return cb;
     }
 
-    /// <summary>按 key 匹配 combo 项（key:中文；starAllowed 时也匹配 ★key:），未知 key 追加并选中。</summary>
+    
     void SelectComboByKey(ComboBox cb, string key, bool starAllowed = false)
     {
         if (cb == null) return;
@@ -1239,9 +1239,9 @@ public partial class CustomPlantWindow : Window
         FontSize = 12,
     };
 
-    // ================= SP8 卡牌图标区（四类型共用） =================
+    
 
-    /// <summary>在编辑面板加「卡牌图标」区：上传 PNG→icon.png / 清除 / 状态文字（默认用待机帧）。</summary>
+    
     void AddIconSection(Panel panel, string type)
     {
         panel.Children.Add(AddLabel("卡牌图标"));
@@ -1269,7 +1269,7 @@ public partial class CustomPlantWindow : Window
         _iconStatus[type] = st;
     }
 
-    /// <summary>当前编辑项目的项目目录（按当前类型 + 名称文本框；未命名返回 null）。</summary>
+    
     string? CurrentProjectDir() => _type switch
     {
         "plant" => string.IsNullOrWhiteSpace(_tbName?.Text) ? null : Path.Combine(GetTypeDir("plant"), _tbName.Text.Trim()),
@@ -1279,7 +1279,7 @@ public partial class CustomPlantWindow : Window
         _ => null,
     };
 
-    /// <summary>刷新当前类型面板的卡牌图标状态（项目目录是否已有 icon.png）。</summary>
+    
     void UpdateIconStatus()
     {
         if (!_iconStatus.TryGetValue(_type, out var st)) return;
@@ -1290,7 +1290,7 @@ public partial class CustomPlantWindow : Window
             : "（未设置图标，默认使用待机帧）";
     }
 
-    /// <summary>上传 PNG → 当前项目目录 icon.png（MOD 注册时自动应用为卡牌图标）。</summary>
+    
     void OnUploadIcon(object sender, RoutedEventArgs e)
     {
         var dir = CurrentProjectDir();
@@ -1307,7 +1307,7 @@ public partial class CustomPlantWindow : Window
         catch (Exception ex) { StatusText.Text = "上传图标失败: " + ex.Message; }
     }
 
-    /// <summary>删除当前项目 icon.png，恢复默认待机帧。</summary>
+    
     void OnClearIcon(object sender, RoutedEventArgs e)
     {
         var dir = CurrentProjectDir();
@@ -1331,7 +1331,7 @@ public partial class CustomPlantWindow : Window
         if (_sunPanel != null) _sunPanel.Visibility = passive ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    /// <summary>攻击方式 = 远程 时显示远程子弹下拉。</summary>
+    
     void UpdateZBulletVisibility()
     {
         if (_zBulletPanel == null || _cbZAtk == null) return;
@@ -1357,7 +1357,7 @@ public partial class CustomPlantWindow : Window
                 Damage = D(_tbDamage, 40),
                 Interval = D(_tbInterval, 1.5),
                 Range = D(_tbRange, 2000),
-                // I1: 自制子弹项是 ★名:名，Split 取 key 后必须 TrimStart('★')，否则 ★ 泄漏进存储值、MOD 按名解析不到
+                
                 Bullet = ((string)_cbBullet.SelectedItem).Split(':')[0].TrimStart('★'),
                 Targets = "single",
                 SunAmount = (int)D(_tbSun, 25),
@@ -1371,11 +1371,11 @@ public partial class CustomPlantWindow : Window
         };
     }
 
-    // ================= 保存 / 部署 / 删除 =================
+    
 
     void OnSave(object sender, RoutedEventArgs e)
     {
-        // ---- 保存校验（任一失败即提示并中断） ----
+        
         if (!_canvas.HasContent()) { MessageBox.Show("画板为空，请先画图"); return; }
         if (string.IsNullOrWhiteSpace(_tbName.Text)) { MessageBox.Show("名称不能为空"); return; }
         if (!double.TryParse(_tbCost.Text, out var cost) || cost < 0) { MessageBox.Show("阳光需 ≥0"); return; }
@@ -1384,7 +1384,7 @@ public partial class CustomPlantWindow : Window
         if (!double.TryParse(_tbDamage.Text, out var dmg) || dmg < 0) { MessageBox.Show("伤害需 ≥0"); return; }
         if (!double.TryParse(_tbCooldown.Text, out var cd) || cd < 0) { MessageBox.Show("冷却需 ≥0"); return; }
 
-        // ---- 重名覆盖确认（目标目录已存在且不是当前正在编辑的植物） ----
+        
         var dir = Path.Combine(GetTypeDir("plant"), _tbName.Text.Trim());
         var targetCfg = Path.Combine(dir, "config.json");
         if (Directory.Exists(dir) && _editingPath != targetCfg)
@@ -1396,7 +1396,7 @@ public partial class CustomPlantWindow : Window
             JsonSerializer.Serialize(def, new JsonSerializerOptions { WriteIndented = true }));
         var file = _frameAttack ? "attack.png" : "idle.png";
         File.WriteAllBytes(Path.Combine(dir, file), _canvas.ToPng());
-        _editingPath = targetCfg;   // 保存后标记当前编辑路径，避免再次覆盖确认
+        _editingPath = targetCfg;   
         StatusText.Text = "已保存（" + file + "）。" +
             (_frameAttack ? "再切「待机帧」画完保存一次" : "再切「攻击帧」画完保存一次");
         RefreshLeftList();
@@ -1433,9 +1433,9 @@ public partial class CustomPlantWindow : Window
         RefreshLeftList();
     }
 
-    // ================= 列表视图（卡片网格，按 _type 扫描对应目录） =================
+    
 
-    /// <summary>刷新列表（保留原方法名兼容既有调用点）。</summary>
+    
     void RefreshLeftList() => RefreshListView();
 
     void RefreshListView()
@@ -1447,7 +1447,7 @@ public partial class CustomPlantWindow : Window
         {
             foreach (var cfg in Directory.GetFiles(root, "config.json", SearchOption.AllDirectories))
             {
-                if (_type == "plant" && IsLegacyBulletCfg(cfg)) continue;   // 植物列表排除旧 bullets/ 子目录
+                if (_type == "plant" && IsLegacyBulletCfg(cfg)) continue;   
                 var dir = Path.GetDirectoryName(cfg) ?? "";
                 var name = Path.GetFileName(dir) ?? cfg;
                 CardGrid.Children.Add(BuildProjectCard(name, cfg, dir));
@@ -1466,7 +1466,7 @@ public partial class CustomPlantWindow : Window
         _ => "项目",
     };
 
-    /// <summary>MOD 命令名：CustomPlant/CustomZombie/CustomBullet/CustomCard + Load/Remove。</summary>
+    
     string TypeCmd(string action) => _type switch
     {
         "plant" => "CustomPlant" + action,
@@ -1476,7 +1476,7 @@ public partial class CustomPlantWindow : Window
         _ => "CustomPlant" + action,
     };
 
-    /// <summary>项目卡片：缩略图 + 名称 + 编辑/生成/删除/导出（纯文字小按钮）。</summary>
+    
     Border BuildProjectCard(string name, string cfgPath, string dir)
     {
         var card = new Border
@@ -1615,9 +1615,9 @@ public partial class CustomPlantWindow : Window
         catch (Exception ex) { StatusText.Text = "导出失败: " + ex.Message; }
     }
 
-    // ================= 导出 / 导入（.cproj，SP7） =================
+    
 
-    /// <summary>把项目目录（config.json + png）打包成 <导出>\<type>_<name>.cproj，并在 zip 根写 meta.txt。</summary>
+    
     void ExportProject(string type, string name)
     {
         var srcDir = Path.Combine(GetTypeDir(type), name);
@@ -1627,7 +1627,7 @@ public partial class CustomPlantWindow : Window
         using (var fs = File.Create(dst))
         using (var zip = new ZipArchive(fs, ZipArchiveMode.Create))
         {
-            foreach (var file in Directory.GetFiles(srcDir))   // 项目目录平铺：config.json + png
+            foreach (var file in Directory.GetFiles(srcDir))   
             {
                 var entry = zip.CreateEntry(Path.GetFileName(file), CompressionLevel.Optimal);
                 using var es = entry.Open();
@@ -1666,7 +1666,7 @@ public partial class CustomPlantWindow : Window
         catch (Exception ex) { MessageBox.Show(this, "导出失败: " + ex.Message, "导出失败", MessageBoxButton.OK, MessageBoxImage.Error); }
     }
 
-    /// <summary>读取 .cproj：meta.txt 的 type/name（缺失则从文件名 <type>_<name> 或 config.json 推断）→ 解压到 custom_projects\<type>\<name>（重名确认覆盖）。返回 (type,name) 或 null。</summary>
+    
     (string, string)? ImportProject(string file)
     {
         string type = "", name = "";
@@ -1687,7 +1687,7 @@ public partial class CustomPlantWindow : Window
                     else if (k == "name") name = v;
                 }
             }
-            // 回退：文件名 <type>_<name>.cproj 推断类型
+            
             if (string.IsNullOrEmpty(type))
             {
                 var fn = Path.GetFileNameWithoutExtension(file);
@@ -1698,7 +1698,7 @@ public partial class CustomPlantWindow : Window
                     if (t is "plant" or "zombie" or "bullet" or "card") type = t;
                 }
             }
-            // 回退：从 config.json 读 name
+            
             if (string.IsNullOrEmpty(name))
             {
                 var cfgEntry = zip.GetEntry("config.json");
@@ -1724,10 +1724,10 @@ public partial class CustomPlantWindow : Window
             Directory.CreateDirectory(target);
             foreach (var entry in zip.Entries)
             {
-                if (entry.FullName.EndsWith("/")) continue;   // 目录条目
-                var safeName = Path.GetFileName(entry.FullName);   // 防路径穿越，仅取文件名
+                if (entry.FullName.EndsWith("/")) continue;   
+                var safeName = Path.GetFileName(entry.FullName);   
                 if (string.IsNullOrEmpty(safeName)) continue;
-                if (safeName == "meta.txt") continue;   // 元数据不落盘，保持项目目录只含 config.json + png
+                if (safeName == "meta.txt") continue;   
                 var dest = Path.Combine(target, safeName);
                 Directory.CreateDirectory(Path.GetDirectoryName(dest) ?? target);
                 using var input = entry.Open();
@@ -1747,7 +1747,7 @@ public partial class CustomPlantWindow : Window
             var res = ImportProject(dlg.FileName);
             if (res == null) return;
             var (type, name) = res.Value;
-            SetProjectType(type);   // 跳转到对应类型列表视图
+            SetProjectType(type);   
             MessageBox.Show(this, "已导入「" + name + "」。\n可点「生成」注入游戏，或点「保存」编辑后重新生成。", "导入成功", MessageBoxButton.OK, MessageBoxImage.Information);
             RefreshShareView();
         }
@@ -1769,7 +1769,7 @@ public partial class CustomPlantWindow : Window
         catch (Exception ex) { MessageBox.Show(this, "导入失败: " + ex.Message, "导入失败", MessageBoxButton.OK, MessageBoxImage.Error); }
     }
 
-    // ================= 分享分类页（SP7） =================
+    
 
     void BuildShareView()
     {
@@ -1855,7 +1855,7 @@ public partial class CustomPlantWindow : Window
         return card;
     }
 
-    // ================= 项目管理：重命名 / 复制（SP7） =================
+    
 
     void OnCardRenameClick(object sender, RoutedEventArgs e)
     {
@@ -1900,7 +1900,7 @@ public partial class CustomPlantWindow : Window
         catch (Exception ex) { MessageBox.Show(this, "复制失败: " + ex.Message, "复制", MessageBoxButton.OK, MessageBoxImage.Error); }
     }
 
-    /// <summary>config.json 的 name 字段改为新名（保留其余字段与顺序）。</summary>
+    
     static void UpdateConfigName(string cfgPath, string newName)
     {
         var node = JsonNode.Parse(File.ReadAllText(cfgPath));
@@ -1920,7 +1920,7 @@ public partial class CustomPlantWindow : Window
             CopyDirectory(sub, Path.Combine(dst, Path.GetFileName(sub)));
     }
 
-    /// <summary>简单输入对话框（WPF 无内置 InputBox）。返回输入文本；取消返回 null。</summary>
+    
     static string? PromptInput(Window owner, string title, string label, string def = "")
     {
         var tb = new TextBox
@@ -1962,7 +1962,7 @@ public partial class CustomPlantWindow : Window
         return result;
     }
 
-    // ================= 列表 ↔ 编辑视图切换 =================
+    
 
     void ShowListView()
     {
@@ -1995,7 +1995,7 @@ public partial class CustomPlantWindow : Window
         }
     }
 
-    /// <summary>从项目目录加载缩略图（idle.png / bullet.png），缺失返回 null。</summary>
+    
     static ImageSource? LoadThumb(string dir, string file)
     {
         try
@@ -2013,14 +2013,14 @@ public partial class CustomPlantWindow : Window
         catch { return null; }
     }
 
-    /// <summary>旧目录兼容：custom_plants 下若还有 bullets 子目录（旧子弹存储位置），植物列表要排除。</summary>
+    
     bool IsLegacyBulletCfg(string cfg)
     {
         var oldBullets = System.IO.Path.Combine(PlantRoot, "bullets");
         return cfg.StartsWith(oldBullets + System.IO.Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
     }
 
-    /// <summary>左栏条目点击：按当前类型分发到对应载入器。</summary>
+    
     void LoadIntoEditor(string cfgPath)
     {
         switch (_type)
@@ -2032,7 +2032,7 @@ public partial class CustomPlantWindow : Window
         }
     }
 
-    // ================= 分类切换（植物 / 僵尸 / 子弹 / 卡牌 / 分享 / 设置） =================
+    
 
     void OnCatPlant(object sender, RoutedEventArgs e) => SetProjectType("plant");
     void OnCatZombie(object sender, RoutedEventArgs e) => SetProjectType("zombie");
@@ -2046,7 +2046,7 @@ public partial class CustomPlantWindow : Window
         EditView.Visibility = Visibility.Collapsed;
         SettingsView.Visibility = Visibility.Collapsed;
         ShareView.Visibility = Visibility.Visible;
-        RefreshShareView();   // 每次进入分享页刷新导出包列表
+        RefreshShareView();   
     }
 
     void OnCatSettings(object sender, RoutedEventArgs e)
@@ -2078,7 +2078,7 @@ public partial class CustomPlantWindow : Window
         if (_zombiePanel != null) _zombiePanel.Visibility = type == "zombie" ? Visibility.Visible : Visibility.Collapsed;
         if (_bulletPanel != null) _bulletPanel.Visibility = type == "bullet" ? Visibility.Visible : Visibility.Collapsed;
         if (_cardPanel != null) _cardPanel.Visibility = type == "card" ? Visibility.Visible : Visibility.Collapsed;
-        // 植物/僵尸双帧；子弹/卡牌单帧（隐藏攻击帧按钮）
+        
         bool twoFrames = type == "plant" || type == "zombie";
         FrameIdleBtn.Visibility = twoFrames ? Visibility.Visible : Visibility.Collapsed;
         FrameAttackBtn.Visibility = twoFrames ? Visibility.Visible : Visibility.Collapsed;
@@ -2100,7 +2100,7 @@ public partial class CustomPlantWindow : Window
             _tbCost.Text = def.Cost.ToString();
             _tbCooldown.Text = def.Cooldown.ToString();
             _tbHp.Text = def.Hp.ToString();
-            // 未知模板回填：不在列表则补一项并选中
+            
             var tIdx = -1;
             for (int i = 0; i < _cbTemplate.Items.Count; i++)
                 if (((string)_cbTemplate.Items[i]).StartsWith(def.Template + ":")) { tIdx = i; break; }
@@ -2109,7 +2109,7 @@ public partial class CustomPlantWindow : Window
             _tbDamage.Text = def.Attack.Damage.ToString();
             _tbInterval.Text = def.Attack.Interval.ToString();
             _tbRange.Text = def.Attack.Range.ToString();
-            // 未知子弹回填：不在列表则补一项并选中。I1: 兼容 ★ 前缀（自制子弹项是 ★名:名，存储值是名）——先精确匹配 key:，再匹配 ★key:
+            
             var bIdx = -1;
             for (int i = 0; i < _cbBullet.Items.Count; i++)
             {
@@ -2119,7 +2119,7 @@ public partial class CustomPlantWindow : Window
             if (bIdx < 0) { _cbBullet.Items.Add(def.Attack.Bullet + ":" + def.Attack.Bullet); bIdx = _cbBullet.Items.Count - 1; }
             _cbBullet.SelectedIndex = bIdx;
             _tbSun.Text = def.Attack.SunAmount.ToString();
-            _tbDisplayName.Text = def.DisplayName ?? "";   // 旧 config 无此字段 → STJ 留默认空
+            _tbDisplayName.Text = def.DisplayName ?? "";   
             _tbLevelRestrict.Text = def.LevelRestrict ?? "";
             SelectComboByKey(_cbPassive, def.Passive?.Kind ?? "none");
             _tbPassiveValue.Text = (def.Passive?.Value ?? 5).ToString();
@@ -2167,14 +2167,14 @@ public partial class CustomPlantWindow : Window
         StatusText.Text = "已新建，画完当前帧后点「保存定义」";
     }
 
-    // ================= 全量子弹库（Task 1） =================
+    
 
     async Task LoadBulletTypesAsync()
     {
         try
         {
             var s = await _get("/bullettypes");
-            if (string.IsNullOrWhiteSpace(s)) return;   // 失败回退：保留 BuildParamForm 内置 5 个
+            if (string.IsNullOrWhiteSpace(s)) return;   
             using var doc = JsonDocument.Parse(s);
             var root = doc.RootElement;
             if (root.ValueKind != JsonValueKind.Array) return;
@@ -2193,18 +2193,18 @@ public partial class CustomPlantWindow : Window
         }
         catch
         {
-            // 失败回退：保留内置 5 个
+            
         }
     }
 
-    /// <summary>SP6：拉 /cmd?name=ZombieTemplates 全量僵尸模板 [{key,name}] 填充 _cbZTemplate（失败回退内置 6 个）。
-    /// key 是游戏真实僵尸 id（MOD SP6 支持任意 id + 模糊探测），存储值 = key 本身。</summary>
+    
+    
     async Task LoadZombieTemplatesAsync()
     {
         try
         {
             var s = await _get("/cmd?name=ZombieTemplates");
-            if (string.IsNullOrWhiteSpace(s)) return;   // 失败回退：保留 BuildParamForm 内置 6 个
+            if (string.IsNullOrWhiteSpace(s)) return;   
             using var doc = JsonDocument.Parse(s);
             var root = doc.RootElement;
             if (root.ValueKind != JsonValueKind.Array) return;
@@ -2218,7 +2218,7 @@ public partial class CustomPlantWindow : Window
                 items.Add(string.IsNullOrWhiteSpace(name) ? key : key + ":" + name);
             }
             if (items.Count == 0) return;
-            // 保留当前选中（内置项 snake_case → PascalCase 存储键；动态项 key 即游戏 id）
+            
             var curStored = "";
             if (_cbZTemplate.SelectedItem is string cur)
             {
@@ -2243,18 +2243,18 @@ public partial class CustomPlantWindow : Window
         }
         catch
         {
-            // 失败回退：保留内置 6 个
+            
         }
     }
 
-    /// <summary>全量植物模板（游戏内植物）：拉 /cmd?name=PlantTemplates [{key,name}] 填充 _cbTemplate（失败回退内置 13 个）。
-    /// key 是游戏真实植物 id（MOD 全量化支持任意 id + 模糊探测），存储值 = key 本身。</summary>
+    
+    
     async Task LoadPlantTemplatesAsync()
     {
         try
         {
             var s = await _get("/cmd?name=PlantTemplates");
-            if (string.IsNullOrWhiteSpace(s)) return;   // 失败回退：保留 BuildParamForm 内置 13 个
+            if (string.IsNullOrWhiteSpace(s)) return;   
             using var doc = JsonDocument.Parse(s);
             var root = doc.RootElement;
             if (root.ValueKind != JsonValueKind.Array) return;
@@ -2268,7 +2268,7 @@ public partial class CustomPlantWindow : Window
                 items.Add(string.IsNullOrWhiteSpace(name) ? key : key + ":" + name);
             }
             if (items.Count == 0) return;
-            // 保留当前选中：内置 key（如 shooter）→ 映射为游戏 id（PlantPeaShooter）
+            
             var curStored = "";
             if (_cbTemplate.SelectedItem is string cur)
             {
@@ -2293,11 +2293,11 @@ public partial class CustomPlantWindow : Window
         }
         catch
         {
-            // 失败回退：保留内置 13 个
+            
         }
     }
 
-    /// <summary>把全量子弹库 + 本地自制子弹同时填进植物/僵尸子弹下拉（含子弹克隆模板下拉）。</summary>
+    
     void FillBulletCombos(IEnumerable<string> items)
     {
         _cbBullet.Items.Clear();
@@ -2310,7 +2310,7 @@ public partial class CustomPlantWindow : Window
         _cbBTemplate.SelectedIndex = 0;
     }
 
-    /// <summary>把本地已保存的自制子弹追加到子弹下拉（★ 前缀标识），供植物/僵尸绑定。</summary>
+    
     void AppendCustomBullets()
     {
         try
@@ -2328,7 +2328,7 @@ public partial class CustomPlantWindow : Window
         catch { }
     }
 
-    // ================= 子弹模式（Task 3）：新建 / 载入 =================
+    
 
     void OnBulletNew()
     {
@@ -2341,8 +2341,8 @@ public partial class CustomPlantWindow : Window
         _tbBPenetrate.Text = "0";
         _tbBScale.Text = "1.0";
         _cbEffect.SelectedIndex = 0;
-        _cbSplat.SelectedIndex = 0;   // none
-        _cbAudio.SelectedIndex = 0;   // Ignite
+        _cbSplat.SelectedIndex = 0;   
+        _cbAudio.SelectedIndex = 0;   
         UpdateIconStatus();
         _frameAttack = false;
         UpdateFrameUi();
@@ -2358,7 +2358,7 @@ public partial class CustomPlantWindow : Window
             if (def == null) { StatusText.Text = "解析失败: " + cfgPath; return; }
             _editingPath = cfgPath;
             _tbBName.Text = def.Name;
-            SelectComboByKey(_cbBTemplate, def.Template);   // SP6 克隆模板回填（未知自动追加）
+            SelectComboByKey(_cbBTemplate, def.Template);   
             _tbBDamage.Text = def.Damage.ToString();
             _tbBSpeed.Text = def.Speed.ToString();
             _tbBRange.Text = def.Range.ToString();
@@ -2368,8 +2368,8 @@ public partial class CustomPlantWindow : Window
             for (int i = 0; i < _cbEffect.Items.Count; i++)
                 if (((string)_cbEffect.Items[i]).StartsWith(def.Effect + ":")) { eIdx = i; break; }
             _cbEffect.SelectedIndex = eIdx < 0 ? 0 : eIdx;
-            SelectComboByKey(_cbSplat, def.Splat ?? "none");   // SP8 命中特效回填（未知自动追加）
-            SelectComboByKey(_cbAudio, string.IsNullOrWhiteSpace(def.Audio) ? "Ignite" : def.Audio);   // SP8 音效回填
+            SelectComboByKey(_cbSplat, def.Splat ?? "none");   
+            SelectComboByKey(_cbAudio, string.IsNullOrWhiteSpace(def.Audio) ? "Ignite" : def.Audio);   
             UpdateIconStatus();
             _frameAttack = false;
             UpdateFrameUi();
@@ -2400,7 +2400,7 @@ public partial class CustomPlantWindow : Window
         };
     }
 
-    // ================= 子弹表单：保存 / 部署 / 删除 =================
+    
 
     void OnBulletSave(object sender, RoutedEventArgs e)
     {
@@ -2455,7 +2455,7 @@ public partial class CustomPlantWindow : Window
         RefreshLeftList();
     }
 
-    // ================= 僵尸表单：新建 / 载入 / 保存 / 部署 / 删除 =================
+    
 
     void OnZombieNew()
     {
@@ -2488,7 +2488,7 @@ public partial class CustomPlantWindow : Window
         return new CustomZombieDef
         {
             Name = _tbZName.Text?.Trim() ?? "",
-            // 存储值必须与 MOD TEMPLATES 键一致（ZombieNormal…），否则 CustomZombieLoad 返回 err:bad-template
+            
             Template = stored,
             Hp = D(_tbZHp, 200),
             Speed = D(_tbZSpeed, 0.3),
@@ -2516,7 +2516,7 @@ public partial class CustomPlantWindow : Window
             _tbZSpeed.Text = def.Speed.ToString();
             _tbZDamage.Text = def.Damage.ToString();
             _tbZDisplayName.Text = def.DisplayName ?? "";
-            // 模板回填：按存储值匹配（兼容 MOD TEMPLATES 键）；未知补一项
+            
             var tIdx = -1;
             for (int i = 0; i < _cbZTemplate.Items.Count; i++)
             {
@@ -2528,7 +2528,7 @@ public partial class CustomPlantWindow : Window
             }
             if (tIdx < 0) { _cbZTemplate.Items.Add(def.Template + ":" + def.Template); tIdx = _cbZTemplate.Items.Count - 1; }
             _cbZTemplate.SelectedIndex = tIdx;
-            // SP4 行为回填：移动/攻击/技能（未知值追加选中）；远程子弹复用 SelectComboByKey（含 ★ 自制）
+            
             SelectComboByKey(_cbZMove, def.Move ?? "walk");
             SelectComboByKey(_cbZAtk, def.Attack ?? "bite");
             SelectComboByKey(_cbZBullet, def.RangedBullet ?? "Pea", starAllowed: true);
@@ -2598,7 +2598,7 @@ public partial class CustomPlantWindow : Window
         RefreshLeftList();
     }
 
-    // ================= 卡牌表单：新建 / 载入 / 保存 / 部署 / 删除（单帧） =================
+    
 
     void OnCardNew()
     {
@@ -2666,7 +2666,7 @@ public partial class CustomPlantWindow : Window
         var def = BuildCardDef();
         Directory.CreateDirectory(dir);
         File.WriteAllText(targetCfg, JsonSerializer.Serialize(def, new JsonSerializerOptions { WriteIndented = true }));
-        File.WriteAllBytes(Path.Combine(dir, "idle.png"), _canvas.ToPng());   // 单帧：卡面图存 idle.png
+        File.WriteAllBytes(Path.Combine(dir, "idle.png"), _canvas.ToPng());   
         _editingPath = targetCfg;
         StatusText.Text = "卡牌已保存: " + name;
         RefreshLeftList();

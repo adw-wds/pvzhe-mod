@@ -4,34 +4,34 @@ using Godot;
 
 namespace PvzheMod
 {
-    /// <summary>
-    /// 布阵器在**手机版**用到的 4 个辅助方法。
-    ///
-    /// 【为什么要这个文件】布阵器的核心逻辑（BoardSnapshot.cs + GameCheats.Board.cs）两端共用同一份源码，
-    /// 但电脑版 GameCheats.cs 里有 4 个方法手机版没有 —— 编译器实测只缺这 4 个（CS0103 x11）：
-    ///     IsPlantEntity / ReadEntityReal / WriteEntityReal / SpawnPacketAt
-    /// 这里把电脑版实现**原样搬过来**，不重写、不"简化"，否则两端行为会漂移。
-    ///
-    /// 【依赖已在手机版存在（逐条确认过）】
-    ///   FindFieldVal、FindFieldInfo、FindPropOrFieldVal、FindPlantFireComponent、
-    ///   ApplyPlantHpDirect、ApplyPlantFireIntervalDirect、ApplyPlantCostDirect、
-    ///   ApplyPlantCooldownDirect、FindMethodByPrefix、FillArgs、GetConfig、Bootstrap.Log
-    /// 所以这里**不需要**再补别的；若以后手机版删了上面任何一个，编译会立刻报出来。
-    /// </summary>
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
     public static partial class GameCheats
     {
-        // ===== 实体属性「真实落点」读写（与电脑版 GameCheats.cs 同源）=====
-        // 背景：实体节点的裸字段多为配置缓存/初始化值；真实玩法数值在
-        //   instance（血量 hitpoints/hitpointsBase + hitpointScale 属性）、
-        //   FireComponent（攻速 fireInterval）、transformPoint（大小 Scale）、
-        //   config（阳光 overrideCost / 冷却 overridePacketCooldown）。
+        
+        
+        
+        
+        
         internal static bool IsPlantEntity(Node2D n)
         {
             try { return n.GetType().Name.StartsWith("TowerDefensePlant", StringComparison.Ordinal); }
             catch { return false; }
         }
 
-        /// <summary>读取实体语义字段当前真实值（hp/hitpointScale/scale/attack/cost/cooldown）。命中返回 true 并 out 数值。</summary>
+        
         internal static bool ReadEntityReal(Node2D n, string prop, out double v)
         {
             v = 0;
@@ -100,7 +100,7 @@ namespace PvzheMod
             return false;
         }
 
-        /// <summary>写入实体语义字段到真实对象。返回 "ok" 或 "err:原因"。</summary>
+        
         internal static string WriteEntityReal(Node2D n, string prop, double v)
         {
             try
@@ -116,7 +116,7 @@ namespace PvzheMod
                         var sp = t.GetProperty("hitpointScale", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
                         if (sp != null && sp.PropertyType == typeof(double))
                         {
-                            // ★ AOT 裁剪：绝不能用 PropertyInfo.SetValue，必须走 setter.Invoke
+                            
                             var setter = sp.GetSetMethod(true);
                             if (setter != null) { setter.Invoke(inst, new object[] { v }); return "ok"; }
                             return "err:hitpointScale 无 setter";
@@ -152,8 +152,8 @@ namespace PvzheMod
             return "err:未知字段 " + prop;
         }
 
-        /// <summary>在指定格子生成指定卡牌（植物/僵尸，复用原生 TowerDefensePacketConfig.Plant 流程）。
-        /// 布阵器还原时用它把实体「生出来」，之后再按快照写回状态。</summary>
+        
+        
         public static bool SpawnPacketAt(string id, int row, int col)
         {
             try
@@ -169,10 +169,10 @@ namespace PvzheMod
             catch (System.Exception ex) { Bootstrap.Log("外置刷物: " + id + " 异常 " + ex.Message); return false; }
         }
 
-        // ==================== 手机版 ModUI 门面 ====================
-        // 【为什么放在本文件】拿场景根节点的方式两端不同：
-        //   电脑版从 RemoteServer.MainRoot() 拿；手机版在进程内，从 GameCheats._lastRoot / GetTreeRoot() 拿。
-        // 所以门面只存在于手机版，而共用的 GameCheats.Board.cs 保持与电脑版逐字一致（不漂移）。
+        
+        
+        
+        
 
         static Node BoardUiRoot()
         {
@@ -180,7 +180,7 @@ namespace PvzheMod
             try { return GetTreeRoot(); } catch { return null; }
         }
 
-        /// <summary>ModUI 用：采集当前战场并写入关卡库。返回 MOD 端原文（"ok …" / "err:…"）。</summary>
+        
         public static string BoardSaveUi(string name, string partsCsv)
         {
             var r = BoardUiRoot();
@@ -188,7 +188,7 @@ namespace PvzheMod
             return BoardSave(r, name, partsCsv);
         }
 
-        /// <summary>ModUI 用：关卡内直接铺开。不在关卡里时返回 err:（不替你进关）。</summary>
+        
         public static string BoardLoadUi(string fileOrName, string partsCsv)
         {
             var r = BoardUiRoot();

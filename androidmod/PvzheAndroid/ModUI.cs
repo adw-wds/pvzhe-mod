@@ -2,54 +2,54 @@ using Godot;
 
 namespace PvzheMod
 {
-    /// <summary>
-    /// MOD 设置按钮（任意界面显示、可拖动）+ 调节面板。
-    /// 动态创建，全部用静态方法处理信号（避免闭包类，便于合并进主程序集）。
-    /// </summary>
+    
+    
+    
+    
     public static class ModUI
     {
         private static CanvasLayer _uiLayer;
         private static Button _btn;
-        private static bool _uiHidden;      // 悬浮窗隐藏状态（音量+开关）
-        private static bool _volPrev;       // 音量加键边沿检测
-        private static Label _uiHint;       // 右上角快捷键提示
-        private static Label _consoleHint;  // 右上角控制台快捷键提示
+        private static bool _uiHidden;      
+        private static bool _volPrev;       
+        private static Label _uiHint;       
+        private static Label _consoleHint;  
         private static bool _dragging;
         private static Vector2 _dragOffset;
-        private static string[] _skinCards = new string[0];   // 皮肤扫描结果（分帧，防假死）
+        private static string[] _skinCards = new string[0];   
         private static PanelContainer _panel;
         private static bool _panelDragging;
         private static Vector2 _panelDragOffset;
-        // 内容区任意位置触摸拖动滚动（手机版：不再只能拖右侧滑块）
-        private static ScrollContainer _scrollDragTarget;   // 正在触摸滚动的容器
-        private static float _scrollDragStartY;             // 触摸起点 Y（视口坐标）
-        private static int _scrollDragStartVal;             // 起点滚动偏移
-        private static float _scrollDragScale = 1f;         // 触摸坐标缩放（视口/窗口）
-        // 左右分栏：左导航 + 右功能页（页面叠放，切换上滑动画）
+        
+        private static ScrollContainer _scrollDragTarget;   
+        private static float _scrollDragStartY;             
+        private static int _scrollDragStartVal;             
+        private static float _scrollDragScale = 1f;         
+        
         private static readonly System.Collections.Generic.List<ScrollContainer> _pages = new();
         private static readonly System.Collections.Generic.List<Button> _navButtons = new();
         private static int _pageIndex;
-        private static bool _pageAnimating;              // 防动画中连点
-        private static Control _pagesHost;                  // 右侧页面容器（叠放各分类页）
-        private static VBoxContainer _navBox;               // 左侧导航栏
-        // 全局触摸滚动（在 GUI 处理前拦截，不受按钮 grab 影响——点哪里都能划）
+        private static bool _pageAnimating;              
+        private static Control _pagesHost;                  
+        private static VBoxContainer _navBox;               
+        
         private static ScrollContainer _touchScroll;
-        private static ScrollContainer _navScroll;          // 左侧导航滚动容器
+        private static ScrollContainer _navScroll;          
         private static bool _touchDown;
         private static float _touchStartY;
         private static int _touchStartVal;
         private static LineEdit _danmakuEdit;
         private static LineEdit _trickPoolEdit;
         private static Vector2 _lastSize;
-        private static Vector2 _btnRel = new Vector2(0.5f, 0.15f);   // 按钮相对视口的比例位置（自适应窗口）
+        private static Vector2 _btnRel = new Vector2(0.5f, 0.15f);   
 
-        private static CanvasLayer _toastLayer;                       // 功能提示弹窗层（玻璃拟态，共享）
-        private static readonly System.Collections.Generic.List<PanelContainer> _toastStack = new(); // 当前显示的弹窗（从旧到新，垂直堆叠）
-        private static float _toastHue;                               // 弹窗文字律动色相（0~1，彩虹）
-        private static readonly System.Collections.Generic.HashSet<ulong> _toastHooked = new(); // 已订阅 Toggled 的开关（防重复）
-        private static int _toastHookTimer;                           // 弹窗 hook 降频器（每 15 帧）
-        private const float _toastStep = 56f;                         // 弹窗堆叠步进（高度+间距）
-        // 不弹窗的辅助按钮文本（颜色样式/导航tab/-+）
+        private static CanvasLayer _toastLayer;                       
+        private static readonly System.Collections.Generic.List<PanelContainer> _toastStack = new(); 
+        private static float _toastHue;                               
+        private static readonly System.Collections.Generic.HashSet<ulong> _toastHooked = new(); 
+        private static int _toastHookTimer;                           
+        private const float _toastStep = 56f;                         
+        
         private static readonly System.Collections.Generic.HashSet<string> _toastExclude = new()
         {
             "彩虹","红金","蓝紫","霓虹","粉彩","青绿","纯白","火焰","薄荷","樱花","紫罗兰","海洋","日落","极光","森林","柠檬",
@@ -57,13 +57,13 @@ namespace PvzheMod
             "-","+"
         };
 
-        /// <summary>开关弹窗入口：显示「功能名 已开启/已关闭」。</summary>
+        
         static void ShowFuncToast(string name, bool on)
         {
             ShowToastText(name + (on ? " 已开启" : " 已关闭"));
         }
 
-        /// <summary>玻璃拟态弹窗：从屏幕外滑入 → 停留 1 秒 → 滑出。多个功能往下垂直堆叠，上面的消失后下面自动上移补位；文字彩色律动（常驻不能关）。</summary>
+        
         static void ShowToastText(string text)
         {
             try
@@ -83,11 +83,11 @@ namespace PvzheMod
                     _toastLayer.ProcessMode = Node.ProcessModeEnum.Always;
                     parent.AddChild(_toastLayer);
                 }
-                // 堆叠位置：从上往下排（16 起步，每个 +步进）
+                
                 float y = 16f + _toastStack.Count * _toastStep;
                 var panel = new PanelContainer();
                 var sb = new StyleBoxFlat();
-                sb.BgColor = new Color(0.93f, 0.97f, 1f, 0.16f);   // 半透明白（毛玻璃质感）
+                sb.BgColor = new Color(0.93f, 0.97f, 1f, 0.16f);   
                 sb.SetBorderWidthAll(1);
                 sb.BorderColor = new Color(1f, 1f, 1f, 0.5f);
                 sb.SetCornerRadiusAll(12);
@@ -95,8 +95,8 @@ namespace PvzheMod
                 sb.ShadowSize = 12;
                 sb.SetContentMarginAll(14);
                 panel.AddThemeStyleboxOverride("panel", sb);
-                panel.MouseFilter = Control.MouseFilterEnum.Ignore;   // 不拦截点击
-                panel.CustomMinimumSize = new Vector2(0f, 46f);       // 统一高度，堆叠整齐
+                panel.MouseFilter = Control.MouseFilterEnum.Ignore;   
+                panel.CustomMinimumSize = new Vector2(0f, 46f);       
                 var label = new Label();
                 label.Text = text;
                 label.AddThemeFontSizeOverride("font_size", 17);
@@ -119,7 +119,7 @@ namespace PvzheMod
             catch (System.Exception ex) { Bootstrap.Log("弹窗异常: " + ex.Message); }
         }
 
-        /// <summary>弹窗滑出后移除，并让下方弹窗上移补位（平滑）。</summary>
+        
         static void RemoveToast(PanelContainer panel)
         {
             try
@@ -143,7 +143,7 @@ namespace PvzheMod
             catch { }
         }
 
-        /// <summary>递归遍历 MOD UI 层所有开关/点按式按钮，订阅变化→弹提示（面板重建后新控件自动被钩上）。</summary>
+        
         static void HookToastTree(Node node)
         {
             try
@@ -158,7 +158,7 @@ namespace PvzheMod
                     }
                     else if (child is Button bt)
                     {
-                        // 点按式功能按钮也弹提示（排除样式/导航/-+ 等辅助按钮）
+                        
                         if (!IsToastExcluded(bt))
                         {
                             var id = bt.GetInstanceId();
@@ -172,28 +172,28 @@ namespace PvzheMod
             catch (System.Exception ex) { Bootstrap.Log("弹窗hook异常: " + ex.Message); }
         }
 
-        /// <summary>辅助按钮（MOD主按钮/样式/导航/-+等）不弹提示。</summary>
+        
         static bool IsToastExcluded(Button bt)
         {
             try
             {
                 var t = bt.Text;
                 if (string.IsNullOrEmpty(t)) return true;
-                if (t.StartsWith("MOD")) return true;      // MOD 悬浮主按钮
-                if (t.Contains("B站")) return true;        // B站跳转
-                if (_toastExclude.Contains(t)) return true;  // 颜色样式/导航tab/-+
+                if (t.StartsWith("MOD")) return true;      
+                if (t.Contains("B站")) return true;        
+                if (_toastExclude.Contains(t)) return true;  
                 return false;
             }
             catch { return true; }
         }
 
-        /// <summary>每帧驱动：弹窗文字彩色律动 + hook（由 GlobalColor 每帧调用；Ensure 每 30 帧太慢会导致面板刚开点开关 hook 不上）。</summary>
+        
         public static void TickToast(Node root)
         {
             try
             {
-                CheckUIToggle();   // 每帧检测音量+：开关悬浮窗
-                // 弹窗文字彩色律动（彩虹渐变，所有当前弹窗一起律动）
+                CheckUIToggle();   
+                
                 if (_toastStack.Count > 0)
                 {
                     _toastHue += 0.022f;
@@ -214,8 +214,8 @@ namespace PvzheMod
             catch { }
         }
 
-        /// <summary>由 OnFrame 每帧调用：把按钮放到顶层 CanvasLayer，永不消失、不被游戏 UI 遮挡。</summary>
-        /// <summary>每帧检测音量加键：按下切换悬浮窗显示/隐藏（边沿触发，不连发）。</summary>
+        
+        
         static void CheckUIToggle()
         {
             try
@@ -227,7 +227,7 @@ namespace PvzheMod
             catch { }
         }
 
-        /// <summary>切换悬浮窗（MOD 按钮 + 面板）显示/隐藏。</summary>
+        
         static void ToggleUI()
         {
             _uiHidden = !_uiHidden;
@@ -244,21 +244,21 @@ namespace PvzheMod
                 var tree = root.GetTree();
                 if (tree == null || tree.Root == null) return;
 
-                // 顶层 UI 层（挂在场景树根，场景切换不销毁）
+                
                 if (_uiLayer == null || !GodotObject.IsInstanceValid(_uiLayer))
                 {
                     _uiLayer = new CanvasLayer();
                     _uiLayer.Name = "PvzModUI";
                     _uiLayer.Layer = 100;
-                    // 关键：图鉴/对话框会 GetTree().Paused=true 暂停游戏，
-                    // 必须 Always 才能继续接收点击（否则按钮在图鉴界面点不动）
+                    
+                    
                     _uiLayer.ProcessMode = Godot.Node.ProcessModeEnum.Always;
                     tree.Root.AddChild(_uiLayer);
                 }
-                // 用视口尺寸（CanvasLayer 控件用视口坐标）
+                
                 var rect = tree.Root.GetViewport().GetVisibleRect();
                 var vsize = rect.Size;
-                // 显眼位置提示：音量+开关悬浮窗
+                
                 if (_uiHint == null || !GodotObject.IsInstanceValid(_uiHint))
                 {
                     _uiHint = new Label();
@@ -272,7 +272,7 @@ namespace PvzheMod
                     _uiLayer.AddChild(_uiHint);
                 }
 
-                // 控制台快捷键提示（紧挨悬浮窗提示下方）
+                
                 if (_consoleHint == null || !GodotObject.IsInstanceValid(_consoleHint))
                 {
                     _consoleHint = new Label();
@@ -288,7 +288,7 @@ namespace PvzheMod
 
                 if (_btn != null && GodotObject.IsInstanceValid(_btn))
                 {
-                    // 只在窗口尺寸变化时按相对位置重定位（平时不动，避免跳动）
+                    
                     if (_lastSize != vsize)
                     {
                         _lastSize = vsize;
@@ -300,10 +300,10 @@ namespace PvzheMod
                 var btn = new Button();
                 btn.Name = "ModSettingsBtn";
                 btn.Text = "MOD v" + ModSettings.Version;
-                // 游戏窗口内：按相对位置（默认水平居中、垂直 15%）
+                
                 btn.Position = new Vector2(vsize.X * _btnRel.X - 85, vsize.Y * _btnRel.Y);
                 btn.Size = new Vector2(170, 44);
-                // 悬浮按钮：液态玻璃（半透明磨砂 + 细亮边 + 圆角胶囊 + 柔光阴影）
+                
                 var bsb = new StyleBoxFlat();
                 bsb.BgColor = new Color(0.05f, 0.08f, 0.055f, 0.62f);
                 bsb.BorderColor = new Color(1f, 1f, 1f, 0.25f);
@@ -326,22 +326,22 @@ namespace PvzheMod
             catch (System.Exception ex) { Bootstrap.Log("ModUI 异常: " + ex.Message); }
         }
 
-        /// <summary>窗口尺寸变化时校正按钮/面板位置，确保始终在屏幕内（自适应窗口大小）。</summary>
+        
         static void CheckWindowSize(Vector2 size)
         {
             try
             {
                 if (_lastSize == size) return;
                 _lastSize = size;
-                // 按钮：默认吸附右上角；若超出屏幕则移回右上角，否则只做边界限制
+                
                 if (_btn != null && GodotObject.IsInstanceValid(_btn))
                 {
-                    // 只做边界限制（不拉回中间，避免四角按钮被强制移走）
+                    
                     _btn.Position = new Vector2(
                         Mathf.Max(0, Mathf.Min(_btn.Position.X, size.X - _btn.Size.X)),
                         Mathf.Max(0, Mathf.Min(_btn.Position.Y, size.Y - _btn.Size.Y)));
                 }
-                // 面板：只做边界限制
+                
                 if (_panel != null && GodotObject.IsInstanceValid(_panel))
                 {
                     _panel.Position = new Vector2(
@@ -352,8 +352,8 @@ namespace PvzheMod
             catch { }
         }
 
-        /// <summary>启动分帧皮肤扫描（打开面板不自动扫描——同步扫描触发主线程加载所有卡角色会假死）。
-        /// 结果通过 GameCheats.OnSkinScanDone 回调（主线程帧回调）更新 UI。</summary>
+        
+        
         static void StartSkinScan(OptionButton cardSel, OptionButton skinSel, Button scanBtn)
         {
             try
@@ -382,7 +382,7 @@ namespace PvzheMod
             catch (System.Exception ex) { Bootstrap.Log("ModUI 启动皮肤扫描异常: " + ex.Message); }
         }
 
-        /// <summary>拖动按钮：按住拖动（支持鼠标与手机触摸），松开停止。</summary>
+        
         static void OnBtnGuiInput(InputEvent @event)
         {
             try
@@ -396,7 +396,7 @@ namespace PvzheMod
                 }
                 else if (@event is InputEventMouseMotion motion && _dragging)
                 {
-                    // 增量拖动：不依赖绝对坐标一致性（修复跳左上角/偏移）
+                    
                     _btn.Position += motion.Relative;
                     var tree = _btn.GetTree();
                     if (tree != null && tree.Root != null)
@@ -408,14 +408,14 @@ namespace PvzheMod
                 }
                 else if (@event is InputEventScreenTouch st)
                 {
-                    // 手机触摸按下/抬起
+                    
                     _dragging = st.Pressed;
                     if (_dragging)
                         _dragOffset = _btn.Position - st.Position;
                 }
                 else if (@event is InputEventScreenDrag sd && _dragging)
                 {
-                    // 触摸坐标与控件坐标系可能不同（stretch），按 逻辑/物理 比例缩放增量
+                    
                     var tree = _btn.GetTree();
                     if (tree != null && tree.Root != null)
                     {
@@ -447,30 +447,30 @@ namespace PvzheMod
                 if (_panel != null && GodotObject.IsInstanceValid(_panel))
                 {
                     _panel.QueueFree(); _panel = null; _danmakuEdit = null;
-                    ShowFloatingBtn();   // 关闭面板后恢复悬浮按钮
-                    return;   // 再点一次关闭
+                    ShowFloatingBtn();   
+                    return;   
                 }
-                HideFloatingBtn();   // 打开面板时隐藏悬浮按钮（避免被全屏面板遮挡）
+                HideFloatingBtn();   
 
-                // ===== 手机版新 UI（重构 v2.1）：黑底大面板 + 顶栏logo/✕ + 左导航/右功能 =====
+                
                 var pc = new PanelContainer();
                 pc.Name = "ModSettingsPanel";
                 Vector2 vsz2 = new Vector2(1, 1);
                 try { vsz2 = _uiLayer.GetTree().Root.GetViewport().GetVisibleRect().Size; } catch { }
-                // 适配手机（竖屏）：上下长、两边宽 —— 宽 92%、高 90%（上下留安全边距，避开状态栏/底部手势区）
+                
                 Vector2 psize = new Vector2(vsz2.X * 0.92f, vsz2.Y * 0.90f);
                 Vector2 ppos = new Vector2((vsz2.X - psize.X) / 2f, Mathf.Max(8, (vsz2.Y - psize.Y) / 2f - 10));
                 pc.Position = ppos;
                 pc.Size = psize;
-                pc.GuiInput += OnPanelGuiInput;   // 面板可拖动（非内容区）
+                pc.GuiInput += OnPanelGuiInput;   
                 _uiLayer.AddChild(pc);
                 _panel = pc;
 
-                // ---- 深色主题（黑底绿字，植物大战僵尸风）----
+                
                 try
                 {
                     var theme = new Godot.Theme();
-                    // 面板背景（纯黑底 + 细亮边 + 柔光阴影）
+                    
                     var psb = new StyleBoxFlat();
                     psb.BgColor = new Color(0.015f, 0.015f, 0.018f, 0.985f);
                     psb.BorderColor = new Color(1f, 1f, 1f, 0.22f);
@@ -480,7 +480,7 @@ namespace PvzheMod
                     psb.ShadowSize = 16;
                     psb.ShadowOffset = new Vector2(0, 6);
                     pc.AddThemeStyleboxOverride("panel", psb);
-                    // 文字颜色（绿）
+                    
                     var fg = new Color(0.8f, 0.97f, 0.65f);
                     theme.SetColor("font_color", "Label", fg);
                     theme.SetColor("font_color", "Button", new Color(0.92f, 1f, 0.85f));
@@ -490,19 +490,19 @@ namespace PvzheMod
                     theme.SetColor("font_color", "LineEdit", new Color(0.9f, 1f, 0.8f));
                     theme.SetColor("font_hover_color", "Button", new Color(1f, 1f, 0.9f));
                     theme.SetColor("font_pressed_color", "Button", new Color(0.8f, 1f, 0.6f));
-                    // 按钮深色
+                    
                     theme.SetStylebox("normal", "Button", MakeBtnBox(new Color(0.13f, 0.19f, 0.11f), new Color(0.3f, 0.52f, 0.24f)));
                     theme.SetStylebox("hover", "Button", MakeBtnBox(new Color(0.2f, 0.3f, 0.16f), new Color(0.4f, 0.65f, 0.3f)));
                     theme.SetStylebox("pressed", "Button", MakeBtnBox(new Color(0.09f, 0.13f, 0.08f), new Color(0.25f, 0.42f, 0.2f)));
                     theme.SetStylebox("focus", "Button", new StyleBoxEmpty());
-                    // 开关滑钮
+                    
                     theme.SetStylebox("toggle_on", "CheckButton", MakeBtnBox(new Color(0.3f, 0.55f, 0.25f), new Color(0.5f, 0.85f, 0.4f)));
                     theme.SetStylebox("toggle_off", "CheckButton", MakeBtnBox(new Color(0.13f, 0.17f, 0.13f), new Color(0.3f, 0.35f, 0.28f)));
                     theme.SetStylebox("focus", "CheckButton", new StyleBoxEmpty());
-                    // 标签页
+                    
                     theme.SetStylebox("tab_selected", "TabContainer", MakeBtnBox(new Color(0.1f, 0.15f, 0.09f), new Color(0.35f, 0.6f, 0.28f)));
                     theme.SetStylebox("tab_unselected", "TabContainer", MakeBtnBox(new Color(0.06f, 0.09f, 0.06f), new Color(0.2f, 0.3f, 0.18f)));
-                    // 标签内容区：半透明磨砂内层（毛玻璃质感）
+                    
                     var tabPanel = new StyleBoxFlat();
                     tabPanel.BgColor = new Color(0.04f, 0.06f, 0.04f, 0.45f);
                     tabPanel.SetCornerRadiusAll(12);
@@ -511,7 +511,7 @@ namespace PvzheMod
                 }
                 catch { }
 
-                // ---- 入场动画：从顶部滑入 + 由小到大 ----
+                
                 try
                 {
                     var targetPos = pc.Position;
@@ -525,7 +525,7 @@ namespace PvzheMod
                 }
                 catch { }
 
-                // ===== 重构 v2.1：顶栏(logo+标题+✕) + 左右分栏(左导航+右功能页) =====
+                
                 _pages.Clear(); _navButtons.Clear(); _pageIndex = 0; _pagesHost = null; _navBox = null;
                 var rootBox = new VBoxContainer();
                 rootBox.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
@@ -533,12 +533,12 @@ namespace PvzheMod
                 rootBox.AddThemeConstantOverride("separation", 6);
                 pc.AddChild(rootBox);
 
-                // ---- 顶栏：左上角 logo + 标题 + 右上角收起 ✕ ----
+                
                 var titleBar = new HBoxContainer();
                 titleBar.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
                 titleBar.AddThemeConstantOverride("separation", 8);
                 rootBox.AddChild(titleBar);
-                // logo（左上角，只占一小块）
+                
                 var logo = new TextureRect();
                 logo.CustomMinimumSize = new Vector2(52, 52);
                 logo.StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered;
@@ -560,29 +560,29 @@ namespace PvzheMod
                 titleLabel.AddThemeFontSizeOverride("font_size", 16);
                 titleLabel.AddThemeColorOverride("font_color", new Color(1f, 0.85f, 0.4f));
                 titleBar.AddChild(titleLabel);
-                // 弹性占位，把 ✕ 推到右上角
+                
                 var spacer = new Control();
                 spacer.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
                 titleBar.AddChild(spacer);
                 var closeBtn = new Button();
                 closeBtn.Text = "✕";
                 closeBtn.CustomMinimumSize = new Vector2(48, 48);
-                closeBtn.Pressed += OnSettingsPressed;   // 复用开关：点 ✕ 关闭面板
+                closeBtn.Pressed += OnSettingsPressed;   
                 titleBar.AddChild(closeBtn);
 
-                // ---- 主体：左导航 + 右功能页 ----
+                
                 var body = new HBoxContainer();
                 body.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
                 body.SizeFlagsVertical = Control.SizeFlags.ExpandFill;
                 body.AddThemeConstantOverride("separation", 0);
                 rootBox.AddChild(body);
 
-                // ---- 左侧导航（分类按钮，竖排；外包滚动容器防小屏溢出）----
+                
                 var navScroll = new ScrollContainer();
                 navScroll.CustomMinimumSize = new Vector2(94, 0);
                 navScroll.HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled;
                 navScroll.SizeFlagsVertical = Control.SizeFlags.ExpandFill;
-                navScroll.GuiInput += ev => OnScrollGuiInput(navScroll, ev);   // 左侧也能触摸滚动
+                navScroll.GuiInput += ev => OnScrollGuiInput(navScroll, ev);   
                 body.AddChild(navScroll);
                 _navScroll = navScroll;
                 var nav = new VBoxContainer();
@@ -592,15 +592,15 @@ namespace PvzheMod
                 navScroll.AddChild(nav);
                 _navBox = nav;
 
-                // ---- 右侧页面容器（叠放各分类页，切换时上滑/滑入动画）----
+                
                 var pages = new Control();
                 pages.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
                 pages.SizeFlagsVertical = Control.SizeFlags.ExpandFill;
-                pages.ClipContents = true;   // 裁剪滑出部分
+                pages.ClipContents = true;   
                 body.AddChild(pages);
                 _pagesHost = pages;
 
-                // ===== 标签：关于（主页，快捷开关在最上面，一打开就能看到） =====
+                
                 var vbAbout = MakePage("关于");
                 vbAbout.AddChild(Section("快捷开关"));
                 var chkNoFlicker = new CheckButton();
@@ -614,7 +614,7 @@ namespace PvzheMod
                 chkGlove.Toggled += OnGloveToggled;
                 vbAbout.AddChild(chkGlove);
                 vbAbout.AddChild(new HSeparator());
-                // 保存当前配置（把当前所有开关状态写入 user://modsettings.txt，重开游戏保持）
+                
                 var saveCfgBtn = new Button();
                 saveCfgBtn.Text = "💾 保存当前配置";
                 saveCfgBtn.Pressed += () =>
@@ -629,13 +629,13 @@ namespace PvzheMod
                 info.AutowrapMode = TextServer.AutowrapMode.WordSmart;
                 info.Text = GetAboutText();
                 vbAbout.AddChild(info);
-                // 跳转按钮（点击直接打开浏览器跳转到UP主视频）
+                
                 var biliBtn = new Button();
                 biliBtn.Text = "杂交MOD";
                 biliBtn.Pressed += () => { try { Godot.OS.ShellOpen("https://www.bilibili.com/video/BV1Gx8g6cEyx"); } catch { } };
                 vbAbout.AddChild(biliBtn);
 
-                // ===== 标签：文字 =====
+                
                 var vb = MakePage("文字");
                 vb.AddChild(Section("文字效果"));
                 var chk = new CheckButton();
@@ -692,7 +692,7 @@ namespace PvzheMod
                 chkBG.Toggled += OnBGToggled;
                 vb.AddChild(chkBG);
 
-                // ===== 标签：游戏 =====
+                
                 var vbGame = MakePage("游戏");
                 vbGame.AddChild(Section("游戏修改"));
                 var chkSun = new CheckButton();
@@ -700,7 +700,7 @@ namespace PvzheMod
                 chkSun.ButtonPressed = ModSettings.InfiniteSun;
                 chkSun.Toggled += OnSunToggled;
                 vbGame.AddChild(chkSun);
-                // 自由加减阳光
+                
                 vbGame.AddChild(Section("阳光数量"));
                 var sunRow = new HBoxContainer();
                 sunRow.AddThemeConstantOverride("separation", 8);
@@ -719,7 +719,7 @@ namespace PvzheMod
                 sunP20.Pressed += () => { long n = GameCheats.AddSun(20); if (n >= 0) sunVal.Text = "当前: " + n; };
                 sunP200.Pressed += () => { long n = GameCheats.AddSun(200); if (n >= 0) sunVal.Text = "当前: " + n; };
                 sunRow.AddChild(sunR200); sunRow.AddChild(sunR20); sunRow.AddChild(sunP20); sunRow.AddChild(sunP200);
-                // 输入框：直接输入阳光数并设为目标值
+                
                 var sunEdit = new LineEdit();
                 sunEdit.Text = "100";
                 sunEdit.PlaceholderText = "输入阳光数";
@@ -784,7 +784,7 @@ namespace PvzheMod
                 fillSelBtn.Text = "刷全场自选卡";
                 fillSelBtn.Pressed += OnSpawnUI;
                 vbGame.AddChild(fillSelBtn);
-                // ===== 电脑版补齐的功能（大开关+说明）=====
+                
                 AddSwitch(vbGame, "Boss不鞠躬", ModSettings.BossNoBow, on => { ModSettings.BossNoBow = on; Bootstrap.Log("ModUI: Boss不鞠躬=" + on); }, "Boss出场不鞠躬");
                 AddSwitch(vbGame, "禁止投小鬼", ModSettings.NoThrowImp, on => { ModSettings.NoThrowImp = on; Bootstrap.Log("ModUI: 禁止投小鬼=" + on); }, "僵尸不投掷小鬼");
                 AddSwitch(vbGame, "禁止出僵尸", ModSettings.NoZombieSpawn, on => { ModSettings.NoZombieSpawn = on; Bootstrap.Log("ModUI: 禁止出僵尸=" + on); }, "场上僵尸全部删除");
@@ -796,7 +796,7 @@ namespace PvzheMod
                 AddSwitch(vbGame, "铲子生成樱桃", ModSettings.ShovelCherry, on => { ModSettings.ShovelCherry = on; Bootstrap.Log("ModUI: 铲子生成樱桃=" + on); }, "铲植物时随机僵尸脚下生成樱桃");
                 AddSwitch(vbGame, "三叶草吹飞僵尸", ModSettings.BloverClearAll, on => { ModSettings.BloverClearAll = on; Bootstrap.Log("ModUI: 三叶草吹飞=" + on); }, "种三叶草时吹飞场上所有僵尸");
                 AddSwitch(vbGame, "成长植物秒熟", ModSettings.InstantGrow, on => { ModSettings.InstantGrow = on; Bootstrap.Log("ModUI: 成长植物秒熟=" + on); }, "阳光菇/小喷菇等成长计时拉满，直接到最大形态");
-                // ===== 飞贼 / 小丑 组合技 =====
+                
                 AddSwitch(vbGame, "飞贼秒偷", ModSettings.BungiFastGrab, on => { ModSettings.BungiFastGrab = on; Bootstrap.Log("ModUI: 飞贼秒偷=" + on); }, "飞贼一出现立即偷走最近植物");
                 AddSwitch(vbGame, "飞贼无视保护伞", ModSettings.BungiIgnoreUmbrella, on => { ModSettings.BungiIgnoreUmbrella = on; Bootstrap.Log("ModUI: 飞贼无视保护伞=" + on); }, "保护伞挡不住飞贼");
                 AddSwitch(vbGame, "小丑秒炸", ModSettings.JackboxFastBomb, on => { ModSettings.JackboxFastBomb = on; Bootstrap.Log("ModUI: 小丑秒炸=" + on); }, "小丑瞬移到目标面前立即爆炸");
@@ -806,7 +806,7 @@ namespace PvzheMod
                 btnGrabAll.Text = "全图生成飞贼";
                 btnGrabAll.Pressed += () => { int b = GameCheats.SpawnBungiAllField(); Bootstrap.Log("ModUI: 全图生成飞贼 x" + b); };
                 vbGame.AddChild(btnGrabAll);
-                // 炮类一次发射多枚（数量可调 1-10）
+                
                 try
                 {
                     var hbC = new HBoxContainer();
@@ -823,7 +823,7 @@ namespace PvzheMod
                 AddSwitch(vbGame, "卡价不涨价", ModSettings.NoCostRise, on => { ModSettings.NoCostRise = on; Bootstrap.Log("ModUI: 卡价不涨价=" + on); }, "金卡/重复购买不涨价");
                 AddSwitch(vbGame, "零消费", ModSettings.ZeroCost, on => { ModSettings.ZeroCost = on; Bootstrap.Log("ModUI: 零消费=" + on); }, "所有卡牌免费");
                 AddSwitch(vbGame, "性能模式", ModSettings.PerfMode, on => { ModSettings.PerfMode = on; Bootstrap.Log("ModUI: 性能模式=" + on); }, "降低渲染/遍历开销，卡顿时开");
-                // 文字颜色模式：0=彩虹律动 1=纯白 2=纯黑（手机友好：横向按钮组代替下拉）
+                
                 vbGame.AddChild(new Label { Text = "文字颜色模式" });
                 var cmRow = new HBoxContainer();
                 cmRow.AddThemeConstantOverride("separation", 12);
@@ -870,7 +870,7 @@ namespace PvzheMod
                 dailyBtn.Text = "一键通关每日挑战";
                 dailyBtn.Pressed += OnCompleteDaily;
                 vbGame.AddChild(dailyBtn);
-                // 按模式一键通关（复刻官方 CommandManager）
+                
                 var modeRow = new HBoxContainer();
                 modeRow.AddThemeConstantOverride("separation", 12);
                 vbGame.AddChild(modeRow);
@@ -970,9 +970,9 @@ namespace PvzheMod
                 var gsRow = new HBoxContainer();
                 gsRow.AddThemeConstantOverride("separation", 12);
                 vbGame.AddChild(gsRow);
-                // ★ 联机中锁定：TimeScale 是每端本地量，两端倍速不同会让僵尸移动/波次节奏/
-                //   判定全部漂移（即同步失败）。CheatPolicy 会把 GameSpeed 复位为 1.0，
-                //   这里同时把滑块锁住，免得玩家拖完又被弹回去却不知道原因。
+                
+                
+                
                 bool gsLocked = CheatPolicy.IsLockedForUi;
                 var gs = MakeSlider();
                 gs.MinValue = 0.5; gs.MaxValue = 20.0; gs.Step = 0.5;
@@ -996,7 +996,7 @@ namespace PvzheMod
                     vbGame.AddChild(gsHint);
                 }
 
-                // ===== 标签：透视 =====
+                
                 var vbEsp = MakePage("透视");
                 vbEsp.AddChild(Section("透视 / 大小"));
                 var chkESP = new CheckButton();
@@ -1063,9 +1063,9 @@ namespace PvzheMod
                 ps.ValueChanged += v => psVal.Text = v.ToString("0.0") + "x";
                 psRow.AddChild(psVal);
 
-                // ===== 标签：战斗 =====
+                
                 var vbCombat = MakePage("战斗");
-                // ===== 常用快捷区（最上面，大开关+说明）=====
+                
                 vbCombat.AddChild(Section("常用"));
                 AddSwitch(vbCombat, "无限阳光", ModSettings.InfiniteSun, OnSunToggled, "阳光不减少，随意种");
                 AddSwitch(vbCombat, "无限金币", ModSettings.InfiniteCoin, OnCoinToggled, "金币不减少，随便买");
@@ -1252,7 +1252,7 @@ namespace PvzheMod
                 chkAutoFire.ButtonPressed = ModSettings.PlantAutoFire;
                 chkAutoFire.Toggled += on => { ModSettings.PlantAutoFire = on; Bootstrap.Log("ModUI: 自动开火=" + on); };
                 vbCombat.AddChild(chkAutoFire);
-                // 子弹三开关相互独立（不互斥）：追踪/跟随鼠标/随机可自由组合
+                
                 var chkTrack = new CheckButton();
                 chkTrack.Text = "子弹追踪";
                 chkTrack.ButtonPressed = ModSettings.BulletTrack;
@@ -1268,7 +1268,7 @@ namespace PvzheMod
                 chkBulletRnd.ButtonPressed = ModSettings.BulletRandom;
                 chkBulletRnd.Toggled += on => { ModSettings.BulletRandom = on; if (!on) GameCheats.StopAllTracking(); Bootstrap.Log("ModUI: 随机子弹=" + on); };
                 vbCombat.AddChild(chkBulletRnd);
-                // 子弹类型修改：横向按钮组选择一种子弹，所有植物子弹替换成该种类（任意模式）
+                
                 vbCombat.AddChild(new HSeparator());
                 vbCombat.AddChild(Section("子弹类型修改"));
                 var btLabel = new Label();
@@ -1278,7 +1278,7 @@ namespace PvzheMod
                 btRow.AddThemeConstantOverride("h_separation", 12);
                 btRow.AddThemeConstantOverride("v_separation", 12);
                 vbCombat.AddChild(btRow);
-                // "关闭（不改子弹）" 按钮
+                
                 var btOff = new Button();
                 btOff.Text = "关闭";
                 btOff.ToggleMode = true;
@@ -1357,7 +1357,7 @@ namespace PvzheMod
                 chkSbFrame.Toggled += on => { ModSettings.SeedBankEveryFrame = on; Bootstrap.Log("ModUI: 卡槽1帧1刷=" + on); };
                 vbCombat.AddChild(chkSbFrame);
 
-                // ===== 刷出物篡改：老虎机盲盒/种子雨/传送带 刷出内容锁定为目标池 =====
+                
                 vbCombat.AddChild(new HSeparator());
                 vbCombat.AddChild(Section("刷出物篡改"));
                 var trickTip = new Label();
@@ -1383,7 +1383,7 @@ namespace PvzheMod
                 saveTp.Pressed += () => { ModSettings.TrickPool = _trickPoolEdit.Text.Trim(); ModSettings.Save(); ShowToastText("目标卡池已保存"); };
                 vbCombat.AddChild(saveTp);
 
-                // ===== 标签：布阵 =====
+                
                 var vbBoard = MakePage("布阵");
                 vbBoard.AddChild(Section("布阵器"));
                 var bdTip = new Label();
@@ -1396,7 +1396,7 @@ namespace PvzheMod
                 bdNameEdit.AddThemeFontSizeOverride("font_size", 15);
                 vbBoard.AddChild(bdNameEdit);
 
-                // 8 个内容分区（顺序与 MOD 端 BoardSnapshot.AllParts 一致）
+                
                 string[,] bdDefs = {
                     { "map", "地图" }, { "plant", "植物" }, { "plantst", "植状态" }, { "zombie", "僵尸" },
                     { "zombiest", "僵状态" }, { "sun", "阳光" }, { "wave", "波次" }, { "mower", "推车" },
@@ -1506,7 +1506,7 @@ namespace PvzheMod
                 vbBoard.AddChild(bdRefresh);
                 refreshBd();
 
-                // ===== 标签：趣味 =====
+                
                 var vbFun = MakePage("趣味");
                 vbFun.AddChild(Section("趣味"));
                 var chkFun = new CheckButton();
@@ -1558,7 +1558,7 @@ namespace PvzheMod
                 ds.ValueChanged += v => dsVal.Text = v.ToString("0.0") + "x";
                 dsRow.AddChild(dsVal);
 
-                // ===== 标签：皮肤（装扮）解锁 =====
+                
                 var vbSkin = MakePage("皮肤");
                 vbSkin.AddChild(Section("皮肤解锁"));
                 var skinInfo = new Label();
@@ -1576,8 +1576,8 @@ namespace PvzheMod
                 vbSkin.AddChild(scanBtn);
                 vbSkin.AddChild(cardSel);
                 vbSkin.AddChild(skinSel);
-                // 打开面板不自动扫描：同步扫描会遍历所有卡触发主线程加载角色（LoadCharacterBindingOnMainThread→Task.Wait）
-                // 配合资源节流 → 主线程无限等待 → 面板打开即假死。改为点击时主线程分帧扫描（每帧几张，不阻塞）。
+                
+                
                 cardSel.ItemSelected += idx =>
                 {
                     int ci = (int)idx - 1;
@@ -1611,7 +1611,7 @@ namespace PvzheMod
                 };
                 vbSkin.AddChild(allSkinBtn);
 
-                // ===== 标签：花园（0.33 禅境花园） =====
+                
                 var vbGarden = MakePage("花园");
                 vbGarden.AddChild(Section("禅境花园（0.33）"));
                 var gTip = new Label();
@@ -1649,12 +1649,12 @@ namespace PvzheMod
             catch (System.Exception ex) { Bootstrap.Log("ModUI 面板异常: " + ex.Message); }
         }
 
-        /// <summary>隐藏悬浮按钮（面板打开时调用，避免全屏面板遮挡）。</summary>
+        
         static void HideFloatingBtn() { try { if (_btn != null && GodotObject.IsInstanceValid(_btn)) _btn.Visible = false; } catch { } }
-        /// <summary>恢复悬浮按钮（面板关闭时调用）。</summary>
+        
         static void ShowFloatingBtn() { try { if (_btn != null && GodotObject.IsInstanceValid(_btn)) _btn.Visible = true; } catch { } }
 
-        /// <summary>手机版滑块：加高触摸区域（44px 高），适配手指拖动（OptionButton 之外第二个触摸友好化）。</summary>
+        
         static HSlider MakeSlider()
         {
             var s = new HSlider();
@@ -1662,8 +1662,8 @@ namespace PvzheMod
             return s;
         }
 
-        /// <summary>拖动设置面板：按住面板空白处拖动（支持鼠标与手机触摸）。</summary>
-        /// <summary>控件完全出界时拉回屏幕内；正常在屏幕内不干涉拖动（避免坐标系差异导致偏移）。</summary>
+        
+        
         static void ClampToScreen(Control c)
         {
             try
@@ -1681,8 +1681,8 @@ namespace PvzheMod
             catch { }
         }
 
-        /// <summary>手机版：ScrollContainer 内容区触摸拖动即滚动（内容跟手），取代"只能拖右侧滑块"。
-        /// 事件被 Accept 后不再冒泡到面板，因此内容区滑动不会拖动整个面板；非内容区（标签栏等）拖动面板照旧。</summary>
+        
+        
         static void OnScrollGuiInput(ScrollContainer scroll, InputEvent @event)
         {
             try
@@ -1704,11 +1704,11 @@ namespace PvzheMod
                     {
                         _scrollDragTarget = null;
                     }
-                    scroll.AcceptEvent();   // 阻止冒泡到面板（避免内容区滑动拖动面板）
+                    scroll.AcceptEvent();   
                 }
                 else if (@event is InputEventScreenDrag sd && _scrollDragTarget == scroll)
                 {
-                    // 内容跟手：手指下滑（Y 增大）→ 看上方 → scroll_vertical 减小
+                    
                     float dy = (sd.Position.Y - _scrollDragStartY) * _scrollDragScale;
                     scroll.ScrollVertical = _scrollDragStartVal - (int)dy;
                     scroll.AcceptEvent();
@@ -1717,8 +1717,8 @@ namespace PvzheMod
             catch (System.Exception ex) { Bootstrap.Log("滚动异常: " + ex.Message); }
         }
 
-        /// <summary>全局触摸路由（由 ModTouchRouter._Input 调用，在 GUI 处理前）：\n
-        /// 按下时找触摸点所在的可滚动页，拖动时手动改 ScrollVertical——不受子控件 grab 影响，点哪里都能划。</summary>
+        
+        
         internal static void RouteTouch(InputEvent @event)
         {
             try
@@ -1740,7 +1740,7 @@ namespace PvzheMod
                 }
                 else if (@event is InputEventScreenDrag sd && _touchDown && _touchScroll != null && GodotObject.IsInstanceValid(_touchScroll))
                 {
-                    // 内容跟手：手指下滑（Y 增大）→ 看上方 → scroll_vertical 减小
+                    
                     float dy = (sd.Position.Y - _touchStartY);
                     _touchScroll.ScrollVertical = _touchStartVal - (int)dy;
                 }
@@ -1748,7 +1748,7 @@ namespace PvzheMod
             catch { }
         }
 
-        /// <summary>返回触摸点所在的可见可滚动页（当前页优先；含左侧导航）。</summary>
+        
         static ScrollContainer FindScrollAt(Vector2 pos)
         {
             try
@@ -1798,7 +1798,7 @@ namespace PvzheMod
             catch (System.Exception ex) { Bootstrap.Log("ModUI 面板拖动异常: " + ex.Message); }
         }
 
-        /// <summary>分区标题。</summary>
+        
         static Label Section(string text)
         {
             var l = new Label();
@@ -1808,15 +1808,15 @@ namespace PvzheMod
             return l;
         }
 
-        /// <summary>创建右侧功能页（页面叠放铺满页面容器，含触摸滚动），并建左侧分类导航按钮；返回内容 VBox。</summary>
+        
         static VBoxContainer MakePage(string title)
         {
             var scroll = new ScrollContainer();
             scroll.Name = title;
-            scroll.SetAnchorsPreset(Control.LayoutPreset.FullRect);   // 铺满右侧页面容器
+            scroll.SetAnchorsPreset(Control.LayoutPreset.FullRect);   
             scroll.HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled;
-            scroll.GuiInput += ev => OnScrollGuiInput(scroll, ev);   // 内容区任意触摸拖动即滚动（兜底）
-            // 右侧大滑块：加大滚动条宽度与手柄，可直接拖动滚动（最可靠）
+            scroll.GuiInput += ev => OnScrollGuiInput(scroll, ev);   
+            
             try
             {
                 var vsb = scroll.GetVScrollBar();
@@ -1844,7 +1844,7 @@ namespace PvzheMod
             if (_pagesHost != null) _pagesHost.AddChild(scroll);
             int idx = _pages.Count;
             _pages.Add(scroll);
-            // 左侧导航按钮（Toggle 高亮当前分类）
+            
             var btn = new Button();
             btn.Text = title;
             btn.ToggleMode = true;
@@ -1854,8 +1854,8 @@ namespace PvzheMod
             int captured = idx;
             btn.Pressed += () => SwitchPage(captured);
             _navButtons.Add(btn);
-            scroll.Visible = (idx == 0);   // 初始只显示第一页（其余叠在下方，切换时滑入）
-            // 内容右移避开悬浮滚动条（滚动条 overlay 在内容上，留出空间开关才点得到）
+            scroll.Visible = (idx == 0);   
+            
             var contentMargin = new MarginContainer();
             contentMargin.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
             contentMargin.SizeFlagsVertical = Control.SizeFlags.ExpandFill;
@@ -1864,17 +1864,17 @@ namespace PvzheMod
             var vb = new VBoxContainer();
             vb.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
             vb.SizeFlagsVertical = Control.SizeFlags.ExpandFill;
-            vb.AddThemeConstantOverride("separation", 18);   // 按钮/控件之间明显隔开
+            vb.AddThemeConstantOverride("separation", 18);   
             contentMargin.AddChild(vb);
             return vb;
         }
 
-        /// <summary>切换分类页：当前页上滑消失，目标页从下方滑入（单 Tween 并行，Quad 缓动，丝滑不卡）。</summary>
+        
         static void SwitchPage(int idx)
         {
             try
             {
-                if (_pageAnimating) return;   // 动画中忽略连点
+                if (_pageAnimating) return;   
                 if (_pages.Count == 0 || idx < 0 || idx >= _pages.Count || idx == _pageIndex) return;
                 int from = _pageIndex;
                 _pageIndex = idx;
@@ -1883,13 +1883,13 @@ namespace PvzheMod
                 if (oldPage == null || newPage == null || oldPage == newPage) return;
                 _pageAnimating = true;
                 float h = Mathf.Max(oldPage.Size.Y, 240f);
-                // 动画期间两页都忽略触摸（防滑动/点击干扰），结束后恢复
+                
                 oldPage.MouseFilter = Control.MouseFilterEnum.Ignore;
                 newPage.MouseFilter = Control.MouseFilterEnum.Ignore;
                 oldPage.Visible = true;
                 newPage.Visible = true;
-                newPage.Position = new Vector2(0, h);   // 目标页从下方待命
-                // 单 Tween 并行控制两页：统一时长 + Quad Out 缓动，保证同步丝滑
+                newPage.Position = new Vector2(0, h);   
+                
                 var tw = newPage.CreateTween();
                 tw.SetParallel(true);
                 tw.SetTrans(Tween.TransitionType.Quad);
@@ -1912,16 +1912,16 @@ namespace PvzheMod
                     catch { }
                     _pageAnimating = false;
                 }));
-                // 导航高亮
+                
                 for (int i = 0; i < _navButtons.Count; i++)
                     if (_navButtons[i] != null && GodotObject.IsInstanceValid(_navButtons[i])) _navButtons[i].ButtonPressed = (i == idx);
             }
             catch { _pageAnimating = false; }
         }
 
-        /// <summary>关于页文本：游戏名 / 进程名 / PID / 路径 / Mod 类型。
-        /// 注意：合并后 .NET 9 环境 System.Diagnostics.Process.MainModule 不可用（MissingMethodException 且 try-catch 捕获不到），
-        /// 必须用 Godot OS API。</summary>
+        
+        
+        
         static string GetAboutText()
         {
             try
@@ -1950,7 +1950,7 @@ namespace PvzheMod
             catch { return "类型：DLL 注入型辅助 Mod\n版本：" + ModSettings.Version; }
         }
 
-        /// <summary>大开关+说明文字（手机版新 UI）：一行开关，下面小字说明。</summary>
+        
         static void AddSwitch(VBoxContainer vb, string name, bool val, Godot.BaseButton.ToggledEventHandler toggled, string hint)
         {
             try
@@ -1972,7 +1972,7 @@ namespace PvzheMod
             catch { }
         }
 
-        /// <summary>深色圆角 StyleBox（手机版新 UI）。</summary>
+        
         static StyleBoxFlat MakeBtnBox(Color bg, Color border)
         {
             var sb = new StyleBoxFlat();
@@ -2085,7 +2085,7 @@ namespace PvzheMod
                 var tree = _uiLayer.GetTree();
                 if (tree == null || tree.Root == null) return;
                 GameCheats.LaunchAllMowers();
-                GameCheats.DiagnoseMowers(tree.Root);   // 启动后打印小推车/僵尸状态诊断
+                GameCheats.DiagnoseMowers(tree.Root);   
             }
             catch (System.Exception ex) { Bootstrap.Log("启动小推车异常: " + ex.Message); }
         }
@@ -2096,7 +2096,7 @@ namespace PvzheMod
                 if (_uiLayer == null || !GodotObject.IsInstanceValid(_uiLayer)) return;
                 var tree = _uiLayer.GetTree();
                 if (tree == null || tree.Root == null) return;
-                // 彻底清空（场景树里所有小推车 + mowerLine 引用）再重建，避免小推车越积越多；自研 RestoreAllMowers 确定重建
+                
                 GameCheats.RestoreAllMowers();
                 Bootstrap.Log("ModUI: 已恢复小推车");
             }
@@ -2107,8 +2107,8 @@ namespace PvzheMod
         static void OnCurYB() { GameCheats.CreateCurrency("Silver", _currencyNum); }
         static void OnCurCoin() { GameCheats.CreateCurrency("Gold", _currencyNum); }
         static void OnCurGold() { GameCheats.CreateCurrency("Diamond", _currencyNum); }
-        static void OnCurBag() { GameCheats.SpawnAward("get_TOWER_DEFENSE_AWARD_PURSE", ""); }    // 钱袋本体（钱包）
-        static void OnCurCup() { GameCheats.SpawnAward("get_TOWER_DEFENSE_AWARD_TROPHY", ""); }  // 奖杯本体
+        static void OnCurBag() { GameCheats.SpawnAward("get_TOWER_DEFENSE_AWARD_PURSE", ""); }    
+        static void OnCurCup() { GameCheats.SpawnAward("get_TOWER_DEFENSE_AWARD_TROPHY", ""); }  
         static void OnESPToggled(bool on) { ModSettings.ESPEnabled = on; Bootstrap.Log("ModUI: 透视=" + on); }
         static void OnESPZToggled(bool on) { ModSettings.ESPZombie = on; }
         static void OnESPPToggled(bool on) { ModSettings.ESPPlant = on; }
@@ -2123,7 +2123,7 @@ namespace PvzheMod
                 if (_uiLayer == null || !GodotObject.IsInstanceValid(_uiLayer)) return;
                 var tree = _uiLayer.GetTree();
                 if (tree == null || tree.Root == null) return;
-                // 立即对当前已打开的图鉴设置 plantShowAll（不调用 Init，避免卡顿）
+                
                 GameCheats.SetAlmanacAllNow(tree.Root);
             }
             catch (System.Exception ex) { Bootstrap.Log("图鉴全解异常: " + ex.Message); }
@@ -2134,8 +2134,8 @@ namespace PvzheMod
         static void OnSpeedChanged(double v) { ModSettings.Speed = (float)v; }
         static void OnGameSpeedChanged(double v)
         {
-            // ★ 联机中拒绝调速：CheatPolicy 每 250ms 会把 GameSpeed 复位为 1.0，
-            //   直接改只会被默默改回去，玩家一头雾水。这里直接拦截并告知原因。
+            
+            
             if (CheatPolicy.IsLockedForUi && (float)v != 1.0f)
             {
                 ShowToastText("联机中已禁用游戏加速（避免同步失败）");
@@ -2175,8 +2175,8 @@ namespace PvzheMod
         static void OnStyle15() { ModSettings.Style = 15; Bootstrap.Log("ModUI: 风格=柠檬"); }
     }
 
-    /// <summary>全局触摸路由器：挂在 _uiLayer 下，在 GUI 处理前捕获屏幕触摸，驱动 ModUI.RouteTouch。
-    /// 即使手指按在按钮/开关上也能拖动滚动（Godot 控件 grab 不影响 _Input）。</summary>
+    
+    
     public class ModTouchRouter : Godot.Node
     {
         public ModTouchRouter() : base() { }

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace PvzheMod.Mod;
 
-/// <summary>MOD 清单（mod.json 解析结果）。纯数据，零 Godot 依赖。</summary>
+
 public sealed class ModMeta
 {
     public string Id;
@@ -11,11 +11,11 @@ public sealed class ModMeta
     public string Version;
     public string Author;
     public string Description;
-    /// <summary>MOD 程序集文件名（包内相对路径）。</summary>
+    
     public string AssemblyName;
-    /// <summary>MOD 入口类型全名，必须实现 PvzMod.IMod。</summary>
+    
     public string EntryType;
-    /// <summary>该 MOD 所有类型的命名空间前缀（MOD 间类型不冲突的硬保证）。</summary>
+    
     public string NamespacePrefix;
     public string GameVersionRaw;
     public string LoaderVersionRaw;
@@ -23,25 +23,25 @@ public sealed class ModMeta
     public List<string> LoadAfter = new List<string>();
     public List<string> ContentTypes = new List<string>();
     public ModVersion VersionValue;
-    /// <summary>默认"任意"：非解析器构造的 ModMeta 也不会因 null 崩溃。</summary>
+    
     public ModVersionConstraint GameVersion = ModVersionConstraint.Any();
     public ModVersionConstraint LoaderVersion = ModVersionConstraint.Any();
 
-    /// <summary>mod.json 里声明的 schema（1 = 旧格式，2 = 支持声明补丁）。</summary>
+    
     public int Schema = 1;
 
-    /// <summary>
-    /// schema≥2 的声明补丁。**由安装器的 ModPatchSource.Attach 填充**，
-    /// 不是 ModMetaParser 填的（原因见 PatchNodes）。
-    /// </summary>
+    
+    
+    
+    
     public List<ModPatchDecl> Patches = new List<ModPatchDecl>();
 
-    /// <summary>
-    /// patches 数组的**原始 JSON 节点**，只做到"取出来 + 确认是对象"。
-    /// 具体字段解析交给安装器的 <c>ModPatchSource</c>：
-    /// ModMeta 会被编译进**游戏内 MOD 程序集**，那里根本没有 ModPatchSource，
-    /// 把解析放这里会逼出一个错误方向的依赖（游戏内代码依赖安装器）。
-    /// </summary>
+    
+    
+    
+    
+    
+    
     public List<ModJsonValue> PatchNodes = new List<ModJsonValue>();
 
     public string Display => Name + " " + Version + "  (" + Author + ")";
@@ -56,14 +56,14 @@ public sealed class ModMetaParseResult
 
 public static class ModMetaParser
 {
-    /// <summary>
-    /// 本加载器支持的最高 schema。
-    /// **schema=1 的老 MOD 必须继续能装**（向后兼容），所以判定是 "MinSchema..SupportedSchema"，
-    /// 而不是"必须等于 SupportedSchema"。
-    /// </summary>
+    
+    
+    
+    
+    
     public const int SupportedSchema = 2;
 
-    /// <summary>支持的最低 schema（老包）。</summary>
+    
     public const int MinSchema = 1;
     private const int MaxIdLen = 64;
     private const int MaxNameLen = 40;
@@ -123,8 +123,8 @@ public static class ModMetaParser
         if (asmName.IndexOf('/') >= 0 || asmName.IndexOf('\\') >= 0)
             return Fail("字段 assembly 只能是文件名，不能带路径: " + asmName);
 
-        // entryType 是**可选**的：零依赖 MOD 只需写约定的 OnModLoad/OnModFrame 静态方法，
-        // 安装器会按 namespacePrefix 自动扫描入口；填了则走旧的 IMod 契约路径。
+        
+        
         var entryType = Str(root, "entryType");
 
         var nsPrefix = Str(root, "namespacePrefix");
@@ -141,7 +141,7 @@ public static class ModMetaParser
         if (desc != null && desc.Length > MaxDescLen) desc = desc.Substring(0, MaxDescLen);
 
         var gameRaw = Str(root, "gameVersion");
-        // 新平台清单用 hostVersion；兼容旧字段 modLoader
+        
         var loaderRaw = Str(root, "hostVersion");
         if (string.IsNullOrEmpty(loaderRaw)) loaderRaw = Str(root, "modLoader");
         ModVersionConstraint gameC, loaderC;
@@ -209,8 +209,8 @@ public static class ModMetaParser
         var patches = root.Get("patches");
         if (patches != null)
         {
-            // 声明了 patches 但没升 schema → **必须报错，不能默默忽略**。
-            // 静默失效是最难查的一类 bug：MOD 作者以为补丁生效了，实际什么都没发生。
+            
+            
             if (schemaVersion < 2)
                 return Fail("声明了 patches 就必须把 schema 升到 2（当前 schema=" + schemaVersion
                           + "），否则补丁会被静默忽略");

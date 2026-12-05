@@ -6,10 +6,10 @@ namespace PvzheMod
 {
     public static partial class GameCheats
     {
-        // ================= M4b：客机波次跟随房主 =================
+        
 
-        /// <summary>M4b：本机是否已完成"选卡"阶段（游戏自己的 readySetPlantOver 标志）。
-        /// 返回 -1 = 还没进关卡/读不到（等价于"未准备"），0 = 选卡中，1 = 已选好。</summary>
+        
+        
         public static int NetGetPlantReady()
         {
             try
@@ -27,10 +27,10 @@ namespace PvzheMod
             return -1;
         }
 
-        /// <summary>联机：当前是否在加载/切场景。
-        /// 房主“离开战斗就自动结束对局”的判定必须把这段跳过 ——
-        /// 在线/每日关卡装填很慢，旧逻辑会在装填期间误判“房主已离开战斗”，
-        /// 5 秒后自动结束对局 → 客机立刻看到「房主退出」（用户实际报过）。</summary>
+        
+        
+        
+        
         public static bool NetIsSceneLoading()
         {
             try
@@ -41,22 +41,22 @@ namespace PvzheMod
             catch { return false; }
         }
 
-        /// <summary>Patcher 注入到 levelControl.AwardCreate 开头：返回 true 就直接 return（不结算）。
-        /// ★ 客机不自己弹通关奖杯：游戏的胜利判定是“到末波 + 场上无僵尸”，
-        ///   而客机的僵尸全是镜像的（会被打光）→ 一到末波客机就自己弹奖杯。
-        ///   通关只由房主判定；房主结算后会自动结束对局、双方回主菜单。</summary>
+        
+        
+        
+        
         public static bool ShouldBlockClientAward()
         {
             try
             {
-                if (NetSession.State == NetState.Offline) return false;   // 单机照常结算
+                if (NetSession.State == NetState.Offline) return false;   
                 if (!NetSession.InRoom) return false;
-                return !NetSession.IsHost;                                // 联机中的客机：不结算
+                return !NetSession.IsHost;                                
             }
             catch { return false; }
         }
 
-        /// <summary>M4b：本机是否正处于塔防战斗关卡里（房主用它自动结束对局）。</summary>
+        
         public static bool NetIsInBattleLevel()
         {
             try
@@ -70,15 +70,15 @@ namespace PvzheMod
             catch { return false; }
         }
 
-        /// <summary>M4b：把客机本关**所有波次**的刷怪数量改成 0。
-        /// 客机不再刷任何僵尸（僵尸全部由房主同步过来），但**波次流程本身照常跑** ——
-        /// 进度条、波次旗子、波次计数显示都正常。
-        ///
-        /// ★ 上一版是直接掐掉波次处理（debugWavePaused / waveStart=false / awaitSpawn=false），
-        ///   结果连波次显示一起没了（用户反馈「波次在客机不显示」）。
-        ///   现在改成从"刷什么"下手，不碰波次流程本身。
-        /// 首次清零时会把原值快照下来，NetWaveSpawnsRestore() 可以完整还原。
-        /// 返回是否至少改了一处（无改动 / 读不到都返回 false）。</summary>
+        
+        
+        
+        
+        
+        
+        
+        
+        
         public static bool NetZeroLocalSpawns()
         {
             try
@@ -91,7 +91,7 @@ namespace PvzheMod
                 if (wave == null) return false;
                 var cfg = FindPropOrFieldVal(wave, "config");
                 if (cfg == null) return false;
-                var waveArr = FindPropOrFieldVal(cfg, "wave");       // get_wave 属性
+                var waveArr = FindPropOrFieldVal(cfg, "wave");       
                 if (!(waveArr is System.Collections.IEnumerable waveEnum)) return false;
 
                 int changed = 0;
@@ -110,7 +110,7 @@ namespace PvzheMod
                             const System.Reflection.BindingFlags BF =
                                 System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
 
-                            // num 是小写 Int32 字段（0.26 实测）；兜底大写 Num / 同名的 double 与属性
+                            
                             var numF = st.GetField("num", BF) ?? st.GetField("Num", BF);
                             if (numF != null)
                             {
@@ -153,7 +153,7 @@ namespace PvzheMod
 
         static bool _netWaveZeroed;
 
-        /// <summary>被清零的刷怪项：记住成员与原始数量，退出联机时原样写回。</summary>
+        
         sealed class NetSpawnNum
         {
             public System.Reflection.FieldInfo F;
@@ -164,8 +164,8 @@ namespace PvzheMod
         static readonly System.Collections.Generic.Dictionary<object, NetSpawnNum> _netSpawnBackup =
             new System.Collections.Generic.Dictionary<object, NetSpawnNum>();
 
-        /// <summary>把被 NetZeroLocalSpawns 清零的刷怪数量还原回原值。
-        /// 退出联机 / 对局结束时必须调用，否则之后单机玩同一关会一个僵尸都不刷。</summary>
+        
+        
         public static void NetWaveSpawnsRestore()
         {
             try
@@ -200,27 +200,27 @@ namespace PvzheMod
             catch { }
         }
 
-        /// <summary>客机本关刷怪是否已清零（面板显示用）。</summary>
+        
         public static bool NetWaveZeroed { get { return _netWaveZeroed; } }
 
         static bool _netNoWaves;
 
-        /// <summary>客机是否处于「不跑自己的波次」状态。</summary>
+        
         public static bool NetNoLocalWavesOn { get { return _netNoWaves; } }
 
-        /// <summary>M4g：客机**完全不跑自己的波次**（僵尸全部由房主同步）。
-        /// 做两件事，且只在开关变化时做一次（不重复扫、不反复写，避免和游戏抢状态）：
-        ///   ① 快照并清零本关所有波次的刷怪数量 → 客机一个僵尸都不会自己刷出来
-        ///   ② Wave feature 的 <c>waveStart</c> / <c>awaitSpawn</c> 置 false → 客机波次不再自己推进
-        ///
-        /// ★ 故意**不碰** <c>CommandManager.debugWavePaused</c>：
-        ///   那个开关会让 <c>WavePhysicsProcess</c> 整段被跳过，而客机的
-        ///   <c>readySetPlantOver</c>（准备门禁唯一信号）很可能就在那段里置位 ——
-        ///   一旦被跳过，客机的准备状态永远是“没选好”，准备门禁直接卡死。
-        /// ★ 不还原 waveStart/awaitSpawn（关卡重载会重建这些对象），只还原刷怪数量。</summary>
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
         public static bool NetNoLocalWaves(bool on)
         {
-            if (on == _netNoWaves) return true;      // 幂等：状态没变什么都不做
+            if (on == _netNoWaves) return true;      
             if (!on)
             {
                 _netNoWaves = false;
@@ -246,7 +246,7 @@ namespace PvzheMod
             }
             catch { }
 
-            NetZeroLocalSpawns();                   // 刷怪清零（内部有快照 + 去重）
+            NetZeroLocalSpawns();                   
 
             if (haveWave)
             {
@@ -256,8 +256,8 @@ namespace PvzheMod
             return haveWave;
         }
 
-        /// <summary>M4：读一个实体是不是"魅惑/我方"状态（同步时要带过去，否则镜像出来阵营是错的）。
-        /// 只读布尔语义的字段名，不去猜 camp/side 这类数值阵营字段（猜错反而更糟）。</summary>
+        
+        
         public static bool NetGetNodeCharmed(Node2D n)
         {
             try
@@ -274,10 +274,10 @@ namespace PvzheMod
             return false;
         }
 
-        /// <summary>M4b：把本机波次号对齐到房主的波次（两边进度/显示一致）。
-        /// ★ 客机会被夹到“倒数第二波”：游戏的胜利判定是“到末波 + 场上无僵尸”，
-        ///   而客机的僵尸全是镜像的（会被打光）→ 一到末波客机就自己弹通关奖杯。
-        ///   通关只应该由房主判定（房主结算后会自动结束对局、双方回主菜单）。</summary>
+        
+        
+        
+        
         public static bool NetSetWaveIndex(int waveIndex)
         {
             try
@@ -314,7 +314,7 @@ namespace PvzheMod
 
         static bool _netWaveClampLogged;
 
-        /// <summary>本关总波数（读不到返回 -1）。优先 config.wave 数组长度，兜底 wave 对象上的几个常见总波数字段。</summary>
+        
         static int NetGetWaveTotal(object wave)
         {
             try
@@ -336,7 +336,7 @@ namespace PvzheMod
             return -1;
         }
 
-        /// <summary>联机：当前关卡标识（saveKey/name/levelId 依次尝试；读不到返回空串）。</summary>
+        
         public static string NetGetLevelKey()
         {
             try
@@ -357,7 +357,7 @@ namespace PvzheMod
             return "";
         }
 
-        /// <summary>把任意（string / Godot.Variant）值转成名字文本；数字类返回空。</summary>
+        
         static string NameOf(object v)
         {
             if (v == null) return "";
@@ -380,7 +380,7 @@ namespace PvzheMod
             System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic |
             System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Instance;
 
-        /// <summary>按名字找无参方法（避开 GetMethod(name, binder, types, modifiers) —— AOT 下会被裁）。</summary>
+        
         static System.Reflection.MethodInfo FindZeroArg(System.Type t, string name)
         {
             try
@@ -398,7 +398,7 @@ namespace PvzheMod
             return null;
         }
 
-        /// <summary>联机：取 GameSaveManager 单例（游戏的多用户存档管理器）。</summary>
+        
         static object GetGameSaveManager()
         {
             try
@@ -413,7 +413,7 @@ namespace PvzheMod
             return null;
         }
 
-        /// <summary>从用户列表（string[]/List/Godot 数组）里取出唯一名字（多于一个则放弃）。</summary>
+        
         static string OnlyNameFromList(object list)
         {
             try
@@ -438,24 +438,24 @@ namespace PvzheMod
             return "";
         }
 
-        /// <summary>联机：玩家昵称来源 = 游戏存档名（读不到返回空串，调用方兜底）。</summary>
+        
         public static string NetGetSaveName()
         {
             string diag;
             return NetGetSaveNameEx(out diag);
         }
 
-        /// <summary>
-        /// 联机：玩家昵称来源 = 游戏存档名。顺序：
-        /// ① GameSaveManager.Instance.GetUserCurrent() / _GetUserCurrentSafe()
-        /// ② config.userCurrent
-        /// ③ GetUserList()（只有一个用户时）
-        /// ④ user://Progress/&lt;用户名&gt;/ 目录名
-        /// diag 输出每个来源的取值，便于排查（/cmd?name=NetNames）。
-        /// </summary>
+        
+        
+        
+        
+        
+        
+        
+        
         public static string NetGetSaveNameEx(out string diag)
         {
-            // 收集所有来源后再决策（不提前返回，便于 NetNames 排查到底哪一个才对）
+            
             string fromConfig = "", fromCurrent = "", fromList = "", fromDir = "";
             diag = "";
             var gsm = GetGameSaveManager();
@@ -505,7 +505,7 @@ namespace PvzheMod
                 catch { }
             }
 
-            // 存档目录名：user://Progress/<用户名>/
+            
             try
             {
                 string basePath = Godot.ProjectSettings.GlobalizePath("user://Progress");
@@ -519,7 +519,7 @@ namespace PvzheMod
                         string n = System.IO.Path.GetFileName(dirs[i]);
                         if (string.IsNullOrEmpty(n)) continue;
                         ulong tt = 0;
-                        // ★ AOT 裁剪会移除 System.IO.Directory.GetLastWriteTime → 用 Godot 的（unix 秒）
+                        
                         try { tt = Godot.FileAccess.GetModifiedTime(dirs[i].Replace('\\', '/')); } catch { }
                         if (best == null || tt > bestT) { best = n; bestT = tt; }
                     }
@@ -529,7 +529,7 @@ namespace PvzheMod
             }
             catch { }
 
-            // 优先级：存档里持久化的当前用户 > 管理器当前用户 > 唯一用户 > 存档目录名
+            
             diag = "config=" + fromConfig + "; current=" + fromCurrent + "; list=" + fromList + "; dir=" + fromDir + "; " + diag;
             if (!string.IsNullOrEmpty(fromConfig)) return fromConfig;
             if (!string.IsNullOrEmpty(fromCurrent)) return fromCurrent;
@@ -537,7 +537,7 @@ namespace PvzheMod
             return fromDir;
         }
 
-        /// <summary>联机选关：去掉富文本标签（如 [rainbow freq=1 …]）与换行。</summary>
+        
         public static string CleanLevelText(string s)
         {
             if (string.IsNullOrEmpty(s)) return "";
@@ -562,7 +562,7 @@ namespace PvzheMod
             catch { return s; }
         }
 
-        /// <summary>联机选关：扫描 user:// 下的关卡 json（每日/在线），取 key + 中文关卡名 + 说明。</summary>
+        
         public static void ListLevelsFromDir(string userDir, System.Collections.Generic.List<string[]> outp)
         {
             try
@@ -570,8 +570,8 @@ namespace PvzheMod
                 var da = Godot.DirAccess.Open(userDir);
                 if (da == null)
                 {
-                    // 目录还不存在（新号 / 手机上从没下载过每日-在线关卡）→
-                    // 建出来，这样房主推过来的关卡文件有地方落盘；列表这次还是空的。
+                    
+                    
                     try { Godot.DirAccess.MakeDirRecursiveAbsolute(userDir); } catch { }
                     Bootstrap.Log("选关列表: " + userDir + " 不存在（已尝试创建；需要先在游戏内下载过，或由房主推送）");
                     return;

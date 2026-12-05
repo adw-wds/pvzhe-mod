@@ -1,22 +1,22 @@
 using System;
 using Godot;
 
-/// <summary>
-/// 联机提示气泡（屏幕中下方，几秒后自动消失）。
-///
-/// 为什么必须有：
-///   <c>NetSession.Notice</c> 只写 <c>LastNotice</c> + 日志，**只有打开联机面板才看得到**。
-///   于是"客机没能跟随进关"这种失败，在玩家眼里就是「点了开始对局，客机完全没反应」——
-///   明明有原因，界面上却一片安静，只能靠猜。
-///
-/// 实现：订阅 <c>NetSession.OnNotice</c>，把每条提示显示成一个居中靠下的气泡。
-/// 纯展示，不接输入（MouseFilter=Ignore），任何异常都不冒泡。
-/// </summary>
+
+
+
+
+
+
+
+
+
+
+
 public static class NetToast
 {
-    /// <summary>单条停留时长（毫秒）。</summary>
+    
     const int LifeMs = 4500;
-    /// <summary>同一条文本的最小重复间隔（毫秒）——防止刷新类的提示刷屏。</summary>
+    
     const int DupMs = 2000;
 
     static CanvasLayer _layer;
@@ -29,7 +29,7 @@ public static class NetToast
     static int _shownMs;
     static int _lastSameMs;
 
-    /// <summary>手动弹一条（模块内部用；也会被 OnNotice 自动调用）。</summary>
+    
     public static void Show(string s)
     {
         try
@@ -106,8 +106,8 @@ public static class NetToast
         _box.AddChild(_label);
     }
 
-    /// <summary>居中靠下摆放。用固定锚点（0.5 / 1.0）+ 按内容最小尺寸算偏移，
-    /// 不依赖 LayoutPreset（那个会重置 offset，在 CanvasLayer 下量不准）。</summary>
+    
+    
     static void Layout(Node root)
     {
         try

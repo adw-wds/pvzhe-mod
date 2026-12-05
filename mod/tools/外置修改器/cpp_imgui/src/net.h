@@ -1,4 +1,4 @@
-// MOD 端 HTTP 协议客户端：单工作线程串行发请求（MOD 端单连接、响应即断）
+
 #pragma once
 
 #include <winsock2.h>
@@ -65,7 +65,7 @@ public:
         return out;
     }
 
-    // ---- 语义化封装
+    
     void status() { send("/status"); }
     void syncAll() { send("/get"); }
     void setBool(const std::string& n, bool v) { send("/set?name=" + urlEncode(n) + "&val=" + (v ? "1" : "0")); }

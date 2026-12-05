@@ -1,4 +1,4 @@
-// 极简 JSON 解析（够用即可：/get 的扁平对象、/packets 的数组等）
+
 #pragma once
 #include <string>
 #include <vector>
@@ -139,7 +139,7 @@ struct P {
         return v;
     }
 };
-} // namespace json_detail
+} 
 
 inline JValPtr jsonParse(const std::string& in) {
     json_detail::P p(in);

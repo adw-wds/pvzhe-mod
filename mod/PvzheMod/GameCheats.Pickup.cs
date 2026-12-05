@@ -3,21 +3,21 @@ using Godot;
 
 namespace PvzheMod
 {
-    /// <summary>中键 / 长按提取植物：对着场上种下的植物按【鼠标中键】（手机【长按 2 秒】）
-    /// → 植物被"抓"到手上跟随鼠标，松手就落到当前格子（等于把它提起来换个地方种）。
-    /// 复用 GameCheats.Glove 里已经验证过的拾取 / 落格 / 逻辑位置同步逻辑，不新造一套反射。</summary>
+    
+    
+    
     public static partial class GameCheats
     {
-        static bool _pkDown;          // 上一帧抓取键是否按下
-        static bool _pkHeld;          // 保留（旧拖拽逻辑已不再使用）
-        static Node2D _pkPlant;       // 保留
-        static Vector2 _pkOffset;     // 保留
-        static string _pkWantId;      // 待“拿在手上”的卡牌 id
-        static int _pkTries;          // 重试帧数（新卡可能要下一帧才进卡槽）
-        static float _pkHoldMs;       // 左键长按计时（手机触摸会被引擎模拟成左键）
+        static bool _pkDown;          
+        static bool _pkHeld;          
+        static Node2D _pkPlant;       
+        static Vector2 _pkOffset;     
+        static string _pkWantId;      
+        static int _pkTries;          
+        static float _pkHoldMs;       
         static Vector2 _pkHoldPos;
-        const float PK_HOLD_MS = 2000f;    // 手机：长按 2 秒
-        const float PK_MOVE_TOL = 30f;     // 长按期间允许的抖动（屏幕像素）
+        const float PK_HOLD_MS = 2000f;    
+        const float PK_MOVE_TOL = 30f;     
 
         public static void ApplyMiddlePickup(Node root)
         {
@@ -25,7 +25,7 @@ namespace PvzheMod
             {
                 if (root == null || !GodotObject.IsInstanceValid(root)) return;
 
-                // 有待选中的卡 → 每帧重试（新加的卡可能要下一帧才出现在卡槽里）
+                
                 if (_pkWantId != null)
                 {
                     if (TryHoldPacket(root, _pkWantId)) { Bootstrap.Log("[提取] 已拿在手上: " + _pkWantId); _pkWantId = null; _pkTries = 0; }
@@ -35,7 +35,7 @@ namespace PvzheMod
                 bool mid = Input.IsMouseButtonPressed(MouseButton.Middle);
                 bool left = Input.IsMouseButtonPressed(MouseButton.Left);
 
-                // 手机端：左键（=触摸）按住 ≥2 秒且几乎没移动 → 当作长按
+                
                 bool holdFire = false;
                 if (!mid && left)
                 {
@@ -59,8 +59,8 @@ namespace PvzheMod
                         string id = ReadPacketSaveKeyOf(p);
                         if (!string.IsNullOrEmpty(id))
                         {
-                            bool ok = AddPacketToInventory(id);      // 复制一张同样的卡进卡槽
-                            _pkWantId = null;                        // 不再自动拿在手上（用户要求：只复制到卡槽）
+                            bool ok = AddPacketToInventory(id);      
+                            _pkWantId = null;                        
                             _pkTries = 0;
                             Bootstrap.Log("[提取] " + (ok ? "已复制卡牌 " : "加卡失败 ") + id + "（来源 " + p.GetType().Name + "）");
                         }
@@ -72,7 +72,7 @@ namespace PvzheMod
             catch { }
         }
 
-        /// <summary>把卡槽里指定 id 的卡设为“拿在手上”。返回 true = 已成功。</summary>
+        
         static bool TryHoldPacket(Node root, string id)
         {
             try
@@ -106,7 +106,7 @@ namespace PvzheMod
             return false;
         }
 
-        /// <summary>触发卡牌的“选中”状态：优先调游戏自己的方法，没有就直写 select 字段。</summary>
+        
         static bool SelectPacketShow(Node ps)
         {
             try
@@ -124,14 +124,14 @@ namespace PvzheMod
                 if (f != null && f.FieldType == typeof(bool)) { f.SetValue(ps, true); return true; }
                 var pr = t.GetProperty("select", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
                 if (pr != null && pr.CanWrite && pr.PropertyType == typeof(bool)) { pr.SetValue(ps, true, null); return true; }
-                // 兵底：真实点一下这张卡（游戏自己的点卡逻辑，一定能进入待种状态）
+                
                 return ClickPacketShow(ps);
             }
             catch { }
             return false;
         }
 
-        /// <summary>把鼠标移到卡牌中心并模拟一次左键点击（之后还原鼠标位置）。</summary>
+        
         static bool ClickPacketShow(Node ps)
         {
             try
@@ -162,7 +162,7 @@ namespace PvzheMod
             return Vector2.Zero;
         }
 
-        /// <summary>抓在手上：贴着鼠标走，同时同步游戏的逻辑位置缓存（否则会被物理帧拉回原位）。</summary>
+        
         static void FollowMouse(Node2D plant, Vector2 offset)
         {
             try
@@ -175,7 +175,7 @@ namespace PvzheMod
             catch { }
         }
 
-        /// <summary>松手落格：复用 Glove 的 GetMapGridPos / GetMapCellPlantPos / TrySetPlantGrid。</summary>
+        
         static void DropPickedPlant()
         {
             var plant = _pkPlant;
