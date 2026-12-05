@@ -14,4 +14,8 @@ mod_log*.txt
 *.prev.txt
 Local.settings.json
 
+# 私有资料：永不入库
+AI提示词.md
+*提示词*
+
 
