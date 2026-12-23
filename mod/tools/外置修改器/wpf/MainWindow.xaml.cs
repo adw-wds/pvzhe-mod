@@ -1788,7 +1788,7 @@ namespace PvzheRemote
             var about = MakePanel();
             var aboutSp = new StackPanel();
             aboutSp.Children.Add(MakeText("关于", 14, FontWeights.Bold, (Brush)FindResource("AccentBrush")));
-            aboutSp.Children.Add(MakeText("DLL 注入型辅助 Mod · 植物大战僵尸杂交版 0.33", 11, FontWeights.Normal, (Brush)FindResource("SubBrush"), new Thickness(0, 6, 0, 0)));
+            aboutSp.Children.Add(MakeText("DLL 注入型辅助 Mod · 植物大战僵尸杂交版 0.35", 11, FontWeights.Normal, (Brush)FindResource("SubBrush"), new Thickness(0, 6, 0, 0)));
             
             
             aboutSp.Children.Add(InfoRow("Mod 版本", "外置修改器 26.11.21"));

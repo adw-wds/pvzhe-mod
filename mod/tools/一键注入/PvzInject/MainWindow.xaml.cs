@@ -16,28 +16,28 @@ namespace PvzInject;
 public partial class MainWindow : Window
 {
     const string TargetDll = "PlantsVsZombies.dll";
-    const string RemoteExe = "PvzheRemote.exe";
+    const string RemoteExe = "PvZ HybridBox.exe";
     const string BakName = "PlantsVsZombies.dll.mod_bak";
 
-    // 内嵌资源名（LogicalName，在 csproj EmbeddedResource 里定义）
+    
     const string ResDll = "PvzInject.res.dll";
     const string ResRemoteZip = "PvzInject.res.remotezip";
-    // 外置修改器解压目标目录名（放游戏根目录下；framework 版，依赖游戏自带 .NET8）
+    
     const string RemoteDirName = "外置修改器";
 
-    string? _gameDir;   // 游戏 data_PlantsVsZombies_windows_x86_64 目录
+    string? _gameDir;   
     bool _busy;
 
     public MainWindow()
     {
         InitializeComponent();
         Log("欢迎使用杂交版 MOD 一键注入器（内置版）");
-        Log("已内置 电脑版 MOD + 外置修改器，点「一键解压并注入游戏」自动安装。");
+        Log("已内置 电脑版 MOD + 外置修改器（C++ 单文件版），点「一键解压并注入游戏」自动安装。");
         ShowBuiltinInfo();
         _ = DetectGameDirAsync();
     }
 
-    // ============ 日志 ============
+    
     void Log(string msg, string color = "#BFE3C6")
     {
         var t = DateTime.Now.ToString("HH:mm:ss");
@@ -54,7 +54,7 @@ public partial class MainWindow : Window
         BtnRestore.IsEnabled = dirOk && !_busy;
     }
 
-    // ============ 内置资源信息 ============
+    
     void ShowBuiltinInfo()
     {
         try
@@ -64,11 +64,19 @@ public partial class MainWindow : Window
                 Log("内嵌资源: " + n);
         }
         catch { }
-        // 尝试读取内置 dll / remote 大小，展示
-        try { var b = ReadEmbedded(ResDll); BuiltinDllText.Text = $"🧩 电脑版 MOD：PlantsVsZombies.dll（{b.Length / 1048576.0:0.0} MB 注入成品）"; }
+        
+        try { var n = EmbeddedLength(ResDll); BuiltinDllText.Text = $"🧩 电脑版 MOD：PlantsVsZombies.dll（{n / 1048576.0:0.0} MB 注入成品）"; }
         catch (Exception ex) { Log("读取内置 DLL 失败: " + ex.Message, "#F2C94C"); }
-        try { var b = ReadEmbedded(ResRemoteZip); BuiltinRemoteText.Text = $"🎮 外置修改器：{RemoteDirName}（{b.Length / 1048576.0:0.0} MB framework 版，用游戏自带 .NET8）"; }
+        try { var n = EmbeddedLength(ResRemoteZip); BuiltinRemoteText.Text = $"🎮 外置修改器：{RemoteDirName}（{n / 1048576.0:0.0} MB C++ 单文件版，解压后直接运行 {RemoteExe}）"; }
         catch (Exception ex) { Log("读取内置外置修改器失败: " + ex.Message, "#F2C94C"); }
+    }
+
+    static long EmbeddedLength(string logicalName)
+    {
+        var asm = Assembly.GetExecutingAssembly();
+        using var s = asm.GetManifestResourceStream(logicalName)
+            ?? throw new Exception($"未找到内置资源 {logicalName}");
+        return s.Length;
     }
 
     static byte[] ReadEmbedded(string logicalName)
@@ -81,7 +89,7 @@ public partial class MainWindow : Window
         return ms.ToArray();
     }
 
-    /// <summary>把内嵌 zip（内存字节）解压到目标目录（含防路径穿越）。</summary>
+    
     static void ExtractZipToDir(byte[] zip, string destDir, bool overwrite)
     {
         Directory.CreateDirectory(destDir);
@@ -92,7 +100,7 @@ public partial class MainWindow : Window
             var rel = e.FullName.Replace('\\', '/');
             var target = Path.GetFullPath(Path.Combine(destDir, rel));
             if (!target.StartsWith(Path.GetFullPath(destDir), StringComparison.OrdinalIgnoreCase))
-                continue;   // 防路径穿越
+                continue;   
             if (string.IsNullOrEmpty(e.Name))
             {
                 Directory.CreateDirectory(target);
@@ -108,7 +116,7 @@ public partial class MainWindow : Window
         }
     }
 
-    // ============ 游戏目录 ============
+    
     async Task DetectGameDirAsync()
     {
         DirText.Text = "正在检测游戏目录…";
@@ -152,7 +160,7 @@ public partial class MainWindow : Window
                 DirText.Text = "✓ 已手动选择：" + d;
                 DirText.Foreground = new SolidColorBrush(Color.FromRgb(0x34, 0xC7, 0x59));
                 Log("已手动选择游戏目录：" + d);
-                // 顺手显示 dll 状态
+                
                 var len = new FileInfo(Path.Combine(d, TargetDll)).Length;
                 DllStateText.Text = $"当前游戏 DLL：{Path.Combine(d, TargetDll)}\n大小：{len / 1048576.0:0.0} MB";
             }
@@ -161,7 +169,7 @@ public partial class MainWindow : Window
         }
     }
 
-    // 收集所有疑似游戏目录，返回候选列表（后续按版本挑选）
+    
     static List<string> FindCandidates()
     {
         var cands = new List<string>();
@@ -179,9 +187,9 @@ public partial class MainWindow : Window
             foreach (var drv in DriveInfo.GetDrives())
             {
                 var dn = drv.Name;
-                // 1) 惯例安装根：盘:\植物大战僵尸杂交版
+                
                 AddCands(Path.Combine(dn, "植物大战僵尸杂交版"));
-                // 2) 盘根下所有疑似游戏目录（名字含 杂交/植物大战僵尸/PvZ，或含版本号 0.2x）
+                
                 IEnumerable<string> topDirs;
                 try { topDirs = Directory.EnumerateDirectories(dn); }
                 catch { continue; }
@@ -197,7 +205,7 @@ public partial class MainWindow : Window
         }
         catch { }
 
-        // 3) 兜底：还没找到任何候选，才整盘深扫（较慢）
+        
         if (cands.Count == 0)
         {
             try
@@ -210,7 +218,7 @@ public partial class MainWindow : Window
         return cands;
     }
 
-    // 收集所有符合条件的 data 目录（含 PlantsVsZombies.dll 且父目录有游戏 exe）
+    
     static void CollectData(string root, int depth, List<string> hits)
     {
         try
@@ -222,7 +230,7 @@ public partial class MainWindow : Window
             {
                 var parent = Directory.GetParent(root);
                 if (parent != null && HasGameExe(parent.FullName)) { hits.Add(root); return; }
-                // 父目录没有游戏 exe → 不是游戏本体（可能只是提取的 DLL 副本），继续找
+                
             }
             foreach (var sub in Directory.EnumerateDirectories(root))
             {
@@ -236,7 +244,7 @@ public partial class MainWindow : Window
         catch { }
     }
 
-    // 从候选里挑：优先 0.27 或更新版本；否则退回最高版本（避免误挑旧版本）
+    
     static string PickNewest(List<string> cands)
     {
         Version? best = null;
@@ -248,7 +256,7 @@ public partial class MainWindow : Window
             var v = ExtractVersion(c);
             if (v == null) continue;
             if (best == null || v > best) { best = v; bestPath = c; }
-            // 0.27 及以上优先（Major=0, Minor>=27）
+            
             if (v.Major == 0 && v.Minor >= 27 && (best27 == null || v > best27))
             { best27 = v; path27 = c; }
         }
@@ -266,7 +274,7 @@ public partial class MainWindow : Window
         return null;
     }
 
-    // 判断目录里是否有杂交版游戏启动 exe（游戏根目录特征）
+    
     static bool HasGameExe(string dir)
     {
         try
@@ -284,7 +292,7 @@ public partial class MainWindow : Window
         return false;
     }
 
-    // ============ 一键解压并注入 ============
+    
     async void OnInject(object sender, RoutedEventArgs e)
     {
         if (_busy) return;
@@ -302,13 +310,13 @@ public partial class MainWindow : Window
             Log("开始注入 → " + _gameDir);
             Log("游戏根目录 → " + gameRoot);
 
-            // 1) 读内置资源
+            
             Log("读取内置 MOD DLL …");
             byte[] dll = await Task.Run(() => ReadEmbedded(ResDll));
             var zipBytes = await Task.Run(() => ReadEmbedded(ResRemoteZip));
             Log($"内置 DLL {dll.Length / 1048576.0:0.0} MB · 外置修改器包 {zipBytes.Length / 1048576.0:0.0} MB ✓");
 
-            // 2) 备份 data 目录原 DLL（保留最早一份）
+            
             var dllPath = Path.Combine(_gameDir, TargetDll);
             var bakPath = Path.Combine(_gameDir, BakName);
             if (File.Exists(dllPath) && !File.Exists(bakPath))
@@ -318,7 +326,7 @@ public partial class MainWindow : Window
             }
             else if (File.Exists(bakPath)) Log("已存在备份（保留不动）");
 
-            // 3) 写入 DLL 到 data 目录（临时文件再覆盖，尽量原子）
+            
             var tmpDll = dllPath + ".tmp";
             await Task.Run(() =>
             {
@@ -330,9 +338,14 @@ public partial class MainWindow : Window
             if (len < 15_000_000) throw new Exception("写入后文件异常（过小），可能失败");
             Log($"✅ 已写入 MOD DLL 到 data 目录：{len / 1048576.0:0.0} MB", "#7DFFA0");
 
-            // 4) 解压外置修改器（framework 版目录）到游戏根目录\外置修改器
+            
+            
             var remoteTarget = Path.Combine(gameRoot, RemoteDirName);
-            await Task.Run(() => ExtractZipToDir(zipBytes, remoteTarget, overwrite: true));
+            await Task.Run(() =>
+            {
+                if (Directory.Exists(remoteTarget)) Directory.Delete(remoteTarget, true);
+                ExtractZipToDir(zipBytes, remoteTarget, overwrite: true);
+            });
             Log($"✅ 已放置外置修改器目录：{remoteTarget}", "#7DFFA0");
 
             DllStateText.Text = $"已注入 ✓\nMOD DLL：{dllPath}\n外置修改器：{remoteTarget}";
@@ -352,7 +365,7 @@ public partial class MainWindow : Window
         }
     }
 
-    // ============ 还原 ============
+    
     async void OnRestore(object sender, RoutedEventArgs e)
     {
         if (_busy) return;
@@ -377,7 +390,7 @@ public partial class MainWindow : Window
         }
     }
 
-    /// <summary>若游戏在运行则询问是否自动关闭；返回 true=可以继续。</summary>
+    
     bool ConfirmCloseGame()
     {
         var me = Process.GetCurrentProcess();

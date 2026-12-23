@@ -641,7 +641,7 @@ namespace PvzheMod
         static string GardenApply(string action, Action<object> mutate)
         {
             GardenInitTypes();
-            if (_zgStateType == null) return "err:0.33 花园类型不存在";
+            if (_zgStateType == null) return "err:花园类型不存在";
             string live = GardenApplyLive(action, mutate);
             if (live != null) return live;
             return GardenApplyOffline(action, mutate);
@@ -679,7 +679,7 @@ namespace PvzheMod
         public static string GardenFill(string packetId, int count)
         {
             GardenInitTypes();
-            if (_zgStateType == null) return "err:0.33 花园类型不存在";
+            if (_zgStateType == null) return "err:花园类型不存在";
             var catalog = GardenCatalog();
             if (catalog.Count == 0)
             {
@@ -781,7 +781,7 @@ namespace PvzheMod
         public static string GardenStateJson()
         {
             GardenInitTypes();
-            if (_zgStateType == null) return "{\"err\":\"0.33 花园类型不存在\"}";
+            if (_zgStateType == null) return "{\"err\":\"花园类型不存在\"}";
 
             object state = GardenStateLive();
             bool inGarden = state != null;

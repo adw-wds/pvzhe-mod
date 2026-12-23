@@ -590,6 +590,7 @@ namespace PvzheMod
                    GlobalOverridesEnabled || ConsoleEnabled || TrickEnabled || TrickBox || TrickRain || TrickConveyor;
         }
 
-        public const string Version = "26.12.5";    
+        public const string Version = "26.12.23";   
+        public const string GameVersion = "0.35";   
     }
 }

@@ -30,7 +30,7 @@
 #pragma comment(lib, "d3d11.lib")
 #pragma comment(lib, "comdlg32.lib")
 
-static const char* APP_VERSION = "26.12.3";
+static const char* APP_VERSION = "26.12.23";
 
 
 
@@ -1540,7 +1540,7 @@ static void DrawTopBar(App& a) {
         }
     }
 
-    Txt(Bold(), ImVec2(p.x + mx::PadX, p.y + 8.f), th::White, "杂交版外置修改器");
+    Txt(Bold(), ImVec2(p.x + mx::PadX, p.y + 8.f), th::White, "PvZ HybridBox");
     dl->AddRectFilled(ImVec2(p.x + mx::PadX, p.y + 37.f), ImVec2(p.x + mx::PadX + 8.f, p.y + 45.f),
                       a.online ? th::Green : th::Grey);
     Txt(ImGui::GetFont(), ImVec2(p.x + mx::PadX + 14.f, p.y + 34.f), th::White70,
@@ -1795,7 +1795,7 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, LPWSTR, int) {
 
     
     HWND hwnd = CreateWindowExW(WS_EX_APPWINDOW | WS_EX_TOPMOST, wc.lpszClassName,
-                                L"杂交版外置修改器（ImGui）", WS_POPUP,
+                                L"PvZ HybridBox", WS_POPUP,
                                 CW_USEDEFAULT, CW_USEDEFAULT, 500, 880,
                                 nullptr, nullptr, wc.hInstance, nullptr);
     if (!hwnd) return 1;

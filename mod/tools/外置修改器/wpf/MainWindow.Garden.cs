@@ -28,7 +28,7 @@ namespace PvzheRemote
             
             var head = MakePanel();
             var headSp = new StackPanel();
-            headSp.Children.Add(MakeText("花园 · 禅境花园（0.33）", 16, FontWeights.Bold, (Brush)FindResource("AccentBrush")));
+            headSp.Children.Add(MakeText("花园 · 禅境花园", 16, FontWeights.Bold, (Brush)FindResource("AccentBrush")));
             headSp.Children.Add(MakeText("进花园后改动即时生效；没进花园时会写进存档，下次进花园生效。", 11, FontWeights.Normal,
                 (Brush)FindResource("SubBrush"), new Thickness(0, 6, 0, 0), true));
             _gardenStatus = MakeText("正在读取花园状态…", 12, FontWeights.Normal, (Brush)FindResource("TextBrush"), new Thickness(0, 10, 0, 0), true);

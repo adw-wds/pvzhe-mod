@@ -1965,13 +1965,19 @@ namespace PvzheMod
                 string pid = "";
                 string path = "";
                 string proc = "未知";
-                string gameVer = "0.32";
+                string gameVer = ModSettings.GameVersion;
                 try { pid = OS.GetProcessId().ToString(); } catch { }
                 try { path = OS.GetExecutablePath(); } catch { }
                 try
                 {
                     if (path.Length > 0)
+                    {
                         proc = System.IO.Path.GetFileNameWithoutExtension(path);
+                        
+                        
+                        string exeVer = ExtractVersion(proc);
+                        if (exeVer != "?") gameVer = exeVer;
+                    }
                 }
                 catch { }
                 return "类型：DLL 注入型辅助 Mod\n\n"

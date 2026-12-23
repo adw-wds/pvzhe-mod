@@ -350,6 +350,7 @@ namespace PvzheMod
         }
 
         
-        public const string Version = "26.11.7";    
+        public const string Version = "26.12.23";   
+        public const string GameVersion = "0.35";   
     }
 }

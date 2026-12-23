@@ -95,7 +95,7 @@
           <TextBlock Text="🧬 杂交版 MOD 一键注入器" FontSize="20" FontWeight="Bold" Foreground="{StaticResource TextBrush}"/>
           <TextBlock Text="  v2.0 内置版" FontSize="12" Foreground="{StaticResource SubBrush}" VerticalAlignment="Bottom" Margin="8,0,0,2"/>
         </StackPanel>
-        <TextBlock Text="已内置 电脑版 MOD（DLL）+ 外置修改器，点「一键解压并注入游戏」自动装好。自动备份，随时可还原。" FontSize="12"
+        <TextBlock Text="已内置 电脑版 MOD（DLL）+ 外置修改器（C++ 单文件版），点「一键解压并注入游戏」自动装好。自动备份，随时可还原。" FontSize="12"
                    Foreground="{StaticResource SubBrush}" Margin="0,6,0,0"/>
       </StackPanel>
     </Border>
@@ -112,7 +112,7 @@
                     BorderBrush="#FFC9E4D4" BorderThickness="1">
               <StackPanel>
                 <TextBlock x:Name="BuiltinDllText" Text="🧩 电脑版 MOD：PlantsVsZombies.dll（注入成品）" FontSize="13" Foreground="{StaticResource TextBrush}" TextWrapping="Wrap"/>
-                <TextBlock x:Name="BuiltinRemoteText" Text="🎮 外置修改器：杂交版外置修改器（遥控面板，整套）" FontSize="13" Foreground="{StaticResource TextBrush}" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                <TextBlock x:Name="BuiltinRemoteText" Text="🎮 外置修改器 PvZ HybridBox：C++ 单文件版（解压到游戏根目录，直接运行 PvZ HybridBox.exe）" FontSize="13" Foreground="{StaticResource TextBrush}" TextWrapping="Wrap" Margin="0,6,0,0"/>
                 <TextBlock Text="→ 注入时：DLL 放游戏 data 目录，外置修改器放游戏根目录" FontSize="12" Foreground="{StaticResource SubBrush}" Margin="0,8,0,0"/>
               </StackPanel>
             </Border>

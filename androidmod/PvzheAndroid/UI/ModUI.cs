@@ -1613,7 +1613,7 @@ namespace PvzheMod
 
                 
                 var vbGarden = MakePage("花园");
-                vbGarden.AddChild(Section("禅境花园（0.33）"));
+                vbGarden.AddChild(Section("禅境花园"));
                 var gTip = new Label();
                 gTip.Text = "进花园后改动即时生效；没进花园时写入存档，下次进花园生效。刷植物前请先进入一次花园或关卡（植物目录需要游戏加载）。";
                 gTip.AutowrapMode = TextServer.AutowrapMode.WordSmart;
@@ -1929,7 +1929,7 @@ namespace PvzheMod
                 string pid = "";
                 string path = "";
                 string proc = "未知";
-                string gameVer = "0.32";
+                string gameVer = ModSettings.GameVersion;
                 try { pid = OS.GetProcessId().ToString(); } catch { }
                 try { path = OS.GetExecutablePath(); } catch { }
                 try
